@@ -203,10 +203,11 @@
           pts.push(p);
           P({ t: r2(T), n: u(NP(...p)), a: aw + up * (2 + r * 2), e: 'l' });
           T += 0.075 + r * 0.06;
-          // połowa słowa pojawia się za grotem
-          if (j === Math.floor(n / 2) || j === n) {
+          // słowo pojawia się za grotem w całości, gdy grot je skończy (dawniej po połowie: z daleka różnicy nie widać,
+          // a każdy kawałek to osobna animacja widoczności)
+          if (j === n) {
             const id = `w${wid++}`;
-            const seg = pts.slice(j === n ? Math.floor(n / 2) : 0, j + 1);
+            const seg = pts.slice(0, j + 1);
             props[id] = { at: [0, 0], z: 'propsB', svg: `<g transform="${plane}"><path d="M${seg.map((q) => q.map(r2).join(',')).join(' L')}" fill="none" stroke="${INK}" stroke-width=".38" stroke-linejoin="round" stroke-linecap="round"/></g>` };
             marks.push({ t: r2(T - 0.02), show: [id] });
             (opt.ids || []).push(id);

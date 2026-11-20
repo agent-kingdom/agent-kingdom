@@ -99,8 +99,15 @@
           return grips(b, ph - b.ph);
         },
       };
-      // Dalsi tragarze idą o włos innym krokiem (mniejsze uniesienie), żeby czwórka nie wyglądała jak kopia.
-      if (b.far) Object.assign(c, { lift: 1.8, nod: 0.35, head: 1 });
+      // Dalsi tragarze idą o włos innym krokiem (mniejsze uniesienie), żeby czwórka nie wyglądała jak kopia. Za drutem
+      // i poduszką widać im głównie nogi, więc góra jest sztywna: bez skłonu, dłonie jadą z miednicą (kąty rąk, tułowia
+      // i głowy stałe, rdzeń daje tym kościom animation:none; ok. 12 animacji mniej na tragarza).
+      if (b.far) Object.assign(c, { lift: 1.8, nod: 0, tilt: 0, head: 1, pose: (ph, h) => {
+        const g = grips(b);
+        const dx = h.hipX - GAIT.hipX;
+        const dy = h.hipY - GAIT.hipY;
+        return { ...g, handN: [rd(g.handN[0] + dx), rd(g.handN[1] + dy)], handF: [rd(g.handF[0] + dx), rd(g.handF[1] + dy)] };
+      } });
       const keys = plant(G.keys(c), c);
       R.clip(`pal-${act}-${b.c}`, { act, selector: `${GO(act)} .np-pal-c${b.c}`, gait: true, dur: durHero, durHero, durHelper, keys });
     }
@@ -224,15 +231,15 @@
       { t: 9.6, ...SIT, ...lap, lean: 2, head: 6 },
     ],
   });
-  // Obóz: śpi na poduszce, przygarbiony, broda na piersi, oddech unosi ramiona.
+  // Obóz: śpi na poduszce, przygarbiony, broda na piersi, w oddechu kiwa głową.
   R.clip('pal-sleep', {
     act: 'camp',
     selector: `${CAMP} .np-pal-rider`,
     dur: 7.2,
     keys: [
       { t: 0, ...SIT, lean: 18, head: 26, handN: [5.4, rd(SEAT - 3.4)], handNa: -20, handF: [4.4, rd(SEAT - 3.7)], handFa: -10, cape: 4 },
-      { t: 3.0, hip: [-0.6, rd(SEAT - 1.5)], lean: 15, head: 22, ease: 'inout' },
-      { t: 7.2, hip: [-0.6, rd(SEAT - 1.35)], lean: 18, head: 26 },
+      { t: 3.0, head: 20, ease: 'inout' }, // oddech tylko głową: przy stałym tułowiu ręce i nogi nie dostają animacji
+      { t: 7.2, head: 26 },
     ],
   });
 
@@ -309,6 +316,7 @@
   // Parasolnik: bliższa dłoń trzyma drzewce przed piersią w stałym kącie (rig/palanquin.js obraca serwetkę o −AIDE_A,
   // więc drzewce stoi pionowo); co jakiś czas podnosi parasol odrobinę wyżej, przekłada ciężar, ociera czoło dalszą dłonią.
   const HOLD_P = { handN: [6.2, -19.8], handNa: AIDE_A };
+  // Ruszają się tylko głowa i ręka z parasolem (tułów, nogi i dalsza ręka stoją: z daleka i tak ich ruchu nie widać).
   const aideBase = { hip: [0.3, -10.75], lean: 1, head: 0, footN: [1.9, 0], footF: [-1.7, 0], footNa: 0, footFa: 0, ...HOLD_P, handF: [0.8, -12.3], handFa: -6, cape: 0 };
   R.clip('pal-aide', {
     act: 'forge',
@@ -316,25 +324,20 @@
     dur: 10.4,
     keys: [
       { t: 0, ...aideBase },
-      { t: 1.6, head: -8, lean: 0 },
-      { t: 2.6, hip: [0.7, -10.7], head: -5 },
+      { t: 1.6, head: -8 },
+      { t: 2.6, head: -5 },
       // dostojnik się przesunął: parasol wędruje odrobinę w przód i w górę
-      { t: 3.6, handN: [6.9, -20.9], handNa: AIDE_A, head: -12, lean: 3 },
+      { t: 3.6, handN: [6.9, -20.9], handNa: AIDE_A, head: -12 },
       { t: 4.8, handN: [6.9, -20.9], head: -10 },
-      { t: 5.6, ...HOLD_P, head: -2, lean: 1 },
-      // ociera czoło dalszą dłonią
-      { t: 6.6, handF: [5.0, -27.2], handFa: -160, head: 6, hip: [0.2, -10.75] },
-      { t: 7.0, handF: [3.6, -27.8], handFa: -172, head: 8 },
-      { t: 7.4, handF: [5.0, -27.2], handFa: -160, head: 6 },
-      { t: 8.4, handF: [0.8, -12.3], handFa: -6, head: 0 },
-      { t: 9.4, footF: [-1.7, -0.7], footFa: 14, ease: 'out' },
-      { t: 9.8, footF: [-1.7, 0], footFa: 0, ease: 'in' },
+      { t: 5.6, ...HOLD_P, head: -2 },
+      { t: 7.0, head: 8 },
+      { t: 8.4, head: 0 },
       { t: 10.4, ...aideBase },
     ],
   });
 
   // ---------- odpoczywający przy odstawionym palankinie ----------
-  // c2 kuca za poduszką: przedramiona na kolanach, oddech, rozciera bark po noszeniu, podpiera brodę.
+  // c2 kuca za poduszką, przedramiona na kolanach, i tylko rozgląda się (jedna animacja: głowa).
   const squat = { hip: [-1.6, -5.1], lean: 26, head: -6, footN: [2.6, 0], footF: [0.6, 0], footNa: 0, footFa: 0, handN: [5.2, -7.0], handNa: -100, handF: [5.3, -7.3], handFa: -94, cape: 0 };
   R.clip('pal-squat', {
     act: 'forge',
@@ -342,24 +345,17 @@
     dur: 11,
     keys: [
       { t: 0, ...squat },
-      { t: 2.4, hip: [-1.6, -5.35], lean: 24, head: -12 },
-      { t: 4.4, ...squat },
-      // rozciera kark po noszeniu: dłoń przez przód nad bark i na kark
-      { t: 4.95, handN: [7.0, -13.6], handNa: 150, lean: 24 },
-      { t: 5.4, handN: [5.4, -18.0], handNa: 175, lean: 20, head: 12 },
-      { t: 5.75, handN: [3.4, -18.2], handNa: 185 },
-      { t: 6.1, handN: [4.6, -18.4], handNa: 178 },
-      { t: 6.45, handN: [3.4, -18.2], handNa: 185, head: 16 },
-      { t: 6.9, handN: [7.0, -13.6], handNa: 150, head: 4 },
-      { t: 7.5, handN: [5.2, -7.0], handNa: -100, lean: 26, head: -6 },
-      // broda na pięści
-      { t: 8.4, handN: [5.6, -11.6], handNa: 175, lean: 30, head: -18 },
-      { t: 9.8, handN: [5.6, -11.8], handNa: 176, head: -16 },
+      { t: 2.4, head: -12 },
+      { t: 4.4, head: -6 },
+      { t: 5.6, head: 14 }, // zerka w górę na dostojnika
+      { t: 7.0, head: 10 },
+      { t: 8.4, head: -16 },
+      { t: 9.8, head: -14 },
       { t: 11, ...squat },
     ],
   });
   // c3 siedzi na podłodze plecami o tylny bok poduszki, twarzą do kucającego c2 (face −1): nogi w przód, dłonie na udach,
-  // wachluje się dłonią, podciąga nogę, przeciąga się.
+  // wachluje się dłonią i rozgląda (tułów i nogi stoją).
   const sitG = { face: -1, hip: [0.2, -1.7], hipa: 0, lean: -8, head: 10, footN: [9.4, 0], footNa: -55, footF: [8.0, 0], footFa: -48, kneeN: 1, kneeF: 1, handN: [4.8, -4.6], handNa: -60, handF: [3.6, -4.4], handFa: -50, cape: 0 };
   R.clip('pal-sit', {
     act: 'forge',
@@ -368,27 +364,26 @@
     keys: [
       { t: 0, ...sitG },
       { t: 1.8, head: 2 },
-      { t: 3, head: 14, lean: -10 },
+      { t: 3, head: 14 },
       // wachluje się
-      { t: 4.2, handN: [5.2, -11.2], handNa: -150, lean: -8, head: 4 },
+      { t: 4.2, handN: [5.2, -11.2], handNa: -150, head: 4 },
       { t: 4.45, handN: [5.6, -10.2], handNa: -120, ease: 'linear' },
       { t: 4.7, handN: [5.2, -11.2], handNa: -150, ease: 'linear' },
       { t: 4.95, handN: [5.6, -10.2], handNa: -120, ease: 'linear' },
       { t: 5.2, handN: [5.2, -11.2], handNa: -150, ease: 'linear' },
       { t: 5.45, handN: [5.6, -10.2], handNa: -120, ease: 'linear' },
       { t: 5.7, handN: [5.2, -11.2], handNa: -150 },
-      { t: 6.8, handN: [4.8, -4.6], handNa: -60, lean: -8, head: 10 },
-      // podciąga dalszą nogę i przeciąga się
-      { t: 8.2, footF: [5.4, 0], footFa: -10, head: -6, lean: -12 },
-      { t: 9.8, footF: [5.4, 0], head: -8 },
-      { t: 11, footF: [8.0, 0], footFa: -48, head: 10, lean: -8 },
+      { t: 6.8, handN: [4.8, -4.6], handNa: -60, head: 10 },
+      { t: 8.2, head: -6 },
+      { t: 9.8, head: -8 },
+      { t: 11, head: 10 },
       { t: 12, ...sitG },
     ],
   });
 
   // ---------- obóz: tragarze drzemią przy palankinie ----------
   // a: siedzi z kolanami pod brodą, ręce na kolanach, naparstek zsunięty na oczy; b: siedzi oparty na rękach z tyłu,
-  // głowa odchylona. Faza z --pal-ph, oddech wolny.
+  // głowa odchylona. Faza z --pal-ph; oddech tylko głową (tułów stoi, więc ręce i nogi bez animacji).
   const napA = { hip: [-0.4, -1.8], lean: 34, head: 20, footN: [4.6, 0], footNa: 0, footF: [3.6, 0], footFa: 0, kneeN: 1, kneeF: 1, handN: [8.2, -4.9], handNa: -120, handF: [7.6, -5.1], handFa: -110, hat: [0.6, 1.4, 14], cape: 0 };
   const napB = { hip: [0.2, -1.7], lean: -12, head: -26, footN: [8.6, 0], footNa: -40, footF: [6.4, 0], footFa: -20, kneeN: 1, kneeF: 1, handN: [4.4, -4.3], handNa: -40, handF: [3.4, -4.1], handFa: -30, cape: 0 };
   R.clip('pal-nap-a', {
@@ -397,7 +392,7 @@
     dur: 6.4,
     keys: [
       { t: 0, ...napA },
-      { t: 2.8, hip: [-0.4, -1.95], lean: 31, head: 17 },
+      { t: 2.8, head: 15 },
       { t: 6.4, ...napA },
     ],
   });
@@ -407,7 +402,7 @@
     dur: 7.0,
     keys: [
       { t: 0, ...napB },
-      { t: 3.1, hip: [0.2, -1.9], lean: -10, head: -22 },
+      { t: 3.1, head: -20 },
       { t: 7.0, ...napB },
     ],
   });

@@ -295,6 +295,16 @@
     const end = closeOf(flag, m.index);
     return end < 0 ? '' : flag.slice(m.index + m[0].length, end);
   };
+  // Rekwizyty palankinu malowane jak części (NapRig.paintProp; bez malunku wektor): poduszka, jej przedni brzeg,
+  // szpulki podstawki, oba parasole i druty na postoju (barwa drużyny przez maskę -t).
+  const PP = R.paintProp || ((n, svg) => (c) => (typeof svg === 'function' ? svg(c) : svg));
+  const cushionBackP = PP('palCushion', () => cushionBack());
+  const cushionLipP = PP('palLip', () => cushionLip());
+  const spoolsP = PP('palSpools', () => spools());
+  const parP = PP('palParasol', () => parasol(33, 12.4));
+  const heldP = PP('palParasolHeld', () => parasol(27, 10.6));
+  const ndxP = PP('palNdx', (c) => `<g transform="translate(-8.6,${n2(CY - 15.5)}) rotate(68) scale(.42)">${needle(0, -32, 32, true, c.team, c.teamD, false)}</g>`
+    + `<g transform="translate(8.2,${n2(CY - 15.5)}) rotate(112) scale(.42)">${needle(0, -32, 32, false, c.team, c.teamD, false)}</g>`);
   function palanquin(o) {
     const team = okColor(o.team || o.color);
     const teamD = shade(team, -0.42);
@@ -314,11 +324,11 @@
     const flag = typeof R.banner === 'function' ? pinOnly(R.banner({ color: team, vendor: o.vendor, model: o.model, effort: o.effort, tier: 'royal', hero: true, seed })) : '';
     const flagG = flag ? `<g class="np-pal-flag" transform="translate(-10.2,${n2(SEAT + 1.6)}) rotate(-14) scale(.6)">${flag}</g>` : '';
     // Parasol wpięty w poduszkę za plecami siedzącego, pochylony nad jego głowę.
-    const par = `<g class="np-pal-par" transform="translate(-8.4,${n2(SEAT + 0.8)}) rotate(11)">${parasol(33, 12.4)}</g>`;
+    const par = `<g class="np-pal-par" transform="translate(-8.4,${n2(SEAT + 0.8)}) rotate(11)">${parP()}</g>`;
     // Ekipa: parasolnik (c1), dostojnik, robotnik (c0).
     const aideP = livery(team, (seed + 1 * 7919) >>> 0);
     const workP = livery(team, (seed + 0 * 7919) >>> 0, false);
-    const aideBody = aideP ? intoFill(aideP.body, '<g class="np-rb-handN">', `<g class="np-pal-held" transform="translate(0,1.05) rotate(${AIDE_TILT - AIDE_A})">${parasol(27, 10.6)}</g>`, 'before') : '';
+    const aideBody = aideP ? intoFill(aideP.body, '<g class="np-rb-handN">', `<g class="np-pal-held" transform="translate(0,1.05) rotate(${AIDE_TILT - AIDE_A})">${heldP()}</g>`, 'before') : '';
     const worker = workP ? `<g class="rig np-rig np-modest np-pal-work np-livery" data-v="${v}" data-tier="modest">`
       + `<ellipse class="shadow np-shadow" cx="0" cy="0" rx="9" ry="3.4" fill="url(#n-shd)"/><g class="propsB">${workP.propsB}</g>${workP.body}<g class="propsF">${workP.propsF}</g></g>` : '';
     const crew = '<g class="np-pal-crew">'
@@ -331,19 +341,18 @@
     const sail = o.boat ? `<g class="np-pal-sail">${R.render({ color: team, hero, toolKey: o.toolKey, seed, boat: true, vendor: o.vendor, model: o.model, effort: o.effort, tier: 'rich' })}</g>` : '';
     const park = DEV ? ` data-park="${DEV_PARK}"${DEV_AT ? ` data-at="${DEV_AT}"` : ''}` : '';
     // Druty wbite na krzyż w odstawioną poduszkę (na postoju nikt ich nie niesie).
-    const ndx = `<g class="np-pal-ndx"><g transform="translate(-8.6,${n2(CY - 15.5)}) rotate(68) scale(.42)">${needle(0, -32, 32, true, team, teamD, false)}</g>`
-      + `<g transform="translate(8.2,${n2(CY - 15.5)}) rotate(112) scale(.42)">${needle(0, -32, 32, false, team, teamD, false)}</g></g>`;
+    const ndx = `<g class="np-pal-ndx">${ndxP({ team, teamD })}</g>`;
     return `<g class="np-pal" data-tier="royal" data-v="${v}" data-vendor="${o.vendor || ''}" data-tool="${o.toolKey || ''}"${park} style="--np-d:${d}s;--np-s:${s}">`
       + crew // ekipa pod odstawionym palankinem: palankin stoi bliżej widza, więc rysuje się na wierzchu
       + `<g class="np-pal-all" transform="scale(${PAL})"><g class="np-pal-d">`
       + `<ellipse class="np-pal-sg" cx="0" cy="-.2" rx="31" ry="5.4" fill="url(#n-shd)"/>`
       + `<ellipse class="np-pal-sr" cx="0" cy="-.4" rx="15" ry="3.6" fill="url(#n-shd)"/>`
       + `<g class="np-pal-bearers">${far}</g>`
-      + `<g class="np-pal-spools">${spools()}</g>`
+      + `<g class="np-pal-spools">${spoolsP()}</g>`
       + '<g class="np-pal-body">'
       + `<g class="np-pal-ndl np-pal-ndl-f">${needlesFar(team, teamD)}</g>`
-      + `<g class="np-pal-load">${flagG}${par}${cushionBack()}${ndx}`
-      + `<g class="np-pal-rider" transform="translate(${RIDER_X},${n2(SEAT * (1 - RIDER_K))}) scale(${RIDER_K})">${seated}</g>${cushionLip()}</g>`
+      + `<g class="np-pal-load">${flagG}${par}${cushionBackP()}${ndx}`
+      + `<g class="np-pal-rider" transform="translate(${RIDER_X},${n2(SEAT * (1 - RIDER_K))}) scale(${RIDER_K})">${seated}</g>${cushionLipP()}</g>`
       + `<g class="np-pal-ndl np-pal-ndl-n">${needlesNear(team, teamD)}</g>`
       + '</g>'
       + `<g class="np-pal-bearers">${near}</g>`
@@ -418,6 +427,15 @@ ${S} ${PALACE} .np-pal-bossat { transform: translate(0px, 0px) scale(${BOSS_K});
 /* przy Fotelu Klienta dostojnik unosi kartę wyboru w tej samej dłoni: różdżka przecinałaby mu twarz, więc ją chowa */
 ${S} ${PALACE} .np-pal-wand { display: none; }
 ${S} ${PALACE} .np-pal-aideat { transform: translate(${px([AIDE_OFF[0] - 0.4, AIDE_OFF[1]])}); }
+/* Wydajność: display:none w SVG nie zatrzymuje animacji CSS (Chrome liczy je dalej co klatkę), więc wszystko, co
+   palankin chowa, dostaje też animation:none: liberia bez peleryny i flagi, rejs poza rejsem (cała lalka rich), ekipa
+   i robotnik poza postojem, niesiony palankin przy postoju. Warunki to dopełnienia PARKED i WORK wyżej. */
+${S} .np-pal :is(.np-flagH, .np-livery .np-cape, .np-livery .np-capeS):is(g, #np-off), ${S} .np-pal :is(.np-flagH, .np-livery .np-cape, .np-livery .np-capeS) :is(*, #np-off),
+${S} .w:not(.act-sail) .np-pal .np-pal-sail :is(*, #np-off), ${S} .w.act-sail .np-pal :is(.np-pal-all, .np-pal-crew) :is(*, #np-off),
+${S} .w:is(.act-walk, .act-carry, .act-sail, .act-camp) .np-pal:not([data-park="leave"]) .np-pal-crew :is(*, #np-off),
+${S} .np-pal:not([data-park="out"], [data-park="set"], [data-park="leave"]) .np-pal-crew :is(*, #np-off),
+${S} .w.act-palace .np-pal:not([data-park="leave"]) .np-pal-work :is(*, #np-off), ${S} ${LEAVE}[data-at="palace"] .np-pal-work :is(*, #np-off),
+${S} ${PARKED} :is(.np-pal-at0, .np-pal-at1, .np-pal-rider, .np-pal-ndl, .np-pal-par) :is(*, #np-off) { animation: none; }
 /* obóz: palankin na szpulkach w środku, dostojnik śpi na poduszce; parasol wpięty dalej, druty leżą */
 ${S} .np-pal .zzz { display: none; }
 ${S} ${CAMP} .zzz { display: inline; }

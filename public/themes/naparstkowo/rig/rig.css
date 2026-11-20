@@ -17,6 +17,11 @@ html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .w .np-rig
    i bez obrysów wewnętrznych bliższej strony (np-olx). Połowa animowanych <g> mniej. */
 html.np-near:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .np-rig :is(.np-ol, .np-olx) { display: none; }
 
+/* Wydajność: kość skirt jest pusta (fartuch wisi na kości stylu apron), a flaga w dłoni przy pracy schowana, więc ich
+   animacje nic nie pokazują; poza zostaje z t = 0. :is(g, #np-off) bije swoistością reguły klipów (bez !important). */
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .np-rig .np-skirt:is(g, #np-off) { animation: none; }
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .w:not(.act-walk, .act-carry, [data-role="carrier"]) .np-rig .np-flagH:is(g, #np-off) { animation: none; }
+
 /* Napisy na fladze (wszywka z nazwą modelu) nigdy nie są lustrzane: grupa .np-noflip odwraca się z postacią. */
 html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .w[data-face="-1"] .np-rig .np-noflip { transform: scaleX(-1); transform-box: fill-box; transform-origin: center; }
 

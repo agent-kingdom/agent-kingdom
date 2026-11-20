@@ -58,30 +58,11 @@
           for (const sel of sels) for (const p of props) out.push(`${sel} .ak-rp-${own}-${p}`);
         }
       }
-      let s = out.length ? `${out.join(',')}{display:none}` : '';
-      // v2 czesze włosy: na czas czesania hełm koryncki zsuwa się na ciemię (jak przy pulpicie, rig.css), twarz się
-      // odsłania. Klip postoju trafia w każdą czynność bez własnego klipu, więc reguła wyklucza czynności, które mają
-      // klipy (lista z tras), a eskortę i czapki peltasta pomija.
-      const acts = new Set();
-      for (const [name, sels] of routes || []) {
-        if (IDLE.has(name) || name === 'stand') continue;
-        for (const sel of sels) for (const m of sel.matchAll(/\.act-([\w-]+)/g)) acts.add(m[1]);
-      }
-      const not = acts.size ? `:not(${[...acts].map((x) => `.act-${x}`).join(',')})` : '';
-      const base = `html[data-theme="antyk"] .w${not} .ak-rig[data-v="2"]:not(.ak-esc)`;
-      const anim = (k) => `animation:${k} var(--ak-t) linear var(--ak-d,0s) infinite`;
-      s += `${base} .ak-helm:not(.ak-cap){transform-box:view-box;transform-origin:0 0}`
-        + `${base} .ak-closed .fc7{display:inline;opacity:0}`
-        + '@media (prefers-reduced-motion: no-preference){'
-        + `${base} .ak-helm:not(.ak-cap){${anim('ak-idle-comb-helm')}}`
-        + `${base} .ak-closed .fc7{${anim('ak-idle-comb-face')}}}`
-        + `@keyframes ak-idle-comb-helm{0%,48.5%,69.5%,100%{transform:${HELM(0, 0, 0)}}52%,66.5%{transform:${HELM(-0.9, -1.9, -50)}}}`
-        + '@keyframes ak-idle-comb-face{0%,49.5%,68.5%,100%{opacity:0}50.5%,67.5%{opacity:1}}';
+      const s = out.length ? `${out.join(',')}{display:none}` : '';
+      // v2 czesze włosy: hełm i tak jest zsunięty na ciemię (rig.css, część helmUp), więc bez animacji hełmu i twarzy.
       return s;
     },
   });
-  // Hełm zsunięty na ciemię: obrót wokół tyłu czaszki (−0,6; −29,6) i przesuw w górę (ta sama lista funkcji co w rig.css).
-  function HELM(dx, dy, a) { return `translate(${dx}px,${dy}px) translate(-0.6px,-29.6px) rotate(${a}deg) translate(0.6px,29.6px)`; }
   R.loco = { shaftOf, onShaft, wristFor, gripOf, shoulder, rotv, rd };
 
   // ---------- postój ----------

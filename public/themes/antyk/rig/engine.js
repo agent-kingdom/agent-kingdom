@@ -193,6 +193,136 @@
     return true;
   }
 
+  // ---------- malowane części (tools/rig/paint, plik rig/paint-data.js) ----------
+  // Część rysujemy sami zamiast core/rig.js (cfg.paint pusty): ten sam klucz (znacznik w barwie wzorcowej, KISRig.paintKey),
+  // ale bez filtra SVG na obrazie. Plik f to cała pomalowana część (wełna drużyny w szarości), m to maska wełny; raz na
+  // drużynę i część barwimy na płótnie (jasność malunku × barwa drużyny) i podmieniamy href na blob, jak Ateny.
+  // ?paint=0: sam wektor (podgląd, porównania). Przy KISRig.collecting (bake.cjs) zawsze wektor.
+  const PAINT_TEAM = '#3366cc';
+  const noPaint = typeof location !== 'undefined' && new URLSearchParams(location.search || '').get('paint') === '0';
+  let paintRoot = '';
+  try { paintRoot = new URL('../../../', document.currentScript.src).href; } catch (e) { /* bez DOM: ścieżki względne */ }
+  const paintUrl = (f) => (/^(data:|blob:|https?:|\/)/.test(f) ? f : paintRoot + f);
+  const n3 = (v) => Math.round(v * 1000) / 1000;
+  const vecPart = (part, ctx) => `<g${ctx.cls ? ` class="${ctx.cls}"` : ''}>${typeof part.svg === 'function' ? part.svg(ctx) || '' : part.svg || ''}</g>`;
+  // ctx klucza jak paintCtx w rdzeniu: barwa wzorcowa, inne pola #rrggbb wypadają
+  const keyCtx = (ctx) => {
+    const c = { ...ctx, team: PAINT_TEAM };
+    for (const [k, v] of Object.entries(ctx)) if (k !== 'team' && typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v)) c[k] = undefined;
+    return c;
+  };
+  const tintUrl = new Map(); // `${klucz}|${barwa}` → blob URL
+  const tintQ = [];
+  const tintSeen = new Set();
+  let tintPump = null;
+  // Barwienie pikseli wełny: odcień = jasność malunku względem mediany wełny części (fałdy zostają), wełna lekko
+  // przygaszona (nie świeci jak farba), światła ku bieli, a przy ciemnej drużynie fałdy lekko podniesione.
+  function tintPixels(px, mask, team) {
+    const v = parseInt(team.slice(1), 16);
+    let T = [(v >> 16) / 255, ((v >> 8) & 255) / 255, (v & 255) / 255];
+    let g = 0.299 * T[0] + 0.587 * T[1] + 0.114 * T[2];
+    T = T.map((x) => x * 0.84 + g * 0.16);
+    if (g > 0.8) { T = T.map((x) => (x * 0.8) / g); g = 0.8; } // biała wełna: bez tego fałdy giną w bieli
+    const lift = Math.max(0, 0.32 - g) * 0.5;
+    const L = [];
+    for (let i = 0; i < px.length; i += 4) if (mask[i + 3] > 128) L.push(0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2]);
+    if (!L.length) return;
+    L.sort((a, b) => a - b);
+    const med = Math.max(24, L[L.length >> 1]);
+    for (let i = 0; i < px.length; i += 4) {
+      const m = mask[i + 3] / 255;
+      if (!m) continue;
+      const s = (0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2]) / med;
+      for (let k = 0; k < 3; k++) {
+        let o = s <= 1 ? T[k] * s : T[k] + (1 - T[k]) * Math.min(1, (s - 1) * 0.55);
+        o += lift * (s - 0.6);
+        px[i + k] = px[i + k] * (1 - m) + Math.max(0, Math.min(1, o)) * 255 * m;
+      }
+    }
+  }
+  const bmpMemo = new Map();
+  const loadBmp = (f) => {
+    if (!bmpMemo.has(f)) bmpMemo.set(f, fetch(paintUrl(f)).then((r) => r.blob()).then((b) => createImageBitmap(b)));
+    return bmpMemo.get(f);
+  };
+  async function tintOne({ it, key, team }) {
+    const [a, b] = await Promise.all([loadBmp(it.f), loadBmp(it.m)]);
+    const w = a.width;
+    const h = a.height;
+    const mk = () => (typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(w, h) : Object.assign(document.createElement('canvas'), { width: w, height: h }));
+    const cv = mk();
+    const c2 = cv.getContext('2d', { willReadFrequently: true });
+    c2.drawImage(b, 0, 0, w, h);
+    const mask = c2.getImageData(0, 0, w, h).data;
+    c2.clearRect(0, 0, w, h);
+    c2.drawImage(a, 0, 0);
+    const img = c2.getImageData(0, 0, w, h);
+    tintPixels(img.data, mask, team);
+    c2.putImageData(img, 0, 0);
+    const blob = cv.convertToBlob ? await cv.convertToBlob({ type: 'image/webp', quality: 0.9 }) : await new Promise((r) => cv.toBlob(r, 'image/webp', 0.9));
+    const url = URL.createObjectURL(blob);
+    tintUrl.set(`${key}|${team}`, url);
+    return [key, team, url];
+  }
+  // Kolejka: wiele zadań naraz (przy zajętej mapie każde await czeka na klatkę), href podmieniany paczkami.
+  function pumpTint() {
+    if (tintPump) return;
+    tintPump = (async () => {
+      while (tintQ.length) {
+        const batch = tintQ.splice(0, 24);
+        const done = (await Promise.all(batch.map((j) => tintOne(j).catch((e) => { warnOnce(`[AkRig] barwienie ${j.key}: ${e?.message || e}`); return null; })))).filter(Boolean);
+        if (!done.length || typeof document === 'undefined') continue;
+        const want = new Map(done.map(([k, t, u]) => [`${k}|${t}`, u]));
+        for (const el of document.querySelectorAll('image[data-akp]')) {
+          const u = want.get(`${el.dataset.akp}|${el.dataset.tc}`);
+          if (u) el.setAttribute('href', u);
+        }
+      }
+      tintPump = null;
+    })();
+  }
+  function tinted(it, key, team) {
+    const k = `${key}|${team}`;
+    const u = tintUrl.get(k);
+    if (u) return u;
+    if (!tintSeen.has(k)) {
+      tintSeen.add(k);
+      tintQ.push({ it, key, team });
+      pumpTint();
+    }
+    return '';
+  }
+  const whenBaked = async () => { while (tintPump) await tintPump; }; // eslint-disable-line no-await-in-loop
+  function drawPart(part, ctx) {
+    const s = vecPart(part, ctx);
+    const P = noPaint || K.collecting ? null : (window.KIS_PAINT || {}).antyk;
+    if (!P || !s) return s;
+    const team = /^#[0-9a-f]{6}$/i.test(ctx?.team || '') ? ctx.team.toLowerCase() : '';
+    const key = team ? K.paintKey(vecPart(part, keyCtx(ctx)), PAINT_TEAM) : K.paintKey(s, '');
+    const it = P.items?.[key];
+    if (!it) return s;
+    const open = s.startsWith('<g') ? s.slice(0, s.indexOf('>') + 1) : '<g>';
+    let href = paintUrl(it.f);
+    let data = '';
+    if (it.m && team) {
+      href = tinted(it, key, team) || href;
+      data = ` data-akp="${key}" data-tc="${team}"`;
+    }
+    return `${open}<image${data} href="${href}" x="${n3(it.x)}" y="${n3(it.y)}" width="${n3(it.w)}" height="${n3(it.h)}" preserveAspectRatio="none"/></g>`;
+  }
+
+  // Część stroju poza swoją kością (rekwizyt: hełm zdjęty w Pałacu, przy posłaniu w obozie): ten sam rysunek i klucz
+  // malunku co na lalce (część statusu w klasie ak-rb-<kość>), bez malunku wektor. ctx: ctx rekwizytu (tier, kind…).
+  function partSvg(key, ctx) {
+    const set = sets().sets[`${ctx.kind || 'hoplite'}.${TIERS.includes(ctx.tier) ? ctx.tier : 'modest'}`] || {};
+    const p = set[key] || sets().sets.base[key];
+    return p ? drawPart(p, { ...ctx, cls: `ak-rb-${key}`, bone: key, key, side: '', later: false }) : '';
+  }
+
+  // Wzór malowanego splotu wełny (img/pa-weave.webp: ciemne i jasne nitki z alfą, bez szwu) dla płata sztandaru
+  // (standard.js); obrazy wstawia tylko ten plik.
+  const weaveDef = (id, size) => `<pattern id="${id}" patternUnits="userSpaceOnUse" width="${size}" height="${size}"><image href="${paintUrl('themes/antyk/img/pa-weave.webp')}" width="${size}" height="${size}"/></pattern>`;
+
   // ---------- instancja rdzenia ----------
   const cfg = {
     ns: 'ak',
@@ -211,8 +341,11 @@
     bones: () => window.AkRig?.bones || pre.bones,
     parts: sets,
     propPart,
-    // Malowane części (themes/antyk/rig/paint-data.js z tools/rig/paint); bez pliku wektor.
-    paint: () => (window.KIS_PAINT || {}).antyk || null,
+    // Malowane części rysuje drawPart wyżej (bez filtra barwy); bez pliku wektor.
+    drawPart,
+    // Hełm koryncki jako osobne części głowy (bez kanału: zawsze w spoczynku, bez animacji): helm zamknięty na twarzy
+    // (plac ćwiczeń, sparing, straż króla), helmUp zsunięty na ciemię (reszta, twarz widać). rig.css przełącza je klasą kości.
+    extraBones: [{ id: 'helm', parent: 'head' }, { id: 'helmUp', parent: 'head' }],
     skipProps: (c, ctx) => (ctx.escort ? !isEscClip(c) : isEscClip(c) || !propsFit(c, ctx)),
     get css() { return CSS.join('') + roleHeadCss(); },
   };
@@ -226,7 +359,7 @@
       if (!c.set || !RAW.get(`role.${c.set}`)?.hat) continue;
       const sel = (routes.get(c.name) || []).map((x) => x.replace(/\.ak-rig(?=$|\[)/, '.ak-rig:not(.ak-esc)'));
       if (!sel.length) continue;
-      s += `${sel.map((x) => `${x} .ak-helm`).join(',')}{display:none}`;
+      s += `${sel.map((x) => `${x} :is(.ak-helm,.r-helm,.r-helmUp)`).join(',')}{display:none}`;
       s += `${sel.map((x) => `${x} .ak-closed .fc7`).join(',')}{display:inline}`;
     }
     return s;
@@ -270,7 +403,7 @@
     const D = dyeMemo.get(team) || (A ? A.dye7(team) : null);
     if (D && !dyeMemo.has(team)) dyeMemo.set(team, D);
     const banner = o.banner && !o.escort ? (() => {
-      try { return api.banner?.({ color: team, vendor: o.vendor, model: o.model, effort: o.effort, tier, hero }) || ''; } catch (e) { warnOnce(`[AkRig] sztandar: ${e?.message}`); return ''; }
+      try { return api.banner?.({ color: team, vendor: o.vendor, model: o.model, effort: o.effort, tier, hero, lite: !!o.lite }) || ''; } catch (e) { warnOnce(`[AkRig] sztandar: ${e?.message}`); return ''; }
     })() : '';
     const boat = o.boat && !o.escort && A?.boatBack ? A : null;
     const hit = hero ? '<rect class="ak-hit" x="-4.8" y="-31.5" width="9.6" height="31.5" fill="none" pointer-events="all"/>'
@@ -335,6 +468,9 @@
     partsRaw: RAW,
     kit: pre.kit || {},
     enrich,
+    whenBaked,
+    partSvg,
+    weaveDef,
   });
   window.AkRig = api;
 })();

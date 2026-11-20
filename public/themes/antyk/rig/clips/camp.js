@@ -109,8 +109,8 @@
     const team = teamOf(ctx);
     const dark = A.shade(team, A.lum7(team) > 0.55 ? -0.62 : -0.5);
     if (isHero(ctx)) {
-      const v = c.tier === 'rich' ? { transverse: true } : c.tier === 'royal' ? { gild: true, double: true } : {};
-      const helm = R.kit?.helmetGroup ? R.kit.helmetGroup(c, v).replace(/ak-helm/g, 'ak-helm-x') : '';
+      // malowany hełm części helm (ten sam co na głowie), bez malunku wektor
+      const helm = (R.partSvg ? R.partSvg('helm', ctx) : R.kit?.helmetGroup?.(c) || '').replace(/ak-helm/g, 'ak-helm-x');
       return '<ellipse cx="-12.2" cy="4.1" rx="7.2" ry="2.6" fill="rgba(30,18,6,.3)"/>'
         + `<ellipse cx="-12.6" cy="3.55" rx="6.7" ry="3.15" fill="${team}" stroke="#8a6128" stroke-width="1.25"/>`
         + '<ellipse cx="-12.6" cy="3.55" rx="6.05" ry="2.6" fill="none" stroke="#e0b562" stroke-width=".3" opacity=".7"/>'

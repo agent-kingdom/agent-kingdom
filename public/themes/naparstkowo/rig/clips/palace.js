@@ -136,10 +136,12 @@
   const VIOLET = ['#7f549e', '#4d3366', '#d8c4ea'];
   const SAGE = ['#a9b496', '#5f6b4d', '#e5ead9'];
   const OCHRE = ['#d7a148', '#8a6526', '#f6deb0'];
-  const CARD_A = card(CORAL, VIOLET); // przód
-  const CARD_B = card(SAGE, OCHRE); // drugi bok karty (po obróceniu)
-  const CARD_C = card(CORAL, CORAL); // alert: „ta?” — sama koralowa
-  const CARD_V = card(VIOLET, VIOLET); // alert: „czy ta?” — sama fioletowa
+  // karty malowane jak części (NapRig.paintProp), bez malunku wektor
+  const PP = NR.paintProp || ((n, svg) => svg);
+  const CARD_A = PP('cardA', card(CORAL, VIOLET)); // przód
+  const CARD_B = PP('cardB', card(SAGE, OCHRE)); // drugi bok karty (po obróceniu)
+  const CARD_C = PP('cardC', card(CORAL, CORAL)); // alert: „ta?” — sama koralowa
+  const CARD_V = PP('cardV', card(VIOLET, VIOLET)); // alert: „czy ta?” — sama fioletowa
   // Obrót karty wokół szpilki (oś pionowa): skala w poziomie 1 → 0 → −1 w czasie [t0, t0 + d] (klucze klatek anim).
   const flipAnim = (dur, flips) => {
     const out = {};

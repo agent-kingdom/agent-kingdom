@@ -1971,4 +1971,61 @@
   }
 
   window.Textures = KISCore.textures(factory, { db: 'sparta-textures' });
+
+  // Tylko sam Antyk (Ateny dziedziczą ten plik i zostają przy fakturach z kodu): grunt Lakonii malowany pędzlem —
+  // sucha łąka doliny Eurotasu, płowa trawa, terra rossa dróg i podwórzy, wapień Tajgetu i nierówny bruk agory.
+  // Obrazy img/ground-*.webp (gpt-image-2, rzut z góry zszyty bez szwu i przerzutowany na pole 64×32, okres
+  // 1024×512 = 16 pól), 1 px = 1 px świata jak faktury z kodu. Gdy obraz się nie wczyta, zostaje faktura z kodu.
+  // Pozostałe nawierzchnie (piasek, woda, pola, nabrzeże) liczy dalej fabryka.
+  if (document.documentElement.dataset.theme === 'antyk') {
+    const base = window.Textures;
+    const PAINTED = ['grass', 'dryGrass', 'dirt', 'rock', 'paving'];
+    const GRAIN_OF = { paving: 0.26, rock: 0.2 }; // siła ziarna na malowanym kaflu (reszta 0,14)
+    const root = window.KISBoot?.root || document.baseURI;
+    const bmp = {};
+    let loading = null;
+    const load = () => (loading ||= Promise.all(PAINTED.map(async (n) => {
+      try {
+        const res = await fetch(new URL(`themes/antyk/img/ground-${n}.webp`, root));
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        bmp[n] = await createImageBitmap(await res.blob());
+      } catch (e) {
+        console.warn('[antyk] malowana faktura', n, e);
+      }
+    })));
+    const api = {};
+    for (const n of Object.keys(base)) {
+      api[n] = (seed = 1) => {
+        const b = bmp[n];
+        if (!b) return base[n](seed);
+        const cv = document.createElement('canvas');
+        cv.width = b.width;
+        cv.height = b.height;
+        const g = cv.getContext('2d');
+        g.drawImage(b, 0, 0);
+        // Drobne ziarno 1 px z kodu (raz, przy wczytaniu): malunek jest gładki, a przy z4 płótno terenu jest 4× powiększone
+        // i rozmyte; ziarno trzyma ostrość jak faktury z kodu Aten. Bruk agory mocniej (spoiny zlewały się w plamę).
+        const noise = window.Terrain?.noiseCanvas?.(128, 31 + seed);
+        if (noise) {
+          g.globalCompositeOperation = 'overlay';
+          g.globalAlpha = GRAIN_OF[n] ?? 0.14;
+          g.fillStyle = g.createPattern(noise, 'repeat');
+          g.fillRect(0, 0, cv.width, cv.height);
+          g.globalCompositeOperation = 'source-over';
+          g.globalAlpha = 1;
+        }
+        return cv;
+      };
+    }
+    // malowanych nie liczymy w Workerach; fabryka dostaje je dopiero, gdy obraz zawiódł
+    Object.defineProperty(api, 'prepare', {
+      value: async (names = Object.keys(base), seed = 1) => {
+        const list = Array.isArray(names) ? names : [names];
+        await Promise.all([base.prepare(list.filter((n) => !PAINTED.includes(n)), seed), load()]);
+        const miss = list.filter((n) => PAINTED.includes(n) && !bmp[n]);
+        if (miss.length) await base.prepare(miss, seed);
+      },
+    });
+    window.Textures = api;
+  }
 })();

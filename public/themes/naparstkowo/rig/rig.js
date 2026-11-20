@@ -15,7 +15,7 @@
 //   klucze: torso, apron (dół fartucha; NIE skirt), head, thimble (naparstek z lampką/szpilką, grupa .hat), ua, fa, hand,
 //   thigh, shin, foot (strona z ctx.side; można też uaN/uaF itd.), cape, capeS, cargo, flagHeld, hat (tylko stroje:
 //   nakrycie na głowie nad naparstkiem), torsoB/torsoF (warstwy tułowia rdzenia, opcjonalnie).
-//   ol:  napis d albo funkcja ctx → d (sam kształt; rig.js rysuje z niego obrys z daleka w przebiegu 'ol'); ctx → '<…>'
+//   ol:  napis d albo funkcja ctx → d (sam kształt; rig.js rysuje z niego obrys z daleka pod częścią, klasa np-olx); ctx → '<…>'
 //        (napis zaczynający się od '<') wstawia gotowy znacznik. Bez ol część nie ma obrysu sylwetki.
 //   svg: napis albo funkcja ctx → znacznik wypełnienia (przebieg 'fill'). Rysuj w układzie kości: staw w (0,0), kość
 //        zwisa w +y. Kształty z układu stojącego (stopy w 0,0) przenosi NpDraw.toBone(d, staw).
@@ -24,7 +24,7 @@
 //   [0,7; −21], biodro N [2,2; −11], F [−2; −11], kolano −5,6, kostka −1,55, łokieć +4,9 od barku, nadgarstek +8,75,
 //   chwyt dłoni [0; 1,05] od nadgarstka, zaczep peleryny [0,7; −23,5].
 // ctx części: { team (#rrggbb), teamD (ciemny kolor drużyny), tier, seed, hero (true: projektant, false: pomocnik),
-//   kind ('hero'|'helper'), side ('N'|'F'|''), key, bone, set (strój czynności albo undefined), pass ('ol'|'fill'),
+//   kind ('hero'|'helper'), side ('N'|'F'|''), key, bone, set (strój czynności albo undefined), pass ('fill'; przebiegu 'ol' już nie ma),
 //   cls (klasa zewnętrzna: rig.js ją nakłada), later, look { skin, skinD, hair, hairD, style, freckles },
 //   toolKey, vendor, model, effort, mirrored }.
 //   Barwa drużyny tylko na pelerynie, naramienniku, próbce flagi, pasku naparstka (rich) i żaglu łódki.
@@ -61,19 +61,239 @@
   if (!window.NP_RIG_PARTS) window.NP_RIG_PARTS = { sets: { base: {} }, props: {} };
   const parts = () => window.NP_RIG_PARTS;
 
-  // Część wektorowa w dwóch przebiegach: 'ol' — sam obrys z daleka (OLS) z kształtu ol, 'fill' — rysunek svg.
-  // Klasa ctx.cls zawsze na zewnętrznej grupie (silnik chowa i pokazuje po niej części strojów i statusów).
-  function drawPart(part, ctx) {
+  // Część wektorowa: rysunek svg w <g> z klasą ctx.cls (silnik chowa i pokazuje po niej części strojów i statusów).
+  // Ten znacznik (w barwie wzorcowej) jest też kluczem malowanej części, więc zostaje bez zmian.
+  function vecPart(part, ctx) {
     const c = ctx.look ? ctx : { ...ctx, look: D.look(ctx.seed, ctx.hero !== false), teamD: ctx.teamD || D.shade(ctx.team || D.TEAM0, -0.42) };
     if (c.hero === undefined) c.hero = true;
     const cls = c.cls ? ` class="${c.cls}"` : '';
-    let body = '';
-    if (c.pass === 'ol') {
-      const o = typeof part.ol === 'function' ? part.ol(c) : part.ol;
-      body = !o ? '' : o.trimStart().startsWith('<') ? o : D.olP(o);
-    } else body = (typeof part.svg === 'function' ? part.svg(c) : part.svg) || '';
+    const body = (typeof part.svg === 'function' ? part.svg(c) : part.svg) || '';
     return `<g${cls}>${body}</g>`;
   }
+  // Obrys z daleka (OLS z kształtu ol) w klasie np-olx: z bliska chowa go rig.css. Dawniej osobny przebieg 'ol'
+  // z drugą kopią wszystkich kości (każda kość dwa razy animowana); teraz leży w tej samej kości pod jej rysunkiem.
+  function olOf(part, ctx) {
+    const c = ctx.look ? ctx : { ...ctx, look: D.look(ctx.seed, ctx.hero !== false) };
+    if (c.hero === undefined) c.hero = true;
+    const o = typeof part.ol === 'function' ? part.ol(c) : part.ol;
+    if (!o) return '';
+    return o.trimStart().startsWith('<') ? `<g class="np-olx">${o}</g>` : D.olX(o);
+  }
+
+  // ---------- malowane części (paint-data.js) ----------
+  // Barwy bez filtra SVG: część z barwą drużyny, skórą albo włosami jest raz na zestaw barw sklejana na płótnie
+  // (jak ateny/art.js) w jeden obraz i podmieniana w <image data-npk>; do tego czasu (kilkadziesiąt ms) malunek
+  // w barwach wzorcowych.
+  // Format 2 (norm: true, malowanie z tools/rig/paint przez NapRig.paintKit): klucz ze znacznika w barwach wzorcowych
+  // (drużyna PAINT_TEAM, skóra i włosy REF, ziarno tylko z bitem 16 naparstka royal), więc jedna malowana głowa służy
+  // każdej skórze i każdym włosom tej fryzury. Pozycja: { f, x, y, w, h, t?, s?, hr?, tl? } — f malunek, t/s/hr maski
+  // (alfa) barwy drużyny, skóry i włosów, tl jasność wełny drużyny w malunku (do niej skalujemy barwę drużyny).
+  // Format 1 (dawny, core/rig.js): klucz ze znacznika z prawdziwym wyglądem, d jasność w barwie drużyny.
+  const PAINT_TEAM = '#3366cc';
+  const REF = { skin: '#e0a67b', hair: '#73462a' };
+  const hexOf = (v) => [1, 3, 5].map((i) => parseInt(v.slice(i, i + 2), 16));
+  const isHex = (v) => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v);
+  // ctx w barwach o (team, skin, hair; domyślnie wzorcowych): pola #rrggbb poza team wypadają (część liczy je sama)
+  function normCtx(ctx, o = {}) {
+    const c = { ...ctx };
+    for (const [k, v] of Object.entries(ctx)) if (isHex(v)) c[k] = undefined;
+    const team = o.team || PAINT_TEAM;
+    const l = ctx.look || D.look(ctx.seed, ctx.hero !== false);
+    const skin = o.skin || REF.skin;
+    const hair = o.hair || REF.hair;
+    const look = { ...l, skin, skinD: D.shade(skin, -0.45), hair, hairD: D.shade(hair, -0.5) };
+    return { ...c, team, teamD: D.shade(team, -0.42), seed: (ctx.seed >>> 0) & 16, look };
+  }
+  const keyOf = (part, ctx) => K.paintKey(vecPart(part, normCtx(ctx)), PAINT_TEAM);
+  const paintCtx = (ctx, team) => { // format 1
+    const c = { ...ctx, team };
+    for (const [k, v] of Object.entries(ctx)) if (k !== 'team' && isHex(v)) c[k] = undefined;
+    return c;
+  };
+  let root = '';
+  try { root = new URL('../../../', document.currentScript.src).href; } catch (e) { /* bez DOM */ }
+  const url = (f) => (/^(data:|https?:|\/|blob:)/.test(f) ? f : root + f);
+  const n3 = (v) => Math.round(v * 1000) / 1000;
+  const dyeCh = (team) => hexOf(team).map((v) => n3(Math.min(1.6, (v / 255) * 1.35)));
+  const merged = new Map(); // klucz sklejenia → blob URL albo null (w toku)
+  const queue = [];
+  const loadImg = (src) => new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = src; });
+  // Podmiana w dokumencie: obraz dostaje sklejony, a szara warstwa d formatu 1 (jeśli jest) znika.
+  // Format 2: do czasu sklejenia część rysuje się wektorem w <g data-npw> (barwy już właściwe), potem obrazem.
+  const pend = new Map(); // klucz sklejenia → znacznik obrazu bez href (ramka, poświata lampki, powieki)
+  function swapIn(mk, u) {
+    for (const el of document.querySelectorAll(`image[data-npk="${mk}"]`)) {
+      el.setAttribute('href', u);
+      const d = el.nextElementSibling;
+      if (d && d.classList.contains('np-dye')) d.remove();
+    }
+    const tpl = pend.get(mk);
+    if (tpl) for (const el of document.querySelectorAll(`g[data-npw="${mk}"]`)) el.outerHTML = tpl.replace('__HREF__', u);
+  }
+  const pixels = (im, w, h) => {
+    const cv = document.createElement('canvas');
+    cv.width = w;
+    cv.height = h;
+    const g = cv.getContext('2d', { willReadFrequently: true });
+    g.drawImage(im, 0, 0, w, h);
+    return { cv, g, px: g.getImageData(0, 0, w, h) };
+  };
+  // Sklejenie: format 2 — skóra i włosy mnożone przez stosunek barwy do wzorcowej, wełna drużyny to jasność malunku
+  // (do tl) razy barwa drużyny (jak dawny filtr: × 1,35, najwyżej 1,6); format 1 — warstwa d w barwie pod malunkiem.
+  async function bakeOne([mk, it, o]) {
+    const srcs = it.d ? [it.f, it.d] : [it.f, o.team && it.t, o.skin && it.s, o.hair && it.hr];
+    const ims = await Promise.all(srcs.map((f) => (f ? loadImg(url(f)) : null)));
+    const w = ims[0].naturalWidth;
+    const h = ims[0].naturalHeight;
+    let out;
+    if (it.d) {
+      const { cv, g, px } = pixels(ims[1], w, h);
+      const ch = dyeCh(o.team);
+      const p = px.data;
+      for (let i = 0; i < p.length; i += 4) for (let k = 0; k < 3; k++) p[i + k] = Math.min(255, p[i + k] * ch[k]);
+      g.putImageData(px, 0, 0);
+      g.globalCompositeOperation = 'destination-over';
+      g.drawImage(ims[0], 0, 0, w, h);
+      out = cv;
+    } else {
+      const base = pixels(ims[0], w, h);
+      const p = base.px.data;
+      const m = ims.slice(1).map((im) => (im ? pixels(im, w, h).px.data : null));
+      const rs = o.skin ? hexOf(o.skin).map((v, k) => v / hexOf(REF.skin)[k]) : null;
+      const rh = o.hair ? hexOf(o.hair).map((v, k) => v / hexOf(REF.hair)[k]) : null;
+      const ch = o.team ? dyeCh(o.team) : null;
+      const tl = it.tl || 200;
+      for (let i = 0; i < p.length; i += 4) {
+        if (!p[i + 3]) continue;
+        for (const [mm, r] of [[m[1], rs], [m[2], rh]]) {
+          const a = mm ? mm[i + 3] / 255 : 0;
+          if (a > 0) for (let k = 0; k < 3; k++) p[i + k] += (Math.min(255, p[i + k] * r[k]) - p[i + k]) * a;
+        }
+        const a = m[0] ? m[0][i + 3] / 255 : 0;
+        if (a > 0) {
+          const L = Math.min(255, ((p[i] * 0.299 + p[i + 1] * 0.587 + p[i + 2] * 0.114) / tl) * 255);
+          for (let k = 0; k < 3; k++) p[i + k] += (Math.min(255, L * ch[k]) - p[i + k]) * a;
+        }
+      }
+      base.g.putImageData(base.px, 0, 0);
+      out = base.cv;
+    }
+    const blob = await new Promise((res) => out.toBlob(res, 'image/webp', 0.9));
+    if (!blob) return;
+    const u = URL.createObjectURL(blob);
+    merged.set(mk, u);
+    swapIn(mk, u);
+    armSweep();
+  }
+  // Cztery sklejenia naraz (wczytanie obrazów czeka na sieć), każde po swoim zadaniu.
+  let busy = 0;
+  async function drain() {
+    if (busy >= 4) return;
+    busy++;
+    while (queue.length) {
+      const job = queue.shift();
+      try { await bakeOne(job); } catch (e) { merged.delete(job[0]); }
+      await new Promise((res) => setTimeout(res, 0));
+    }
+    busy--;
+  }
+  // Postać wstawiona ze starego znacznika (przed sklejeniem) też dostaje sklejony obraz: rzadkie domiatanie, tylko
+  // przez 12 s od ostatniego znacznika w toku albo sklejenia (potem żaden stary znacznik już nie powstaje), bez stałego
+  // zegara przeszukującego cały dokument co 3 s.
+  let sweepAt = 0;
+  let sweepT = 0;
+  function sweep() {
+    sweepT = 0;
+    const todo = new Set();
+    for (const el of document.querySelectorAll('image[data-npk], g[data-npw]')) {
+      const mk = el.getAttribute('data-npk') || el.getAttribute('data-npw');
+      const u = merged.get(mk);
+      if (u && (el.tagName === 'g' || el.getAttribute('href') !== u)) todo.add(mk);
+    }
+    for (const mk of todo) swapIn(mk, merged.get(mk));
+    if (busy || queue.length || Date.now() - sweepAt < 12000) sweepT = setTimeout(sweep, 3000);
+  }
+  function armSweep() {
+    sweepAt = Date.now();
+    if (!sweepT && typeof setTimeout === 'function' && typeof document !== 'undefined') sweepT = setTimeout(sweep, 3000);
+  }
+  const paintData = () => (window.KIS_PAINT || {}).naparstkowo || null;
+  // Zbieranie do malowania: przy window.NP_PAINT_COLLECT (Map) każda część trafia tam pod kluczem formatu 2 razem
+  // z ctx, żeby wypiek mógł ją narysować w dowolnych barwach (NapRig.paintKit.draw). Ładunek i flaga w dłoni mają
+  // napisy i narzędzia z mapy: zostają wektorem.
+  const NO_PAINT = new Set(['cargo', 'flagHeld']);
+  function collect(part, ctx) {
+    const M = window.NP_PAINT_COLLECT;
+    if (!M || NO_PAINT.has(ctx.key)) return;
+    const k = keyOf(part, ctx);
+    if (!M.has(k)) M.set(k, { key: k, part, ctx, group: `${ctx.set || ctx.tier || 'modest'}.${ctx.hero === false ? 'helper' : 'hero'}`, part_key: ctx.key, side: ctx.side || '' });
+  }
+  function paintedPart(part, ctx, s) {
+    const data = paintData();
+    if (!data?.items || K.collecting || NO_PAINT.has(ctx.key)) return null;
+    const team = isHex(ctx.team) ? ctx.team.toLowerCase() : '';
+    const key = data.norm ? keyOf(part, ctx) : team ? K.paintKey(vecPart(part, paintCtx(ctx, PAINT_TEAM)), PAINT_TEAM) : K.paintKey(s, '');
+    const it = data.items[key];
+    if (!it) return null;
+    const box = `x="${n3(it.x)}" y="${n3(it.y)}" width="${n3(it.w)}" height="${n3(it.h)}" preserveAspectRatio="none"`;
+    const look = ctx.look || D.look(ctx.seed, ctx.hero !== false);
+    const o = data.norm
+      ? { team: it.t && team ? team : '', skin: it.s && look.skin !== REF.skin ? look.skin : '', hair: it.hr && look.hair !== REF.hair ? look.hair : '' }
+      : { team: it.d && team ? team : '' };
+    const extra = data.norm ? `${lampsOf(s)}${lidsOf(s, ctx)}` : '';
+    if (!o.team && !o.skin && !o.hair) return `<image href="${url(it.f)}" ${box}/>${extra}`;
+    const mk = `${key}|${o.team}|${o.skin}|${o.hair}`;
+    const u = merged.get(mk);
+    if (u) return `<image data-npk="${mk}" href="${u}" ${box}/>${extra}`;
+    if (!merged.has(mk) && typeof document !== 'undefined') {
+      merged.set(mk, null);
+      queue.push([mk, it, o]);
+      drain();
+    }
+    armSweep();
+    if (!data.norm) return `<image data-npk="${mk}" href="${url(it.f)}" ${box}/>${it.d ? `<image class="np-dye" href="${url(it.d)}" ${box}/>` : ''}`;
+    pend.set(mk, `<image data-npk="${mk}" href="__HREF__" ${box}/>${extra}`);
+    return `<g data-npw="${mk}">${s.slice(s.indexOf('>') + 1, -4)}</g>`;
+  }
+
+  // Malowana głowa ma oczy otwarte; we śnie (figure.css: .nzz tylko w act-camp) przykrywają je powieki w kolorze skóry
+  // i kreska zamkniętych oczu, wzięte z wektora tej samej głowy.
+  function lidsOf(s, ctx) {
+    if (!s.includes('class="nzz"')) return '';
+    const eye = /<path class="neye" d="([^"]+)"/.exec(s);
+    const shut = /<path class="nzz"[^>]*\/>/.exec(s);
+    const skin = (ctx.look || D.look(ctx.seed, ctx.hero !== false)).skin;
+    if (!eye || !shut) return '';
+    return `<g class="nzz"><path d="${eye[1]}" fill="${skin}" stroke="${skin}" stroke-width=".3"/>${shut[0].replace(' class="nzz"', '')}</g>`;
+  }
+
+  // Poświata i płomyk lampki (.nlamp, figure.css zapala je przy pracy) nie są malowane: wektor z tej samej części nad
+  // malunkiem (format 2; malunek formatu 1 miał je w obrazie).
+  function lampsOf(s) {
+    if (!paintData()?.norm || !s.includes('class="nlamp"')) return '';
+    return (s.match(/<(?:path|circle|ellipse)\b[^>]*class="nlamp"[^>]*\/>/g) || []).join('');
+  }
+
+  // Część: obrys z daleka pod spodem (chyba że rysunek wektorowy ma już własny np-olx), potem malunek albo wektor.
+  // Przy zbieraniu części do malowania (KISRig.collecting) sam wektor, jak dawniej w przebiegu 'fill'.
+  function drawPart(part, ctx) {
+    const s = vecPart(part, ctx);
+    collect(part, ctx);
+    if (K.collecting) return s;
+    const cls = ctx.cls ? ` class="${ctx.cls}"` : '';
+    const img = paintedPart(part, ctx, s);
+    if (img) return `<g${cls}>${olOf(part, ctx)}${img}</g>`;
+    if (!part.ol || s.includes('class="np-olx"')) return s;
+    return `<g${cls}>${olOf(part, ctx)}${s.slice(s.indexOf('>') + 1)}`;
+  }
+
+  // Rekwizyt malowany jak część (obóz, palankin, paleta, karta): paintProp(nazwa, svg) daje funkcję ctx → malunek
+  // z paint-data.js albo wektor. svg: napis albo ctx → znacznik w układzie rekwizytu. Klucz formatu 2 jak u części
+  // (barwa drużyny przez maskę -t), więc wypiek tools/rig/paint/np_bake.cjs zbiera rekwizyty razem z częściami.
+  const paintProp = (name, svg) => {
+    const part = { svg };
+    return (ctx = {}) => drawPart(part, { seed: 0, hero: true, team: PAINT_TEAM, ...ctx, key: name });
+  };
 
   // ---------- ładunki silnika (figure.tool) ----------
   // Jedyny slot <g class="tool np-load"> jest w kości cargo (przed piersią). Paczka stoi pionowo, środek w slocie;
@@ -107,12 +327,12 @@
     tag: 'NapRig',
     styleId: 'np-rig-clips',
     baseCss: false, // stałe reguły lalki są w rig/rig.css
-    passes: ['ol', 'fill'],
+    // Jeden przebieg: obrys z daleka leży w każdej części pod jej rysunkiem (drawPart), więc kość animuje się raz.
+    passes: ['fill'],
     bones: () => window.NP_RIG_BONES,
     parts,
+    // Malowane części (rig/paint-data.js z tools/rig/paint) podstawia sam drawPart (bez cfg.paint i bez filtrów).
     drawPart,
-    // Malowane części (themes/naparstkowo/rig/paint-data.js z tools/rig/paint); bez pliku wektor.
-    paint: () => (window.KIS_PAINT || {}).naparstkowo || null,
     extraBones: () => window.NP_RIG_EXTRA || [],
     pairs: [['fit-a', 'fit-b']],
     // Wydajność: lalka niesie rekwizyty tylko tych klipów, które mogą ją kiedyś animować. Klip projektanta (.w.hero)
@@ -299,6 +519,10 @@
   }
 
   const api = Object.assign(R, {
+    // Dla wypieku do malowania: klucz formatu 2 i rysunek części w zadanych barwach ({ team, skin, hair }).
+    paintKit: { REF, PAINT_TEAM, keyOf, draw: (part, ctx, o) => vecPart(part, normCtx(ctx, o)) },
+    paintProp,
+    paintPart: drawPart,
     unslide,
     reachKeys,
     tools: TOOLS,

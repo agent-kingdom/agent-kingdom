@@ -158,9 +158,18 @@
   };
   R.part('hoplite.modest', 'skirt', (c) => hopSkirt(c));
 
-  // Głowa: twarz (pod zamkniętym hełmem schowana, .ak-closed), długie włosy i broda, hełm koryncki z grzebieniem.
-  // Straż króla (lalka eskorty, c.escort) nosi przygaszony grzebień.
-  R.part('hoplite.modest', 'head', (c) => `<g class="ak-closed">${K.face(c, c.ak7.HAIR_LONG7)}${K.helmetGroup(c, c.escort ? { dull: true } : {})}</g>`);
+  // Głowa: twarz z długimi włosami i brodą. Hełm koryncki z grzebieniem to osobne części kości głowy (engine.js
+  // extraBones): helm zamknięty na twarzy, helmUp zsunięty na ciemię jak na wazach (twarz widać); rig.css wybiera jeden.
+  // Straż króla (lalka eskorty, c.escort) nosi przygaszony grzebień i zawsze zamknięty hełm.
+  // Zsunięcie: obrót o −20° wokół tyłu czaszki (−0,6; −29,6), przesuw w górę i skala 0,85 wokół dołu policzków (pełny
+  // hełm nad małą głową wyglądał jak maska).
+  const helmUp = (g) => g.replace('<g class="ak-helm hm7">', '<g class="ak-helm hm7" transform="translate(0.4,-2.2) rotate(-20,-0.6,-29.6) translate(0.12,-3.95) scale(0.85)">');
+  const helms = (set, fn) => {
+    R.part(set, 'helm', fn);
+    R.part(set, 'helmUp', (c) => (c.escort ? '<g></g>' : helmUp(fn(c))));
+  };
+  R.part('hoplite.modest', 'head', (c) => K.face(c, c.ak7.HAIR_LONG7));
+  helms('hoplite.modest', (c) => K.helmetGroup(c, c.escort ? { dull: true } : {}));
 
   // Goleń z nagolennikiem z brązu (zakrywa kolano), w układzie kolana.
   const SY = 7.4 / 7.2;
@@ -181,39 +190,28 @@
   // ---------- rich: lochagos ----------
   // Poprzeczny grzebień dowódcy, płaszcz z obszyciem z brązu, wypolerowane nagolenniki, aspis z rytym pierścieniem,
   // ksyfos w pochwie u biodra.
-  R.part('hoplite.rich', 'head', (c) => `<g class="ak-closed">${K.face(c, c.ak7.HAIR_LONG7)}${K.helmetGroup(c, { transverse: true })}</g>`);
+  helms('hoplite.rich', (c) => K.helmetGroup(c, { transverse: true }));
   R.part('hoplite.rich', 'torsoB', (c) => K.at(P.waist, hopAspis(c) + hopCloak(c)));
   R.part('hoplite.rich', 'shin', (c) => greaveShin(c, BC2));
   R.part('hoplite.rich', 'skirt', (c) => hopSkirt(c, { sword: true }));
 
   // ---------- royal: król Sparty ----------
-  // Złocony hełm z podwójnym grzebieniem (drugi, ciemniejszy, za pierwszym — większa sylwetka nad głową), złocony pancerz
+  // Złocony hełm z jednym wysokim grzebieniem (o jedną czwartą wyższy niż u innych, na złotym uchwycie), złocony pancerz
   // i naramiennik, płaszcz ze złotym obszyciem i meandrem, wypolerowane nagolenniki, ksyfos ze złotą głowicą, sygnet.
+  // (Dwa jednakowe grzebienie jeden nad drugim czytały się jak zdublowana część.)
   function royalHelm(c) {
-    const A = c.ak7;
-    const L = K.looks(c);
-    const g = K.helmetGroup(c, { gild: true, crest: 0 });
-    // górny grzebień: wysoki (CREST7[1]) uniesiony nad dolnym, spływającym na kark — dwa piętra włosia, w cieniu
-    // (rysowany przed hełmem i dolnym grzebieniem)
-    const far = mapD(A.CREST7[1], ([x, y]) => [0.4 + (x - 0.4) * 0.92 - 0.3, -31.2 + (y + 31.2) * 1.12 - 1.5]);
-    const crestOl = A.shade(c.team, c.light ? -0.62 : -0.5);
-    const tilt = L.tilt ? (d) => A.placeD(d, L.tilt, [0.4, -31.2], [0.4, -31.2]) : (d) => d;
-    const farSvg = `<path d="${tilt(far)}" fill="${A.shade(c.team, -0.22)}" stroke="${crestOl}" stroke-width=".42"/><path d="${tilt(far)}" fill="url(#w-cr)"/>`
-      // złoty uchwyt grzebieni na kopule
-      + '<path d="M-1.6,-30.6 Q.4,-31.9 2.4,-31.0" fill="none" stroke="#f0c64a" stroke-width=".5" stroke-linecap="round"/>';
-    return g.replace('<g class="ak-helm hm7">', `<g class="ak-helm hm7">${farSvg}`)
-      .replace('</g></g>', `<path d="M-1.6,-30.62 Q.4,-31.94 2.4,-31.02" fill="none" stroke="#7a5418" stroke-width=".16"/></g></g>`);
+    const g = K.helmetGroup(c, { gild: true, crest: 1, tall: [1.08, 1.24] });
+    // złoty uchwyt grzebienia na kopule (pod grzebieniem i nad nim obwódka)
+    return g.replace('<g class="ak-helm hm7">', '<g class="ak-helm hm7"><path d="M-1.6,-30.6 Q.4,-31.9 2.4,-31.0" fill="none" stroke="#f0c64a" stroke-width=".5" stroke-linecap="round"/>')
+      .replace('</g></g>', '<path d="M-1.6,-30.62 Q.4,-31.94 2.4,-31.02" fill="none" stroke="#7a5418" stroke-width=".16"/></g></g>');
   }
-  R.part('hoplite.royal', 'head', (c) => `<g class="ak-closed">${K.face(c, c.ak7.HAIR_LONG7)}${royalHelm(c)}</g>`);
+  helms('hoplite.royal', royalHelm);
   R.part('hoplite.royal', 'torso', (c) => K.neck(c) + cuirass(c, GILD(c.ak7)));
   R.part('hoplite.royal', 'torsoF', (c) => pauldron(c, GILD(c.ak7)));
   R.part('hoplite.royal', 'torsoB', (c) => K.at(P.waist, hopAspis(c) + hopCloak(c)));
   R.part('hoplite.royal', 'shin', (c) => greaveShin(c, BC2));
   R.part('hoplite.royal', 'skirt', (c) => hopSkirt(c, { sword: 'gold' }));
-  R.part('hoplite.royal', 'hand', (c) => {
-    const d = c.ak7.rotD(c.ak7.HAND7, 0, 0, -10.1);
-    return `<path d="${d}"${K.skinFor(c).thin}/>${c.far ? K.farShade(d) : '<circle cx=".55" cy="1.05" r=".32" fill="#f0c64a" stroke="#7a5418" stroke-width=".12"/>'}`;
-  });
+  R.part('hoplite.royal', 'hand', (c) => K.fist(c) + (c.far ? '' : '<circle cx=".55" cy="1.05" r=".32" fill="#f0c64a" stroke="#7a5418" stroke-width=".12"/>'));
 
   // ---------- gradienty i reguły ----------
   // Złocenie (hełm i pancerz króla): połysk na wypukłości z prawej, jak w7-br, w odcieniach złota. Wypolerowany brąz
@@ -237,6 +235,6 @@
   Object.assign(K, {
     mapD, mixHex, wool, fadedWool, woolOf, EXO, belt, ropeBelt, deltoid, exoTorso, exoSkirt, baseOf,
     aspisBack, cloak, hopCloak, hopAspis, cuirass, CUIRASS, GILD, pauldron, hopSkirt, CHITON, CHITON_FOLD, xiphos,
-    greaveShin, BC2, SHIN, royalHelm,
+    greaveShin, BC2, SHIN, royalHelm, helmUp, helms,
   });
 })();

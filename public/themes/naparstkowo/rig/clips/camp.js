@@ -1,9 +1,8 @@
 'use strict';
 // Naparstkowo, lalka: Drzemkownia (act-camp, spec §C.14). Skrzat śpi na plecach na złożonych kocykach miejsca, głową
 // w lewo na szpulce nici, pod własnym kocykiem z dzianiny w kolorze drużyny. Naparstek zdjął i położył na boku przy
-// głowie (lampka zgaszona). Klatka piersiowa i kocyk unoszą się w oddechu co 4,5 s; raz drapie się po nosie (dłoń
-// wychodzi spod kocyka), potem przewraca się na bok z podciągniętymi kolanami i śpi tak dłużej, wolniej oddychając,
-// a na koniec wraca na plecy. Flagi w obozie nie ma (rig.css).
+// głowie (lampka zgaszona). Kocyk unosi się w oddechu co 4,5 s, głowa kiwa się w tym rytmie; reszta ciała leży
+// nieruchomo (mniej animacji). Flagi w obozie nie ma (rig.css).
 //
 // Układ: lalka obrócona o rot wokół korzenia. Przy rot −88 punkt (x, y) lalki leży w świecie mniej więcej
 // w (root.x + y, root.y − x): stopy po prawej (stanowisko), głowa po lewej, plecy w dół. Szpulka miejsca leży w tym
@@ -18,9 +17,7 @@
   const RAD = Math.PI / 180;
   const r2 = (v) => Math.round(v * 100) / 100;
   const rotv = ([x, y], a) => [x * Math.cos(a * RAD) - y * Math.sin(a * RAD), x * Math.sin(a * RAD) + y * Math.cos(a * RAD)];
-  const DUR = 36;
-  const BREATH = 4.5; // na plecach
-  const BREATH_S = 5; // na boku: wolniej
+  const BREATH = 4.5; // oddech na plecach (s)
 
   const PILLOW_X = -45.5; // potylica nad szpulką (px mapy względem stóp; szpulka: środek [−46; −7,5], kołnierze do −12,5)
   const BED_PX = -7; // plecy na wysokości bioder leżą na wierzchu złożonych kocyków (px nad stopami)
@@ -28,7 +25,7 @@
   const BACK = [-6.6, -11]; // plecy przy biodrach w układzie lalki (tył fartucha)
   // Obrót na plecach: głowa lekko w górę, tak żeby potylica legła na wierzchu szpulki (−12…−13 px). Pomocnik jest
   // niższy, a plecy i szpulka leżą w tych samych punktach mapy, więc jego ciało musi być nachylone o stopień mocniej.
-  const ROT = { hero: [-87, -86.5], helper: [-86, -85.5] }; // [na plecach, na boku]
+  const ROT = { hero: -87, helper: -86 }; // na plecach
   // Korzeń: x — potylica nad szpulką, y — plecy na posłaniu (obrót wokół korzenia).
   const rootFor = (k, rot) => {
     const o = rotv(NAPE, rot);
@@ -49,8 +46,6 @@
   // Kontury w układzie ciała: x wzdłuż kręgosłupa (0 = stopy, ujemne ku głowie), y w poprzek (+ ku plecom/posłaniu,
   // − ku górze). Na plecach: namiot nad palcami, goleni i kolanach, wypukły brzuch, wywinięty brzeg pod pachami.
   const BACK_TOP = [[2.6, 6.4], [3.0, 2.2], [2.2, -1.6], [0.6, -3.4], [-1.6, -3.4], [-4.2, -2.6], [-6.8, -3.2], [-9.4, -4.8], [-12, -6], [-14.6, -6.4], [-17, -6.4], [-18.8, -6]];
-  // na boku kocyk sięga dalej ku głowie (pod brodę): przy uniesionej głowie nie ma szpary nad kołnierzem
-  const SIDE_TOP = [[1.4, 6.4], [1.8, 2.6], [1.2, -1.4], [-0.6, -4.6], [-3, -7], [-5.6, -7.8], [-8, -6.8], [-10.2, -5.6], [-12.6, -6.2], [-15.2, -6.6], [-17.4, -6.6], [-19.6, -6.8], [-21.4, -6.4]];
   const smooth = (pts) => { // krzywa Catmull-Rom przez punkty
     let d = `M${pts[0].map(r2).join(',')}`;
     for (let i = 0; i < pts.length - 1; i++) {
@@ -130,108 +125,60 @@
       // układ szyi → naparstek: rant w ok. (−0,2; −9,1), czubek ok. 7 u wyżej; kładziemy go na boku
       const at = [r2(-58 / k), r2(-4.7 + 2.4 / k)]; // leży na podłodze (rant 4,7 u nad ziemią)
       const olS = !ol ? '' : ol.trimStart().startsWith('<') ? ol : D.olP(ol);
+      // malowany naparstek z głowy (ten sam klucz malunku), lampka zgaszona; bez malunku wektor
+      // (ctx jak na głowie: ten sam klucz; klasy kości bez animacji głowy)
+      const img = NR.paintPart ? NR.paintPart(part, { ...cc, pass: 'fill', cls: 'np-rb-thimble' }) : '';
+      const body = /\shref="/.test(img) ? img.replace(/^<g class="np-rb-thimble">/, '<g>').replace(/<[^>]*class="nlamp"[^>]*\/>/g, '') : `${olS}${fill}`;
       return `<g transform="translate(${at[0]},${at[1]})"><ellipse cx="-3.6" cy="4.7" rx="4.6" ry="1.1" fill="rgba(58,36,30,.24)"/>`
-        + `<g transform="rotate(-84) translate(0.2,9.4)">${olS}${fill}</g></g>`;
+        + `<g transform="rotate(-84) translate(0.2,9.4)">${body}</g></g>`;
     };
   }
 
   function build(k, helper) {
-    const [ROT_BACK, ROT_SIDE] = ROT[helper ? 'helper' : 'hero'];
+    const ROT_BACK = ROT[helper ? 'helper' : 'hero'];
     const RB = rootFor(k, ROT_BACK);
-    const RS = rootFor(k, ROT_SIDE);
     const BELLY = { handN: [5.4, -15.3], handNa: -150, handF: [4.7, -14.6], handFa: -140 };
-    const CHEST = { handN: [5.8, -16.8], handNa: -160, handF: [5.0, -16.2], handFa: -150 }; // pod kocykiem
     // Na plecach: nogi lekko ugięte pod kocykiem (stopy cofnięte ku posłaniu, palce opadają), cień pod ciałem.
     const LIE = {
       rot: ROT_BACK, root: RB, hip: [-0.6, -10.4], lean: 0, head: 4, hipa: 0,
       footN: [-3.0, -0.9], footNa: 22, footF: [-4.2, -0.6], footFa: 18, kneeN: 1, kneeF: 1, elbowN: -1, elbowF: -1,
       ...BELLY, cape: [-14, 0.8], shadow: [r2(RB[0] - 13), 2.1, 0.7],
     };
-    // Na boku (do widza): zwinięty, kolana podciągnięte, tułów i głowa pochylone, dłonie razem pod brodą.
-    const SIDE = {
-      rot: ROT_SIDE, root: RS, hip: [-0.2, -10.0], lean: 10, head: 12, hipa: 8,
-      footN: [-5.2, -3.6], footNa: 40, footF: [-6.2, -2.8], footFa: 36, ...CHEST,
-      cape: [-10, 0.8], shadow: [r2(RS[0] - 12), 1.9, 0.7],
-    };
-    const keys = [];
-    const K = (t, o) => keys.push({ t: r2(t), ...o });
-    // Oddech: wdech podnosi klatkę (lean), głowa zostaje na szpulce (head kompensuje).
-    const breaths = (t0, t1, per, lean0, head0, amp = 1.2) => {
-      for (let t = t0 + per / 2; t <= t1 + 1e-6; t += per / 2) {
-        const up = Math.round((t - t0) / (per / 2)) % 2 === 1;
-        K(t, { lean: r2(lean0 + (up ? amp : 0)), head: r2(head0 - (up ? amp * 0.8 : 0)) });
-      }
-    };
+    // Wydajność: ciało pod kocykiem leży nieruchomo (stałe cele, więc rdzeń daje kościom animation:none); oddycha kocyk
+    // (skala rekwizytu) i głowa na szpulce kiwa się w jego rytmie. Dawny przewrót na bok i drapanie nosa ruszały
+    // wszystkimi ~22 kośćmi, a z daleka ich nie widać. Pętla: 8 oddechów po BREATH s.
+    const DUR_L = BREATH * 8;
+    const keys = [{ t: 0, ...LIE }];
+    for (let i = 1; i <= 16; i++) keys.push({ t: r2((i * BREATH) / 2), head: i % 2 ? 3.1 : 4, ease: 'inout' });
+    keys[keys.length - 1] = { ...keys[keys.length - 1], ...LIE };
+    keys[10].head = 5.2; // raz wtula policzek w szpulkę
 
-    K(0, { ...LIE });
-    breaths(0, 4.5, BREATH, 0, 4); // do 4,5 s
-    K(5.4, { lean: 0.9, head: 3.3 });
-    // 6,0–7,4: drapie się po nosie — bliższa dłoń wychodzi spod kocyka, łokieć w górę, dwa drapnięcia, powrót
-    const NOSE = [6.9, -23.6];
-    K(6.0, { lean: 0.6, head: 3, ...BELLY });
-    K(6.35, { handN: [6.9, -19.2], handNa: -175, elbowN: 1 });
-    K(6.6, { handN: NOSE, handNa: -205, head: 1.5 });
-    K(6.78, { handN: [7.3, -24.1], handNa: -212 });
-    K(6.94, { handN: NOSE, handNa: -202 });
-    K(7.1, { handN: [7.3, -24.2], handNa: -212 });
-    K(7.26, { handN: NOSE, handNa: -204, head: 2.5 });
-    K(7.7, { handN: [6.6, -18.6], handNa: -170, head: 3.5 });
-    K(8.3, { ...BELLY, elbowN: -1, head: 4, lean: 0 });
-    breaths(8.3, 12.8, BREATH, 0, 4);
-    // 14,0–16,5: przewraca się na bok — głęboki wdech, kolana idą w górę, ciało się zwija, kocyk zmienia kształt
-    K(14.0, { lean: 1.4, head: 3, ease: 'in' });
-    K(14.7, { lean: 4, head: 6, hipa: 3, footN: [-4.4, -1.6], footNa: 30, ...CHEST, ease: 'inout' });
-    K(15.2, { rot: r2((ROT_BACK + ROT_SIDE) / 2), root: rootFor(k, (ROT_BACK + ROT_SIDE) / 2), hip: [-0.4, -10.2], lean: 7, head: 9, hipa: 5, footN: [-5, -2.8], footNa: 36, footF: [-5.4, -1.8], footFa: 30, cape: [-12, 0.8], show: ['coverS'], hide: ['cover'] });
-    K(16.0, { ...SIDE, lean: 11, head: 13 });
-    K(16.5, { ...SIDE });
-    // 16,5–28: śpi na boku, oddech co 5 s; w środku drgnięcie stopy (śni) i wtulenie głowy w szpulkę
-    breaths(16.5, 21.5, BREATH_S, 10, 12, 1);
-    K(22.2, { footNa: 40, footFa: 36 });
-    K(22.45, { footNa: 52 });
-    K(22.65, { footNa: 38 });
-    K(22.85, { footNa: 48 });
-    K(23.2, { footNa: 40, lean: 10.4, head: 11.4 });
-    K(24.0, { lean: 11, head: 11, ease: 'inout' });
-    K(24.6, { head: 14, handNa: -172 }); // wtula policzek w szpulkę, dłoń pod kocykiem się przekręca
-    K(25.4, { head: 12, handNa: CHEST.handNa, lean: 10 });
-    breaths(25.4, 27.9, BREATH_S, 10, 12, 1);
-    // 28,0–30,5: wraca na plecy (kocyk z powrotem płaski w połowie obrotu)
-    K(28.0, { ...SIDE, ease: 'inout' });
-    K(28.7, { lean: 7, head: 9, hipa: 5 });
-    K(29.2, { rot: r2((ROT_BACK + ROT_SIDE) / 2), root: rootFor(k, (ROT_BACK + ROT_SIDE) / 2), hip: [-0.4, -10.2], lean: 4, head: 6, hipa: 3, footN: [-4.4, -1.6], footNa: 30, footF: [-5, -1.2], footFa: 24, cape: [-12, 0.8], show: ['cover'], hide: ['coverS'] });
-    K(30.0, { ...LIE, lean: 1, head: 3.4 });
-    K(30.5, { ...LIE });
-    breaths(30.5, 35, BREATH, 0, 4); // 32,75 wdech, 35 wydech
-    K(DUR, { ...LIE });
-    keys.sort((a, b) => a.t - b.t);
-
-    // Oddech kocyka: skala w pionie wokół dolnego brzegu (na posłaniu), w rytmie klatki; przy drapaniu brzeg opada (dłoń spod kocyka).
+    // Oddech kocyka: skala w pionie wokół dolnego brzegu (na posłaniu), w rytmie głowy.
     const anim = (root) => {
       const out = {};
-      const n = 144;
+      const n = 64;
       for (let i = 0; i <= n; i++) {
-        const t = (i / n) * DUR;
-        const per = t >= 16.5 && t < 28 ? BREATH_S : BREATH;
-        const t0 = t >= 16.5 && t < 28 ? 16.5 : t >= 30.5 ? 30.5 : t >= 8.3 && t < 16.5 ? 8.3 : 0;
-        let up = Math.sin((Math.PI * (t - t0)) / per) ** 2 * 0.045;
-        if (t > 6 && t < 8.3) up -= Math.sin((Math.PI * (t - 6)) / 2.3) * 0.05;
+        const t = (i / n) * DUR_L;
+        const up = Math.sin((Math.PI * t) / BREATH) ** 2 * 0.045;
         out[`${((i / n) * 100).toFixed(3)}%`] = `translate(0px,${r2(root[1] + 7.4)}px) scaleY(${(1 + up).toFixed(4)}) translate(0px,${r2(-root[1] - 7.4)}px)`;
       }
       return out;
     };
 
+    // kocyk i materac malowane jak części (NapRig.paintProp), bez malunku wektor
+    const P = NR.paintProp || ((n, svg) => (c) => (typeof svg === 'function' ? svg(c) : svg));
+    const cover = P('cover', (c) => blanket(BACK_TOP, c.team));
+    const bed = P('bed', mattress(k));
     const props = {
-      cover: { z: 'propsF', svg: (c) => placed(blanket(BACK_TOP, c.team), RB, ROT_BACK), anim: anim(RB) },
-      coverS: { z: 'propsF', svg: (c) => placed(blanket(SIDE_TOP, c.team), RS, ROT_SIDE), anim: anim(RS) },
+      cover: { z: 'propsF', svg: (c) => placed(cover(c), RB, ROT_BACK), anim: anim(RB) },
       thimble: { z: 'propsB', svg: thimbleDown(k) },
-      bed: { z: 'propsB', svg: placed(mattress(k), RB, ROT_BACK) },
+      bed: { z: 'propsB', svg: (c) => placed(bed(c), RB, ROT_BACK) },
     };
     keys[0].show = ['cover', 'thimble', 'bed'];
-    keys[0].hide = ['coverS'];
-    return { keys, props };
+    return { keys, props, dur: DUR_L };
   }
 
-  const def = (k, helper) => ({ act: 'camp', dur: DUR, ...build(k, helper) });
+  const def = (k, helper) => ({ act: 'camp', ...build(k, helper) });
   NR.clip('camp', { ...def(NR.K?.hero || 1.45, false), selector: '.w.hero.act-camp .np-rig' });
   NR.clip('camp-pom', { ...def(NR.K?.helper || 1.1, true), selector: '.w.peltast.act-camp .np-rig' });
 

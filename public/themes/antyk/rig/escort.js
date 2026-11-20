@@ -56,7 +56,7 @@
   const ESC = `${H} .w.w .ak-royal > .ak-esc-slot > g > .ak-rig.ak-esc.ak-esc`;
   css += `${ESC} .ak-rs{display:none}${ESC} [class*="ak-rb-"]{display:inline}`;
   // Hełm zostaje na głowie i zamknięty (rig.css zsuwa go tylko postaciom bez .ak-esc; to samo dla twarzy).
-  css += `${ESC} .ak-helm{display:inline}${ESC} .ak-closed .fc7{display:none}`;
+  css += `${ESC} .ak-helm{display:inline}${ESC} .ak-closed .fc7{display:none}${ESC} .r-helm{display:inline}${ESC} .r-helmUp{display:none}`;
   // Bliższy hippeus na posterunku (warianty parzyste, klip esc-guard-b) opiera aspis o nogi: tarcza z pleców znika.
   css += `${H} ${WORK} .ak-royal > .ak-esc-b .ak-rig.ak-esc.ak-hoplite:is([data-v="0"],[data-v="2"]) .ak-aspis{display:none}`;
   // Sztandar króla niesie hippeus A. Przy pracy i przed Pałacem drzewce stoi pionowo, stopką w ziemi tuż przed nim

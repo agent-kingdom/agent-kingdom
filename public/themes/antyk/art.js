@@ -526,7 +526,8 @@
     s += brazier(x0 + 0.2, y0 + 1.8, 5) + brazier(x0 + 1.8, y0 + 0.2, 5);
     // Posąg na szczycie (wypiekany do bitmapy, więc gradienty patyny nic nie kosztują w animacji).
     const p = iso(x0 + 1, y0 + 1, 41);
-    s += at(p, `<g transform="scale(2)">${heroStatue()}</g>`);
+    // malowany Leonidas z brązu z patyną (img/bld-monument.webp, tylko sam Antyk); bez obrazu wektor heroStatue
+    s += A.akSprite?.('monument', [p[0] + 3, p[1] + 2], 120, { ax: 0.47, ay: 0.95 }) || at(p, `<g transform="scale(2)">${heroStatue()}</g>`);
     return s;
   }
 
@@ -1194,4 +1195,123 @@
       },
     });
   }
+})();
+
+// ---------- malowane materiały i rekwizyty budowli (img/bld-*.webp, tylko sam Antyk) ----------
+// Faktury (kamień w ciosach, tynk, dachówka lakońska, deski, płyty, płótno namiotu) to nakładki RGBA z samym detalem:
+// ciemne i jasne piksele z alfą na barwie i świetle bryły (box/boxM), więc każdy budynek zostaje w swoim kolorze,
+// a lewe lico dalej jest ciemniejsze od prawego. Rekwizyty (kukły, tarcze, stojak, amfory, skrzynie, lwy, posąg) to
+// malowane duszki. Wypiek rysuje SVG w <img>, a taki obraz nie pobiera zasobów, więc pliki czytamy raz do data URI
+// i wkładamy do wzorów: materiał raz (akm-*), lica dziedziczą go przez href z własnym przekształceniem, duszek to wzór
+// na prostokąt (akp-*, objectBoundingBox). Wzory idą na początek A.DEFS i #defs: to samo id co kreski rdzenia
+// (stoneL, tileR…), a pierwsze wygrywa. Do czasu wczytania (i bez plików) zostają kreski rdzenia i rysunki wektorowe.
+// Ateny dziedziczą ten plik i mają własne materiały, stąd strażnik.
+(() => {
+  if (document.documentElement.dataset.theme !== 'antyk' || !window.fetch) return;
+  const A = window.Art;
+  const root = window.KISBoot?.root || document.baseURI;
+  const n1 = A.n1;
+  // bok kafla materiału w px mapy (obraz skalowany do kafla; wypiek ma 3 px obrazu na 1 px mapy)
+  const MATS = { stone: 84, plaster: 128, tile: 100, plank: 44, pave: 192, canvas: 72 };
+  // duszki: [szerokość, wysokość] pliku (proporcja)
+  const SPR = {
+    dummy1: [100, 150], dummy2: [98, 150], shieldB: [54, 56], shieldR: [54, 56], rack: [128, 150], helmet: [43, 52],
+    amph: [37, 84], amphS: [43, 76], crate: [76, 72], sack: [50, 60], barrel: [45, 64],
+    lionR: [86, 132], krater: [64, 72], statue: [88, 250], monument: [275, 460],
+    // poprawki-antyk (pliki img/pa-*.webp): sowa w tympanonie Biblioteki, winorośl na pergoli Pracowni malarza
+    owl: [96, 99], vine: [240, 183], vineS: [80, 104],
+  };
+  const FILE = { owl: 'pa-owl', vine: 'pa-vine', vineS: 'pa-vineS' }; // inne niż bld-<nazwa>
+  const uri = {};
+  const read = (name) => fetch(new URL(`themes/antyk/img/${FILE[name] || `bld-${name}`}.webp`, root))
+    .then((r) => (r.ok ? r.blob() : Promise.reject(new Error(`HTTP ${r.status}`))))
+    .then((b) => new Promise((ok, no) => { const fr = new FileReader(); fr.onload = () => ok(fr.result); fr.onerror = no; fr.readAsDataURL(b); }))
+    .then((u) => { uri[name] = u; }, (e) => console.warn('[antyk] malowany materiał', name, e));
+
+  // Lica pionowe: ten sam skos co faktury rdzenia (linie wzdłuż ścian w rzucie ±26.565°); wierzchy: rzut pola
+  // (64 jedn. wzoru = jedno pole wzdłuż osi).
+  const SKEW = { L: 'skewY(26.565)', R: 'skewY(-26.565)' };
+  function defs() {
+    let s = '';
+    for (const [m, w] of Object.entries(MATS)) {
+      if (!uri[m]) continue;
+      s += `<pattern id="akm-${m}" patternUnits="userSpaceOnUse" width="${w}" height="${w}"><image href="${uri[m]}" width="${w}" height="${w}" preserveAspectRatio="none"/></pattern>`;
+    }
+    const face = (id, m, t) => (uri[m] ? `<pattern id="${id}" href="#akm-${m}" patternTransform="${t}"/>` : '');
+    for (const side of ['L', 'R']) {
+      s += face(`stone${side}`, 'stone', SKEW[side]) + face(`plaster${side}`, 'plaster', SKEW[side]) + face(`plank${side}`, 'plank', SKEW[side]);
+      s += face(`tile${side}`, 'tile', `${SKEW[side]} scale(1,.8)`) + face(`akcanvas${side}`, 'canvas', SKEW[side]);
+    }
+    s += face('paveT', 'pave', 'matrix(.5,.25,-.5,.25,0,0)') + face('plankT', 'plank', 'matrix(1,.5,-1,.5,0,0)');
+    for (const k of Object.keys(SPR)) {
+      if (uri[k]) s += `<pattern id="akp-${k}" patternContentUnits="objectBoundingBox" width="1" height="1"><image href="${uri[k]}" width="1" height="1" preserveAspectRatio="none"/></pattern>`;
+    }
+    return s;
+  }
+  A.akBldReady = Promise.all([...Object.keys(MATS), ...Object.keys(SPR)].map(read)).then(() => {
+    const s = defs();
+    if (!s) return;
+    A.DEFS = s + A.DEFS;
+    document.getElementById('defs')?.insertAdjacentHTML('afterbegin', s);
+  });
+
+  // Duszek stojący stopą w punkcie p (piksele mapy), wysokość h px. o: { flip, ax (0..1, punkt zaczepienia w poziomie),
+  // ay (0..1 w pionie; 1 = spód), shadow (promień cienia kontaktowego, 0 = bez), rot (stopnie wokół zaczepienia) }.
+  // '' gdy obraz się nie wczytał: wtedy wołający rysuje swój wektor.
+  A.akSprite = (name, p, h, o = {}) => {
+    if (!uri[name]) return '';
+    const [iw, ih] = SPR[name];
+    const w = (h * iw) / ih;
+    const ax = o.ax ?? 0.5;
+    const ay = o.ay ?? 1;
+    const sh = o.shadow ? `<ellipse cx="${n1(p[0] - o.shadow * 0.25)}" cy="${n1(p[1] + 0.3)}" rx="${n1(o.shadow)}" ry="${n1(o.shadow * 0.38)}" fill="rgba(35,24,10,.3)"/>` : '';
+    const tr = [`translate(${n1(p[0])},${n1(p[1])})`];
+    if (o.rot) tr.push(`rotate(${o.rot})`);
+    if (o.flip) tr.push('scale(-1,1)');
+    return `${sh}<rect transform="${tr.join(' ')}" x="${n1(-w * ax)}" y="${n1(-h * ay)}" width="${n1(w)}" height="${n1(h)}" fill="url(#akp-${name})"/>`;
+  };
+  A.akHas = (name) => !!uri[name];
+
+  // Dachówka na połaci: wzór kładziemy wzdłuż krawędzi połaci (rzędy wzdłuż okapu, gąsiory w dół spadku), a nie
+  // pionowo jak skos rdzenia. Każda połać dostaje mały własny wzór dziedziczący akm-tile (tylko przekształcenie).
+  // Górna krawędź na ekranie to kalenica (albo wyższy brzeg dachu pulpitowego). Bez obrazu zostaje wzór rdzenia.
+  let roofN = 0;
+  const ROOF_RE = /<polygon points="([^"]+)" fill="url\(#tile([LR])\)"([^>]*)\/>/g;
+  A.akRoof = (svg) => {
+    if (!uri.tile || typeof svg !== 'string' || svg.indexOf('url(#tile') < 0) return svg;
+    return svg.replace(ROOF_RE, (all, pts, side, extra) => {
+      const p = pts.trim().split(/\s+/).map((q) => q.split(',').map(Number));
+      if (p.length < 4 || p.some((q) => q.length !== 2 || q.some((v) => !Number.isFinite(v)))) return all;
+      const top1 = (p[0][1] + p[1][1]) / 2 < (p[3][1] + p[2][1]) / 2;
+      const [t0, t1, b0, b1] = top1 ? [p[0], p[1], p[3], p[2]] : [p[3], p[2], p[0], p[1]];
+      let ux = t1[0] - t0[0];
+      let uy = t1[1] - t0[1];
+      let vx = b0[0] - t0[0];
+      let vy = b0[1] - t0[1];
+      // Spadek połaci: z dwóch bocznych krawędzi ta bardziej prostopadła do okapu (poprawki-antyk: przy koszu, jak dach
+      // pulpitowy Placu ćwiczeń, krawędź kosza szła po przekątnej i dachówka wychodziła jak mur z cegły)
+      const wx = b1[0] - t1[0];
+      const wy = b1[1] - t1[1];
+      const perp = (x, y) => Math.abs(ux * y - uy * x) / (Math.hypot(x, y) || 1);
+      if (perp(wx, wy) > perp(vx, vy) + 0.02) { vx = wx; vy = wy; }
+      const lu = Math.hypot(ux, uy);
+      const lv = Math.hypot(vx, vy);
+      if (lu < 2 || lv < 2) return all;
+      ux /= lu; uy /= lu; vx /= lv; vy /= lv;
+      if (Math.abs(ux * vy - uy * vx) < 0.25) return all;
+      const id = `akr${++roofN}`;
+      // kafel 100 jedn. wzoru: 16 gąsiorów co ok. 6 px wzdłuż okapu, 7 rzędów co ok. 11 px w dół połaci
+      // (poprawki-antyk: drobniej, 0,7 × 0,6 — przy z4 duże kafle czytały się jak mur z cegły)
+      const ku = 0.7;
+      const kv = 0.6;
+      const m = [ux * ku, uy * ku, vx * kv, vy * kv, t0[0], t0[1]].map((v) => Math.round(v * 1000) / 1000).join(',');
+      return `<defs><pattern id="${id}" href="#akm-tile" patternTransform="matrix(${m})"/></defs><polygon points="${pts}" fill="url(#${id})"${extra}/>`;
+    });
+  };
+
+  // Rekwizyty rdzenia Antyku w wersji malowanej (ta sama sygnatura; bez obrazu zostaje wektor).
+  const { amphora, crate, dummy } = A;
+  A.amphora = (gx, gy, k = 1, c) => A.akSprite(((gx * 7 + gy * 3) | 0) % 3 === 1 ? 'amphS' : 'amph', A.iso(gx, gy), 21 * k, { shadow: 5 * k }) || amphora(gx, gy, k, c);
+  A.crate = (gx, gy, s = 0.42) => A.akSprite('crate', [A.iso(gx, gy)[0], A.iso(gx, gy)[1] + 16 * s], s * 66, { ay: 0.97, shadow: s * 30 }) || crate(gx, gy, s);
+  A.dummy = (gx, gy) => A.akSprite(((gx + gy) * 5 | 0) % 2 ? 'dummy2' : 'dummy1', A.iso(gx, gy), 33, { shadow: 7 }) || dummy(gx, gy);
 })();

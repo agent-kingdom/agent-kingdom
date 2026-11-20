@@ -158,9 +158,9 @@
     const loadTack = (t0, n) => {
       K(t0, { ...body, lean: LT, head: 4, handN: chestW, handNa: chestA, ...farRest, ease: 'inout' });
       K(t0 + 0.28, { head: 10, ...farTake, show: [] });
-      K(t0 + 0.36, { show: [`held${n}`] });
+      K(t0 + 0.36, { show: ['held'] });
       K(t0 + 0.6, { head: 6, ...farGive, ease: 'out' });
-      K(t0 + 0.68, { hide: [`held${n}`], show: [`mag${n}`] });
+      K(t0 + 0.68, { hide: ['held'], show: ['mag'] });
       K(t0 + 0.92, { ...body, head: 14, ...farRest, handN: top(n - 1, 'light'), handNa: topA('light') });
     };
     // Jedno uderzenie: krótki zamach (już na szczycie), szybkie zejście łukiem, trafienie, odbicie, powrót na szczyt.
@@ -180,7 +180,7 @@
         const first = j === 0;
         const rise = first ? 0 : pow === 'big' ? 0.3 : 0.24;
         if (!first) K(t - rise * 0.35, { handN: midArc(i, pow, 0.25, r2((LEAN + topLean(pow)) / 2)), handNa: r2(lerp(topA(pow), HIT, 0.25)), lean: r2((LEAN + topLean(pow)) / 2), hip: HIP, head: 12, ease: 'out' });
-        blow(t, i, pow, `${sp}${j}`, first ? [`up${i + 1}`] : j === 1 ? [`pin${i + 1}`] : [], first ? [`mag${i + 1}`] : j === 1 ? [`up${i + 1}`] : []);
+        blow(t, i, pow, `${sp}0`, first ? [`up${i + 1}`] : j === 1 ? [`pin${i + 1}`] : [], first ? ['mag'] : j === 1 ? [`up${i + 1}`] : []);
         t += (pow === 'light' ? 0.14 : 0.12) + 0.1 + (pows[j + 1] ? (pows[j + 1] === 'big' ? 0.3 : 0.24) : 0);
       });
       return t;
@@ -269,18 +269,20 @@
       ham: { slot: 'toolN', svg: HAMMER },
       hamDown: { at: [r2(putPx[0] / k), r2(putPx[1] / k)], svg: HAMMER_DOWN(k) },
     };
+    // Pinezka w dalszej dłoni i na magnesie to ta sama pinezka przy każdej z trzech serii: jeden rekwizyt (jedna
+    // animacja widoczności) zamiast trzech; iskierka też jedna na pinezkę w rzędzie, błyska przy każdym ciosie.
+    props.held = { slot: 'toolF', front: true, at: [0, 0.2], rot: 20, svg: TACK };
+    props.mag = { slot: 'toolN', at: [r2(F_LOC[0] - 0.05), F_LOC[1]], rot: 90, svg: TACK };
     for (const n of [1, 2, 3]) {
-      props[`held${n}`] = { slot: 'toolF', front: true, at: [0, 0.2], rot: 20, svg: TACK };
-      props[`mag${n}`] = { slot: 'toolN', at: [r2(F_LOC[0] - 0.05), F_LOC[1]], rot: 90, svg: TACK };
       const p = row(n - 1);
       props[`up${n}`] = { at: p, svg: TACK_SET(k, true) };
       props[`pin${n}`] = { at: p, svg: TACK_SET(k, false) };
     }
     for (const id of keys.flatMap((q) => q.show || [])) {
-      const m = /^sp(\d)(\d)$/.exec(id);
-      if (m) props[id] = { at: row(Number(m[1]) - 1), svg: flash(k, Number(m[1]) * 3 + Number(m[2]), Number(m[2]) >= 2) };
+      const m = /^sp(\d)0$/.exec(id);
+      if (m) props[id] = { at: row(Number(m[1]) - 1), svg: flash(k, Number(m[1]) * 3 + 2, true) };
     }
-    // Pola testowe (silnik je pomija): w chwili iskierki sp<n><j> czoło młoteczka (hitLocal) ma być w rowPts[n − 1].
+    // Pola testowe (silnik je pomija): w chwili iskierki sp<n>0 czoło młoteczka (hitLocal) ma być w rowPts[n − 1].
     return { keys, props, root, checks, dur: DUR_, rowPts: [row(0), row(1), row(2)] };
   }
 

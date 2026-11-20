@@ -314,7 +314,9 @@ if (((h) => h.dataset.theme === 'naparstkowo' || (h.dataset.themeBase || '').spl
     return (hero ? 'M-7.4,-17.2 C-8.8,-12.8 -9.6,-8.6 -10,-4.9 M-4.6,-19 C-5.4,-14.4 -5.8,-10 -5.8,-5.6 M6.6,-20.4 C8,-17.2 8.9,-14.6 9.6,-11.2' : 'M-6.6,-18 C-7.6,-15 -8.2,-12 -8.5,-8.8 M-4.4,-19 C-5,-15.6 -5.2,-12.4 -5.2,-9.4 M6,-20.6 C7.1,-18.4 7.9,-16.2 8.4,-13.6')
       + ` M${xy([hemX + 0.75, hemY - 0.9])} L${xy([-2.5, hemY - 2.25])} M${xy([rwX - 0.65, rwY - 0.75])} L${xy([6.3, rwY - 1.2])}`;
   }
-  const CAPE_S = `M2.8,-21.7 Q5.4,-22.6 7.2,-20.4 L${L(pinked([7.2, -20.4], [3.1, -19.3], 1.2, -0.55))} Q2.4,-20.4 2.8,-21.7 Z`;
+  // Naramiennik: płaski płat filcu opięty na barku i opadający na ramię (dawny wąski rożek sterczał nad barkiem
+  // jak hak), ząbkowany dolny brzeg.
+  const CAPE_S = `M2,-21.15 Q4.7,-22.05 7.05,-21 Q8,-20.45 7.85,-19.25 L${L(pinked([7.85, -19.25], [2.45, -18.75], 1.2, -0.5))} Q1.75,-19.8 2,-21.15 Z`;
 
   // ---------- naparstek ----------
   // Mosiężny kubek zwężony ku górze, radełkowanie w szachownicę, rant z rowkiem, jasny czubek. Zwraca { ol, fill }:

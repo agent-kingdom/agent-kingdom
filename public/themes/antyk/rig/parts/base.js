@@ -33,7 +33,8 @@
   });
   // Hełm koryncki z grzebieniem w barwie drużyny, w układzie GŁOWY. variant: { crest, tilt } (domyślnie z ziarna),
   // { gild: true } złocony, { double: true } dwa grzebienie, { transverse: true } grzebień poprzeczny (lochagos),
-  // { plain: true } bez włosia na grzebieniu. Grupa .ak-helm.hm7: rig.css zsuwa ją na ciemię albo chowa.
+  // { plain: true } bez włosia na grzebieniu, { tall: [sx, sy] } grzebień powiększony od nasady (król).
+  // Grupa .ak-helm.hm7: rig.css zsuwa ją na ciemię albo chowa.
   function helmetGroup(c, variant = {}) {
     const A = c.ak7;
     const L = { ...looks(c), ...variant };
@@ -50,14 +51,15 @@
         + `<path d="${fan}" fill="${crestFill}" stroke="${crestOl}" stroke-width=".42"/><path d="${fan}" fill="url(#w-cr)"/>`
         + A.line7('M-.6,-32 L-1.3,-36.6 M.25,-31.9 L.25,-37.4 M1.1,-32 L1.75,-36.6', A.shade(c.team, c.light ? -0.5 : -0.38), 0.28, 0.75);
     } else {
-      const crestD = onDome(A.CREST7[L.crest]);
+      const grow = (d) => (L.tall ? d.replace(/(-?\d*\.?\d+),(-?\d*\.?\d+)/g, (_, x, y) => `${n2(0.4 + (x - 0.4) * L.tall[0])},${n2(-31.2 + (+y + 31.2) * L.tall[1])}`) : d);
+      const crestD = onDome(grow(A.CREST7[L.crest]));
       const one = (d, hairD, dy = 0) => {
         const dd = dy ? A.rotD(d, 0, 0, dy) : d;
         const hh = dy ? A.rotD(hairD, 0, 0, dy) : hairD;
         return `<path d="${dd}" fill="${crestFill}" stroke="${crestOl}" stroke-width="${c.light ? 0.5 : 0.42}"/><path d="${dd}" fill="url(#w-cr)"/>`
           + (L.plain || L.dull ? '' : A.line7(hh, A.shade(c.team, c.light ? -0.5 : -0.38), 0.3, 0.75));
       };
-      const hairD = onDome(A.CREST_HAIR7[L.crest]);
+      const hairD = onDome(grow(A.CREST_HAIR7[L.crest]));
       crest = L.double ? one(crestD, hairD, -1.6) + one(crestD, hairD) : one(crestD, hairD);
     }
     return at(P.neck, `<g class="ak-helm hm7"><path d="${A.HELMET7}"${mat}/><path d="${A.EYEHOLE7}" fill="#1d0f06"/>${crest}</g>`);
@@ -85,15 +87,23 @@
   Object.assign(R.kit, { at, tube, limbTube, farShade, skinFor, limb, looks, helmetGroup, face, neck, episema });
 
   // ---------- zestaw base ----------
-  // Ramię (bark → łokieć 5,6) z czepkiem łokcia, przedramię (→ nadgarstek 4,5), dłoń-mitenka z kciukiem z przodu.
-  const UA = [[[0, -0.4], [-0.2, 2.8], [0, 5.6]], [2.6, 2.4, 1.95]];
-  const FA = [[[0, -0.3], [0.2, 2.7], [0, 4.5]], [1.95, 1.78, 1.4]];
-  R.part('base', 'ua', (c) => limb(c, ...UA) + `<circle cx="0" cy="5.6" r=".98"${skinFor(c).limb}/>${c.far ? '<circle cx="0" cy="5.6" r=".98" fill="rgba(28,14,4,.24)"/>' : ''}`);
-  R.part('base', 'fa', (c) => limb(c, ...FA));
-  R.part('base', 'hand', (c) => {
+  // Ramię (bark → łokieć 5,6): naramienny i biceps wypukłe, łokieć zwęża się; krążek łokcia pod walcem (zaokrągla
+  // koniec przy zgięciu, bez widocznego pierścienia). Przedramię (→ nadgarstek 4,5) grube przy łokciu, wąskie w nadgarstku.
+  // Dłoń: pięść z kciukiem z przodu i szparami palców (malarz maluje z nich palce). Obrys ramion cieńszy niż reszty.
+  const UA = [[[0, -0.4], [-0.15, 1.7], [-0.1, 3.6], [0, 5.6]], [2.6, 2.8, 2.4, 1.9]];
+  const FA = [[[0, -0.3], [0.22, 1.4], [0.12, 3.0], [0, 4.5]], [1.95, 2.2, 1.72, 1.38]];
+  const armMat = (c) => skinFor(c).limb.replace('stroke-width="0.4"', 'stroke-width=".28"');
+  const ELBOW = '<circle cx="0" cy="5.45" r=".95"';
+  R.part('base', 'ua', (c) => `${ELBOW}${armMat(c)}/>${c.far ? `${ELBOW} fill="rgba(28,14,4,.24)"/>` : ''}` + limb(c, ...UA, armMat(c)));
+  R.part('base', 'fa', (c) => limb(c, ...FA, armMat(c)));
+  const FINGERS = 'M.12,1.42 Q.55,1.36 .98,1.5 M.08,1.86 Q.52,1.82 .9,1.96 M.1,2.27 Q.45,2.26 .72,2.38 M.74,1.06 Q.35,.86 .02,.98';
+  const fist = (c) => {
     const d = c.ak7.rotD(c.ak7.HAND7, 0, 0, -10.1);
-    return `<path d="${d}"${skinFor(c).thin}/>${c.far ? farShade(d) : ''}`;
-  });
+    return `<path d="${d}"${skinFor(c).thin.replace('stroke-width="0.32"', 'stroke-width=".24"')}/>`
+      + c.ak7.line7(FINGERS, '#4a240f', 0.11, c.far ? 0.5 : 0.7) + (c.far ? farShade(d) : '');
+  };
+  R.part('base', 'hand', fist);
+  R.kit.fist = fist;
   // Udo od stawu biodrowego do kolana (7,5) z rzepką; cień spod rąbka (bliższa noga) jedzie z udem.
   const THIGH = [[[0, -0.9], [0.15, 2.4], [0.15, 5.2], [0.05, 7.5]], [3.4, 3.2, 2.8, 2.45]];
   R.part('base', 'thigh', (c) => limb(c, ...THIGH) + `<circle cx=".05" cy="7.5" r="1.2"${skinFor(c).limb}/>`

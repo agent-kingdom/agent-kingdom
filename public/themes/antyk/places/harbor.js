@@ -174,6 +174,8 @@
         let w = '';
         for (const [sx, sy] of [[4.15, 1.45], [4.42, 1.6], [4.22, 1.75]]) {
           const q = P(sx, sy);
+          const img = A.akSprite?.('sack', [q[0], q[1] + 1], 15, { shadow: 6 });
+          if (img) { w += img; continue; }
           w += ell([q[0], q[1] - 5], 7, 5.5, '#d8c79d', ' stroke="#9c8a62" stroke-width=".7"') + seg([q[0] - 2, q[1] - 10], [q[0] + 2, q[1] - 10], '#9c8a62', 1.2);
         }
         out.push({ d: D(4.3, 1.65), s: w });
@@ -359,6 +361,8 @@
       }
       function barrel(x, y) {
         const q = P(x, y);
+        const img = A.akSprite?.('barrel', [q[0], q[1] + 1.5], 19, { shadow: 6.5 });
+        if (img) return img;
         return ell([q[0], q[1]], 6.5, 2.8, 'rgba(40,28,12,.25)')
           + `<path d="M${n1(q[0] - 5.4)},${n1(q[1])} Q${n1(q[0] - 6.8)},${n1(q[1] - 8)} ${n1(q[0] - 5.4)},${n1(q[1] - 16)} L${n1(q[0] + 5.4)},${n1(q[1] - 16)} Q${n1(q[0] + 6.8)},${n1(q[1] - 8)} ${n1(q[0] + 5.4)},${n1(q[1])} Z" fill="#8b5a2b"/>`
           + `<path d="M${n1(q[0] + 1)},${n1(q[1])} Q${n1(q[0] + 6.8)},${n1(q[1] - 8)} ${n1(q[0] + 1)},${n1(q[1] - 16)} L${n1(q[0] + 5.4)},${n1(q[1] - 16)} Q${n1(q[0] + 6.8)},${n1(q[1] - 8)} ${n1(q[0] + 5.4)},${n1(q[1])} Z" fill="#74491f"/>`

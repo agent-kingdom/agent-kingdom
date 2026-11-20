@@ -374,7 +374,8 @@ test('rysunki: napis tylko na tabliczce sztandaru (standard.js), bez obrazów ra
   for (const f of rigFiles()) {
     const src = read(f);
     if (!f.endsWith('/standard.js')) assert.ok(!/<text\b/.test(src), `${f}: <text> poza sztandarem`);
-    assert.ok(!/<image\b/.test(src), `${f}: <image> (lalka Antyku jest wektorowa)`);
+    // części rysują wektor; obraz wstawia tylko engine.js (malowane części z paint-data.js)
+    if (!f.endsWith('/engine.js')) assert.ok(!/<image\b/.test(src), `${f}: <image> (części Antyku są wektorowe)`);
   }
   assert.ok(fs.existsSync(new URL('standard.js', dir)));
 });
@@ -411,7 +412,8 @@ test('budżet DOM: postać nosi tylko rekwizyty klipów, w które może trafić 
   }
   assert.deepEqual(lost, []);
   t.diagnostic(`węzły postaci (royal z eskortą): ${JSON.stringify(sizes)}; cel ze specyfikacji 650`);
-  // Strażnik regresji: skromny hoplita i peltast (z rekwizytami wszystkich swoich klipów i sztandarem) poniżej 950.
-  assert.ok(sizes['hoplite.modest'] < 950, `hoplita modest ${sizes['hoplite.modest']}`);
-  assert.ok(sizes['peltast.modest'] < 950, `peltast modest ${sizes['peltast.modest']}`);
+  // Strażnik regresji: skromny hoplita i peltast (z rekwizytami wszystkich swoich klipów i sztandarem) poniżej 960.
+  // (950 → 960: szpary palców dłoni i splot płata; na mapie malowana część to jeden <image>, więc tam węzłów nie przybywa.)
+  assert.ok(sizes['hoplite.modest'] < 960, `hoplita modest ${sizes['hoplite.modest']}`);
+  assert.ok(sizes['peltast.modest'] < 960, `peltast modest ${sizes['peltast.modest']}`);
 });

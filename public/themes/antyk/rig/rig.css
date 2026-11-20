@@ -7,18 +7,15 @@
 html[data-theme="antyk"] .ak-rig.ak-t-poor .ak-rs:not(.ak-rs-sleeper) { display: none !important; }
 html[data-theme="antyk"] .w:not(.act-camp) .ak-rig.ak-t-poor [class*="ak-rb-"] { display: inline !important; }
 
-/* Twarz pod zamkniętym hełmem korynckim (.ak-closed) jest zasłonięta, więc jej nie malujemy. */
+/* Twarz pod zamkniętym hełmem korynckim (.ak-closed, peltast królewski w wektorze) jest zasłonięta. */
 html[data-theme="antyk"] .ak-rig .ak-closed .fc7 { display: none; }
-/* Przy pracy przy pulpicie, sztaludze i wadze hełm koryncki zsunięty na ciemię, twarz odkryta. Grupa .ak-helm leży
-   w układzie bezwzględnym pozy stojącej (owijka translate(−szyja) w części głowy), więc punkt obrotu to (0; −28,5) jak
-   w sk7 (figure.css). Czapki peltasta i ubogich (.ak-cap) zostają na głowie. Eskorta króla zostaje w hełmach. */
-html[data-theme="antyk"] .w:is(.act-archive, .act-scribe, .act-painter, .act-treasury) .ak-rig:not(.ak-esc) .ak-helm:not(.ak-cap) {
-  transform-box: view-box; transform-origin: 0 0;
-  transform: translate(-0.9px, -1.9px) translate(-0.6px, -29.6px) rotate(-50deg) translate(0.6px, 29.6px);
-}
-/* Przed Pałacem hełm zdjęty (leży przed klęczącym jako rekwizyt klipu palace). */
-html[data-theme="antyk"] .w.act-palace .ak-rig:not(.ak-esc) .ak-helm { display: none; }
-html[data-theme="antyk"] .w:is(.act-archive, .act-scribe, .act-painter, .act-treasury, .act-palace) .ak-rig:not(.ak-esc) .ak-closed .fc7 { display: inline; }
+/* Hełm koryncki hoplity to dwie części kości głowy (engine.js extraBones, malowane obrazy): r-helm zamknięty na twarzy,
+   r-helmUp zsunięty na ciemię. Poza placem ćwiczeń hełm jest zsunięty i twarz widać (jak na wazach); na placu ćwiczeń
+   i u straży króla (.ak-esc) zamknięty. Przed Pałacem hełm zdjęty (leży przed klęczącym jako rekwizyt klipu palace). */
+html[data-theme="antyk"] .ak-rig .r-helm { display: none; }
+html[data-theme="antyk"] :is(.w.act-drill .ak-rig, .ak-rig.ak-esc) .r-helm { display: inline; }
+html[data-theme="antyk"] :is(.w.act-drill .ak-rig, .ak-rig.ak-esc) .r-helmUp { display: none; }
+html[data-theme="antyk"] .w.act-palace .ak-rig:not(.ak-esc) :is(.r-helm, .r-helmUp) { display: none; }
 
 /* Rejs: ciało wiosłuje twarzą ku rufie, więc owijka .ak-mirror odbija samo ciało (łódź i rekwizyty klipu nie).
    Odbicie CSS nie przełącza gradientów kierunkowych jak atrybut scale(-…) na .w, więc zmienne -m podajemy tu wprost:

@@ -413,11 +413,12 @@ test('CSS: każda reguła w zakresie stylu, klatki np-, bez filtrów, animacje t
   }
 });
 
-test('rysunki: napis tylko na wszywce flagi (flag.js) i znak snu „zzz” silnika, bez obrazów rastrowych', () => {
+test('rysunki: napis tylko na wszywce flagi (flag.js) i znak snu „zzz” silnika, obrazy rastrowe tylko z rig.js', () => {
   for (const f of rigFiles()) {
     const src = read(f).replace(/<g class="zzz">(<text[^>]*>[zZ]<\/text>)+<\/g>/g, '');
     if (!f.endsWith('/flag.js')) assert.ok(!/<text\b/.test(src), `${f}: <text> poza wszywką flagi`);
-    assert.ok(!/<image\b/.test(src), `${f}: <image> (lalka Naparstkowa jest wektorowa)`);
+    // malunek (paint-data.js) wstawia tylko rig.js (drawPart, NapRig.paint); reszta lalki rysuje wektorem albo przez nie
+    if (!f.endsWith('/rig/rig.js')) assert.ok(!/<image\b/.test(src), `${f}: <image> poza rig.js`);
     assert.ok(!/\bfilter\s*[:=]/.test(src), `${f}: filtr na postaci`);
   }
   // Znaczniki gotowej lalki: tekst tylko w .np-noflip (wszywka) i w .zzz.

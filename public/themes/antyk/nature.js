@@ -118,6 +118,30 @@
   // ---------- płótno ----------
   const RS = 2; // pikseli obrazu na piksel mapy (tyle samo, ile przy wypiekaniu mapy)
   let CV = null;
+  // Sam Antyk (Ateny dziedziczą ten plik): korony pod suchy, malowany grunt Lakonii (textures.js, img/ground-*).
+  // Oliwki srebrzyste, dąb, pinia i krzewy przygaszone i cieplejsze; cyprys zostaje ciemny. [nasycenie, dR, dG, dB].
+  // Liczone raz na odmianę (variantOf), więc mapa nie płaci za to w klatce.
+  const DRY = document.documentElement.dataset.theme === 'antyk'
+    ? { olive: [0.68, 6, 5, 4], oak: [0.82, 5, 1, -4], pine: [0.86, 4, 0, -4], bush: [0.75, 6, 3, -2] }
+    : null;
+  let TINT = null; // ustawia variantOf na czas malowania odmiany
+  function dryTint(g, W, H, [s, dr, dg, db]) {
+    const img = g.getImageData(0, 0, W, H);
+    const d = img.data;
+    for (let i = 0; i < d.length; i += 4) {
+      if (!d[i + 3]) continue;
+      const r = d[i];
+      const gg = d[i + 1];
+      const b = d[i + 2];
+      const L = r * 0.3 + gg * 0.59 + b * 0.11;
+      // przesunięcie barwy tylko w świetle (cienie i kora zostają ciemne)
+      const k = L / 255;
+      d[i] = L + (r - L) * s + dr * k;
+      d[i + 1] = L + (gg - L) * s + dg * k;
+      d[i + 2] = L + (b - L) * s + db * k;
+    }
+    g.putImageData(img, 0, 0);
+  }
   // Maluje obiekt w układzie mapy na płótnie (x0..x1, y0..y1) i zwraca <image> do tekstu SVG.
   function paint(x0, y0, x1, y1, draw, rs = RS, q = 1) {
     x0 = Math.floor(x0);
@@ -134,6 +158,7 @@
     g.lineCap = 'round';
     g.lineJoin = 'round';
     draw(g, { x0, y0, W, H, rs });
+    if (TINT) dryTint(g, W, H, TINT);
     // webp bez strat koduje się najszybciej; tam, gdzie go nie ma, png
     let url = CV.toDataURL('image/webp', q);
     if (!url.startsWith('data:image/webp')) url = CV.toDataURL('image/png');
@@ -2292,7 +2317,13 @@
       const gx = 997 + vi * 7.31;
       const gy = 991 + vi * 3.17;
       const ks = VREF * (SCALE[kind] || 1);
-      const m = IMG_RE.exec(fn(gx, gy, ks));
+      TINT = DRY?.[kind] || null;
+      let m;
+      try {
+        m = IMG_RE.exec(fn(gx, gy, ks));
+      } finally {
+        TINT = null;
+      }
       const [x, y] = iso(gx, gy);
       v = m ? { ks, dx: m[1] - x, dy: m[2] - y, w: +m[3], h: +m[4], url: m[5] } : { ks };
       VAR.set(id, v);

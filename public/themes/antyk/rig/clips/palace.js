@@ -191,8 +191,8 @@
     if (c.tier === 'poor' && typeof R.props?.helmetGround?.svg === 'function') {
       return `<g transform="translate(13.4,0) scale(1.15)">${R.props.helmetGround.svg(c)}</g>`;
     }
-    const v = c.tier === 'rich' ? { transverse: true } : c.tier === 'royal' ? { gild: true, double: true } : {};
-    const g = R.kit.helmetGroup(c, v).replace(/ak-helm/g, 'ak-helm-x');
+    // malowany hełm części helm (ten sam co na głowie), bez malunku wektor
+    const g = (R.partSvg ? R.partSvg('helm', ctx) : R.kit.helmetGroup(c)).replace(/ak-helm/g, 'ak-helm-x');
     // Spód hełmu (krawędź policzków ok. y −25,6 w układzie postaci) kładziemy na ziemi w x 12.
     return '<ellipse cx="14.2" cy=".35" rx="3.2" ry=".8" fill="rgba(30,20,8,.3)"/>'
       + `<g transform="translate(14.2,0) rotate(-8) translate(-0.6,25.4)"><g transform="translate(0,-26.6)">${g}</g></g>`;

@@ -67,6 +67,10 @@
         return s;
       };
 
+      // Malowane płótno (art.js, img/bld-canvas.webp): sam splot i szwy na barwie namiotu; side L — lico ku +y, R — ku +x.
+      const cv = (d, side) => (A.akHas?.('canvas') ? `<path d="${d}" fill="url(#akcanvas${side})"/>` : '');
+      const cvP = (pts, side) => cv(`M${pts.map(pt).join(' L')} Z`, side);
+
       // Namiot kalenicowy z kalenicą wzdłuż x; wejście w szczycie od +x (na prawo w dół ekranu).
       const tentX = ({ x, y, w, d, h, c, band }) => {
         const x1 = x + w;
@@ -83,6 +87,7 @@
         const R1 = P(x1, ym, h);
         const sagC = P(xm, ym, h - Math.min(7, 3.5 * w));
         s += `<path d="M${pt(R0)} L${hem(P(x, y1), P(x1, y1), 3)} L${pt(R1)} Q${pt(sagC)} ${pt(R0)} Z" fill="${slope}"/>`;
+        s += cv(`M${pt(R0)} L${hem(P(x, y1), P(x1, y1), 3)} L${pt(R1)} Q${pt(sagC)} ${pt(R0)} Z`, 'L');
         s += `<path d="M${pt(R0)} L${hem(P(x, y1), P(x1, y1), 3)} L${pt(R1)} Q${pt(sagC)} ${pt(R0)} Z" fill="url(#aoV)"/>`;
         // Szwy płótna i ozdobny pas przy dole.
         for (const t of [1 / 3, 2 / 3]) s += seg(P(x + w * t, y1, 2), P(x + w * t, ym, h - 5), shade(c, -0.3), 0.7);
@@ -91,7 +96,7 @@
         const [yb, zb] = bz(0.27);
         s += poly([P(x, ya, za), P(x1, ya, za), P(x1, yb, zb), P(x, yb, zb)], band);
         // Szczyt od +x z wejściem: ciemne wnętrze, odchylona i przywiązana poła.
-        s += `<path d="M${pt(P(x1, ym, h))} L${hem(P(x1, y1), P(x1, y), 2)} Z" fill="${gable}"/>`;
+        s += `<path d="M${pt(P(x1, ym, h))} L${hem(P(x1, y1), P(x1, y), 2)} Z" fill="${gable}"/>` + cv(`M${pt(P(x1, ym, h))} L${hem(P(x1, y1), P(x1, y), 2)} Z`, 'R');
         s += poly([P(x1, y1 - (d / 2) * 0.16, za), P(x1, y + (d / 2) * 0.16, za), P(x1, y + (d / 2) * 0.27, zb), P(x1, y1 - (d / 2) * 0.27, zb)], shade(band, 0.06));
         s += poly([P(x1, ym, h - 8), P(x1, ym - 0.26, 0), P(x1, ym + 0.3, 0)], '#2b1c12');
         s += poly([P(x1, ym + 0.3, 0), P(x1, ym + 0.08, 0), P(x1, ym, h * 0.42)], '#3d2a1a');
@@ -125,6 +130,7 @@
         const sagC = P(xm, ym, h - Math.min(7, 3.5 * d));
         // Połać od +x (jaśniejsza, w słońcu).
         s += `<path d="M${pt(R0)} L${hem(P(x1, y), P(x1, y1), 3)} L${pt(R1)} Q${pt(sagC)} ${pt(R0)} Z" fill="${slope}"/>`;
+        s += cv(`M${pt(R0)} L${hem(P(x1, y), P(x1, y1), 3)} L${pt(R1)} Q${pt(sagC)} ${pt(R0)} Z`, 'R');
         s += `<path d="M${pt(R0)} L${hem(P(x1, y), P(x1, y1), 3)} L${pt(R1)} Q${pt(sagC)} ${pt(R0)} Z" fill="url(#aoV)"/>`;
         for (const t of [1 / 3, 2 / 3]) s += seg(P(x1, y + d * t, 2), P(xm, y + d * t, h - 5), shade(c, -0.22), 0.7);
         const bz = (f) => [x1 - f * (w / 2), f * h];
@@ -132,7 +138,7 @@
         const [xb, zb] = bz(0.27);
         s += poly([P(xa, y, za), P(xa, y1, za), P(xb, y1, zb), P(xb, y, zb)], band);
         // Szczyt od +y z wejściem.
-        s += `<path d="M${pt(P(xm, y1, h))} L${hem(P(x, y1), P(x1, y1), 2)} Z" fill="${gable}"/>`;
+        s += `<path d="M${pt(P(xm, y1, h))} L${hem(P(x, y1), P(x1, y1), 2)} Z" fill="${gable}"/>` + cv(`M${pt(P(xm, y1, h))} L${hem(P(x, y1), P(x1, y1), 2)} Z`, 'L');
         s += poly([P(x + (w / 2) * 0.16, y1, za), P(x1 - (w / 2) * 0.16, y1, za), P(x1 - (w / 2) * 0.27, y1, zb), P(x + (w / 2) * 0.27, y1, zb)], shade(band, -0.14));
         s += poly([P(xm, y1, h - 8), P(xm - 0.28, y1, 0), P(xm + 0.26, y1, 0)], '#24170e');
         s += poly([P(xm - 0.28, y1, 0), P(xm - 0.06, y1, 0), P(xm, y1, h * 0.42)], '#36251a');
@@ -165,6 +171,7 @@
         // Ściany: od +y (cień) i od +x (słońce), pionowe pasy.
         s += poly(A.faceL(y0 + y1, x0 + x, x0 + x1, 0, hw), shade(LINEN, -0.2)) + poly(A.faceL(y0 + y1, x0 + x, x0 + x1, 0, hw), 'url(#aoV)');
         s += poly(A.faceR(x0 + x1, y0 + y, y0 + y1, 0, hw), shade(LINEN, -0.04));
+        s += cvP(A.faceL(y0 + y1, x0 + x, x0 + x1, 0, hw), 'L') + cvP(A.faceR(x0 + x1, y0 + y, y0 + y1, 0, hw), 'R');
         for (let t = 0.125; t < 1; t += 0.25) s += poly(A.faceL(y0 + y1, x0 + x + w * t - 0.05, x0 + x + w * t + 0.05, 0, hw), shade(CRIMSON, -0.12));
         for (const t of [0.12, 0.88]) s += poly(A.faceR(x0 + x1, y0 + y + d * t - 0.05, y0 + y + d * t + 0.05, 0, hw), CRIMSON);
         // Szczyt od +x nad ścianą (wcofany pod okapem) z wejściem.
@@ -182,6 +189,7 @@
         const R1 = P(x1 + o, ym, h);
         const sagC = P(xm, ym, h - 6);
         s += `<path d="M${pt(R0)} L${pt(E0)} L${pt(E1)} L${pt(R1)} Q${pt(sagC)} ${pt(R0)} Z" fill="${shade(roof, -0.14)}"/>`;
+        s += cv(`M${pt(R0)} L${pt(E0)} L${pt(E1)} L${pt(R1)} Q${pt(sagC)} ${pt(R0)} Z`, 'L');
         s += `<path d="M${pt(R0)} L${pt(E0)} L${pt(E1)} L${pt(R1)} Q${pt(sagC)} ${pt(R0)} Z" fill="url(#roofV)"/>`;
         for (let t = 0.2; t < 1; t += 0.2) s += seg(P(x - o + (w + 2 * o) * t, y1 + o, hw - 1), P(x - o + (w + 2 * o) * t, ym, h - 6 * Math.sin(Math.PI * t)), shade(roof, -0.3), 0.7);
         s += poly([E1, R1, P(x1 + o, ym, h - 2.5), P(x1 + o, y1 + o, hw - 4.5)], shade(roof, -0.32));
@@ -327,6 +335,15 @@
         s += seg(P(wx - 0.09, wy, 31), P(wx + 0.09, wy, 31), POLE, 2);
         // Hełm koryncki zawieszony na stożku.
         const hm = P(wx, wy, 34);
+        // Malowany hełm i tarcze (art.js); bez obrazów wektor.
+        if (A.akHas?.('helmet') && A.akHas?.('shieldB')) {
+          s += A.akSprite?.('helmet', [hm[0], hm[1] + 3], 12);
+          for (const [dx, dy, k] of [[0.3, 0.04, 'shieldR'], [0.05, 0.32, 'shieldB'], [0.3, 0.3, 'shieldB']]) {
+            const c = P(wx + dx, wy + dy, 9);
+            s += A.akSprite?.(k, c, 17.5, { ay: 0.5 });
+          }
+          out.push({ d: D(wx, wy) + 0.3, s });
+        } else {
         s += `<path d="M${n1(hm[0] - 4.5)},${n1(hm[1] + 1)} C${n1(hm[0] - 5)},${n1(hm[1] - 8)} ${n1(hm[0] + 4.5)},${n1(hm[1] - 9)} ${n1(hm[0] + 5)},${n1(hm[1] - 2)} L${n1(hm[0] + 5)},${n1(hm[1] + 2)} L${n1(hm[0] + 2)},${n1(hm[1] + 2)} L${n1(hm[0] + 2)},${n1(hm[1] - 1)} L${n1(hm[0] - 1)},${n1(hm[1] - 1)} L${n1(hm[0] - 2)},${n1(hm[1] + 2)} Z" fill="#c99a45" stroke="#8a6125" stroke-width=".6"/>`;
         s += `<path d="M${n1(hm[0] - 6)},${n1(hm[1] - 5)} C${n1(hm[0] - 3)},${n1(hm[1] - 13)} ${n1(hm[0] + 5)},${n1(hm[1] - 13)} ${n1(hm[0] + 6.5)},${n1(hm[1] - 6)}" fill="none" stroke="#8f1a17" stroke-width="2.4"/>`;
         for (const [dx, dy, l] of [[0.3, 0.04, 'ʌ'], [0.05, 0.32, ''], [0.3, 0.3, '']]) {
@@ -335,6 +352,7 @@
           if (l) s += `<path d="M${n1(c[0] - 2.6)},${n1(c[1] + 2.8)} L${n1(c[0])},${n1(c[1] - 3.4)} L${n1(c[0] + 2.6)},${n1(c[1] + 2.8)}" fill="none" stroke="#8f1a17" stroke-width="1.5" stroke-linejoin="round"/>`;
         }
         out.push({ d: D(wx, wy) + 0.3, s });
+        }
       }
 
       // ---------- sznur z suszącymi się płaszczami wzdłuż lewej krawędzi (za śpiącym) ----------

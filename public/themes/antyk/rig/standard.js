@@ -237,6 +237,8 @@
 
   // ---------- gradienty (raz) ----------
   let defsDone = false;
+  // Malowany splot wełny (engine.js weaveDef, img/pa-weave.webp) jako wzór na płacie: kafel 8 u.
+  const WEAVE = 8;
   const stops = (list) => list.map(([o, c, a]) => `<stop offset="${o}" stop-color="${c}"${a == null ? '' : ` stop-opacity="${a}"`}/>`).join('');
   // Gradienty w poprzek (światło z prawej): leżą w grupach .ak-flip, więc po odbiciu postaci światło zostaje z prawej.
   const across = (id, list) => `<linearGradient id="${id}">${stops(list)}</linearGradient>`;
@@ -270,6 +272,7 @@
       `<radialGradient id="ak-sg-disc" cx=".62" cy=".35" r=".7">${stops([[0, '#fff6d8', 0.75], [0.35, '#fff6d8', 0], [1, '#1a0e04', 0.35]])}</radialGradient>`,
       `<radialGradient id="ak-sg-earth" cx=".55" cy=".3" r=".75">${stops([[0, '#8c7550'], [0.6, '#6a5434'], [1, '#3e301c']])}</radialGradient>`,
       foldGradient(),
+      R.weaveDef?.('ak-sg-weave', WEAVE) || '',
     ].join(''));
   }
 
@@ -615,7 +618,7 @@ ${B} .ak-sg-p .ak-sg-sway{transform-origin:0 ${-P.gripLen}px}
 
   // ---------- sztandar ----------
   let count = 0;
-  function banner({ color, vendor = 'claude', model = '', effort = '', tier, hero = true, tall = false } = {}) {
+  function banner({ color, vendor = 'claude', model = '', effort = '', tier, hero = true, tall = false, lite = false } = {}) {
     const info = (() => { try { return window.modelInfo?.(vendor, model); } catch (e) { return null; } })();
     // Model nieznany (brak wpisu, inherit, <synthetic>): sam znak dostawcy, bez tabliczki i falerów.
     const name = !model || info?.id === null ? '' : String(info?.label || model);
@@ -673,7 +676,8 @@ ${B} .ak-sg-p .ak-sg-sway{transform-origin:0 ${-P.gripLen}px}
         + `<clipPath id="${id}"><path class="ak-sg-s ak-sg-a" d="${shape}"/></clipPath>`
         + tassels
         + `<path class="ak-sg-s ak-sg-a" d="${shape}" fill="${p.cloth}" stroke="${p.edge}" stroke-width=".14" stroke-linejoin="round"/>`
-        + `<g clip-path="url(#${id})">${inner}${patch}${sign}</g>`
+        // splot na wierzchu (przechodzi też przez znak); w trybie lekkim bez niego
+        + `<g clip-path="url(#${id})">${inner}${patch}${sign}${lite ? '' : `<rect x="-8" y="-.5" width="16" height="${g.h + 1}" fill="url(#ak-sg-weave)" opacity=".75"/>`}</g>`
         + band
         + `</g></g>`;
       // Tabliczka wisi na sznurkach przypiętych do dołu płata (rogi wycięcia przy u = ±0,6).
@@ -693,7 +697,8 @@ ${B} .ak-sg-p .ak-sg-sway{transform-origin:0 ${-P.gripLen}px}
       const lash = `<path d="M-.5,${n(y0 - 0.2)} L.5,${n(y0 + 0.4)} M-.5,${n(y0 + G.penH - 0.3)} L.5,${n(y0 + G.penH + 0.3)}" stroke="${rank === 'poor' ? '#6f5d3f' : '#7d6240'}" stroke-width=".26" stroke-linecap="round"/>`;
       const pen = `<g class="ak-sg-pen"><clipPath id="${id}"><path class="ak-sg-s ak-sg-a" d="${shape}"/></clipPath>`
         + `<path class="ak-sg-s ak-sg-a" d="${shape}" fill="${p.cloth}" stroke="${p.edge}" stroke-width=".13" stroke-linejoin="round"/>`
-        + `<g clip-path="url(#${id})"><rect class="ak-sg-fold" x="-16" y="${n(y0 - 12)}" width="32" height="26" fill="url(#ak-sg-fold)" transform="rotate(-28 0 ${n(y0)})"/></g>`
+        + `<g clip-path="url(#${id})"><rect class="ak-sg-fold" x="-16" y="${n(y0 - 12)}" width="32" height="26" fill="url(#ak-sg-fold)" transform="rotate(-28 0 ${n(y0)})"/>`
+        + `${lite ? '' : `<rect x="-16" y="${n(y0 - 12)}" width="32" height="26" fill="url(#ak-sg-weave)" opacity=".75"/>`}</g>`
         + `<g class="ak-sg-pm" transform="translate(${n(mx)},${n(my)})"><g class="ak-flip"><text class="ak-sg-m" y="${n(size * 0.35)}" font-size="${n(size)}" fill="${p.sign}" stroke="${p.sign}" stroke-width=".07">${mark}</text></g></g>`
         + lash + `</g>`;
       let plq = '';

@@ -114,10 +114,8 @@
   // Lochagos w skali pomocnika: hełm koryncki z poprzecznym grzebieniem i złotym obrzeżem, pancerz z brązu, chiton
   // z pterygami, nagolenniki wypolerowane, ksyfos ze złotą głowicą, pelta w złotej obręczy, płaszcz ze złotym obszyciem.
   R.part('peltast.royal', 'torsoB', (c) => K.at(P.waist, pelta(c, 'gold') + peltCloak(c)));
-  R.part('peltast.royal', 'head', (c) => {
-    const g = K.helmetGroup(c, { transverse: true }).replace('</g></g>', '<path d="M-1.45,-26.55 C-1.8,-28 -1.65,-29.8 -.8,-30.6 C.1,-31.4 1.8,-31.4 2.62,-30.68" fill="none" stroke="#f0c64a" stroke-width=".3" stroke-linecap="round"/></g></g>');
-    return `<g class="ak-closed">${K.face(c, c.ak7.HAIR_SHORT7)}${g}</g>`;
-  });
+  R.part('peltast.royal', 'head', (c) => K.face(c, c.ak7.HAIR_SHORT7));
+  K.helms('peltast.royal', (c) => K.helmetGroup(c, { transverse: true }).replace('</g></g>', '<path d="M-1.45,-26.55 C-1.8,-28 -1.65,-29.8 -.8,-30.6 C.1,-31.4 1.8,-31.4 2.62,-30.68" fill="none" stroke="#f0c64a" stroke-width=".3" stroke-linecap="round"/></g></g>'));
   R.part('peltast.royal', 'torso', (c) => K.neck(c, [1.9, 1.78, 1.72]) + K.cuirass(c));
   R.part('peltast.royal', 'torsoF', (c) => K.pauldron(c));
   R.part('peltast.royal', 'skirt', (c) => K.hopSkirt(c, { sword: 'gold' }));

@@ -38,6 +38,12 @@
 
   function draw(x0, y0, A) {
     const { poly, seg, n1, shade, at } = A;
+    // Malowana tarcza z brązu (art.js, img/bld-shieldB.webp) o środku (cx, cy) i promieniu r z rytą lambdą; bez obrazu wektor.
+    const LAMBDA = (cx, cy, r, w) => `<path d="M${n1(cx - r * 0.42)},${n1(cy + r * 0.5)} L${n1(cx)},${n1(cy - r * 0.56)} L${n1(cx + r * 0.42)},${n1(cy + r * 0.5)}" fill="none" stroke="${CRIMSON}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round" opacity=".88"/>`;
+    const shield = (cx, cy, r, w, vec) => {
+      const img = A.akSprite?.('shieldB', [cx, cy + r * 1.04], r * 2.08);
+      return img ? img + (w ? LAMBDA(cx, cy, r, w) : '') : vec;
+    };
     const P = (x, y, h = 0) => A.iso(x0 + x, y0 + y, h);
     const fL = (Y, x1, x2, z1, z2) => A.faceL(y0 + Y, x0 + x1, x0 + x2, z1, z2);
     const fR = (X, y1, y2, z1, z2) => A.faceR(x0 + X, y0 + y1, y0 + y2, z1, z2);
@@ -240,7 +246,7 @@
     })());
     // tarcze zdobyczne na ścianie bocznej naosu
     for (const t of [1.25, 2.13, 3.01]) {
-      s += onL(NY1, t - 0.44, CB + 50, `<ellipse cx="${n1(0.44 * U)}" cy="0" rx="8" ry="8" fill="url(#clsPalBrz)" stroke="#6e4a1c" stroke-width=".8"/><path d="M${n1(0.44 * U - 3.2)},4 L${n1(0.44 * U)},-4.2 L${n1(0.44 * U + 3.2)},4" fill="none" stroke="${CRIMSON}" stroke-width="1.6" stroke-linejoin="round"/>`);
+      s += onL(NY1, t - 0.44, CB + 50, shield(0.44 * U, 0, 8, 1.5, `<ellipse cx="${n1(0.44 * U)}" cy="0" rx="8" ry="8" fill="url(#clsPalBrz)" stroke="#6e4a1c" stroke-width=".8"/><path d="M${n1(0.44 * U - 3.2)},4 L${n1(0.44 * U)},-4.2 L${n1(0.44 * U + 3.2)},4" fill="none" stroke="${CRIMSON}" stroke-width="1.6" stroke-linejoin="round"/>`));
     }
 
     // półcień pod stropem portyków (posadzka między naosem a kolumnami)
@@ -253,6 +259,8 @@
       const w = (yb - ya) * U;
       const b = `<rect x="-1.6" y="-1.6" width="${n1(w + 3.2)}" height="2.4" rx="1" fill="${GOLD}"/>`
         + `<path d="M0,0 H${n1(w)} V${len - 7} L${n1(w / 2)},${len} L0,${len - 7} Z" fill="${CRIMSON}"/>`
+        // malowane płótno (akm-canvas z art.js: splot i szwy) na purpurze; bez obrazu wzór nie istnieje i nic nie rysuje
+        + `<path d="M0,0 H${n1(w)} V${len - 7} L${n1(w / 2)},${len} L0,${len - 7} Z" fill="url(#akm-canvas)" opacity=".9"/>`
         + `<path d="M0,0 H${n1(w * 0.3)} V${len - 4.6} L0,${len - 7} Z" fill="rgba(40,8,6,.28)"/>`
         + `<path d="M1.6,2 H${n1(w - 1.6)} V${len - 8} L${n1(w / 2)},${len - 2.6} L1.6,${len - 8} Z" fill="none" stroke="${GOLD}" stroke-width=".8"/>`
         + `<path d="M${n1(w * 0.24)},${n1(len * 0.36)} L${n1(w / 2)},${n1(len * 0.16)} L${n1(w * 0.76)},${n1(len * 0.36)}" fill="none" stroke="${GOLD}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`
@@ -296,7 +304,7 @@
     // tarcze z brązu na architrawie boku
     for (const gx of COLS_X) {
       const [x, y] = P(gx, EY1, CT + 4.2);
-      s += `<ellipse cx="${n1(x)}" cy="${n1(y)}" rx="3.4" ry="3.6" fill="url(#clsPalBrz)" stroke="#6e4a1c" stroke-width=".5"/>`;
+      s += shield(x, y, 3.5, 0, `<ellipse cx="${n1(x)}" cy="${n1(y)}" rx="3.4" ry="3.6" fill="url(#clsPalBrz)" stroke="#6e4a1c" stroke-width=".5"/>`);
     }
     s += box(EX0 - 0.07, EY0 - 0.07, EX1 - EX0 + 0.14, EY1 - EY0 + 0.14, 4, '#efe9dc', ZC);
     s += poly(fR(EX1, EY0, EY1, ZC - 2.5, ZC), 'rgba(40,28,12,.22)') + poly(fL(EY1, EX0, EX1, ZC - 2.5, ZC), 'rgba(40,28,12,.25)');
@@ -404,7 +412,7 @@
     {
       // w tympanonie: tarcza z lambdą, po bokach marmurowi hoplici (płaskorzeźba) i porzucone tarcze w narożach
       const rel = (dx, k, f) => `<g transform="translate(${dx},0) scale(${f * k},${k})">${figOnly(A.warrior({ palette: 'marble', shield: '#e9e3d6', tool: '<line x1=".3" y1="-12" x2=".3" y2="14" stroke="#e4ddcf" stroke-width="1.3"/>' }))}</g>`;
-      s += onR(XP, ym, ZR + 2.4, `<ellipse cx="0" cy="-7.4" rx="7" ry="6.8" fill="url(#clsPalBrz)" stroke="#6e4a1c" stroke-width=".8"/><path d="M-3,-3.4 L0,-11.2 L3,-3.4" fill="none" stroke="${CRIMSON}" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"/>`
+      s += onR(XP, ym, ZR + 2.4, shield(0, -7.4, 7, 1.7, `<ellipse cx="0" cy="-7.4" rx="7" ry="6.8" fill="url(#clsPalBrz)" stroke="#6e4a1c" stroke-width=".8"/><path d="M-3,-3.4 L0,-11.2 L3,-3.4" fill="none" stroke="${CRIMSON}" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"/>`)
         + rel(15, 0.4, -1) + rel(-15, 0.4, 1) + rel(28, 0.28, -1) + rel(-28, 0.28, 1)
         + '<ellipse cx="42" cy="-1.6" rx="3.6" ry="1.6" fill="#ddd6c6"/><ellipse cx="-42" cy="-1.6" rx="3.6" ry="1.6" fill="#d6cfbf"/>');
     }
@@ -448,12 +456,13 @@
 
     // przednie krawędzie tarasu: balustrada i cokoły z kraterami
     s += balX(XE, YA + 0.08, YE - 0.08) + balY(YE, XB + 0.08, XE - 0.08);
-    for (const [gx, gy] of [[XE - 0.04, YA + 0.04], [XB + 0.04, YE - 0.04], [XE - 0.04, YE - 0.04]]) s += post(gx, gy) + urn(P(gx, gy, ZT + 12.6));
+    for (const [gx, gy] of [[XE - 0.04, YA + 0.04], [XB + 0.04, YE - 0.04], [XE - 0.04, YE - 0.04]]) s += post(gx, gy) + (A.akSprite?.('krater', P(gx, gy, ZT + 12.4), 10) || urn(P(gx, gy, ZT + 12.6)));
 
     // lwy na cokołach u szczytu schodów
     for (const gy of [0.35, 5.65]) {
       s += boxM(4.5, gy - 0.22, 0.4, 0.44, 13, '#a99a7d', PH, 'stone') + box(4.46, gy - 0.26, 0.48, 0.52, 2.5, '#d9ccb0', PH + 13);
-      s += lion(P(4.7, gy, PH + 15.5), 1.22);
+      // malowany lew z brązu (art.js, img/bld-lion*.webp), bez obrazu wektor
+      s += A.akSprite?.('lionR', P(4.7, gy, PH + 15), 38) || lion(P(4.7, gy, PH + 15.5), 1.22);
     }
     pieces.push({ d: x0 + 2.5 + y0 + 3, s });
 

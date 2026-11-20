@@ -55,7 +55,7 @@
   R.part('role.smith', 'torsoB', none);
   R.part('role.smith', 'torsoF', (c) => K.deltoid(c));
   // Przedramię z mankietem z grubej skóry przy nadgarstku.
-  R.part('role.smith', 'fa', (c) => K.baseOf('fa', c) + `<path d="${K.tube([[0.1, 2.75], [0.02, 4.25]], [1.95, 1.72])}" fill="#3a2010" stroke="#160c04" stroke-width=".22"/>`
+  R.part('role.smith', 'fa', (c) => K.baseOf('fa', c) + `<path d="${K.tube([[0.1, 2.75], [0.02, 4.25]], [1.92, 1.56])}" fill="#3a2010" stroke="#160c04" stroke-width=".22"/>`
     + (c.far ? '' : c.ak7.line7('M-.75,3.5 L.85,3.45', '#7a4a24', 0.16, 0.8)));
   R.part('role.smith', 'shin', workShin);
   // Status widać też przy kowadle: lochagos nosi na ramieniu obręcz z brązu, a król złotą (ubogi pracuje we własnym
@@ -65,7 +65,7 @@
     const m = ARMLET[c.tier];
     const arm = K.baseOf('ua', c);
     if (!m) return arm;
-    const d = K.tube([[0.02, 1.9], [-0.08, 2.75]], [2.62, 2.5]);
+    const d = K.tube([[-0.14, 1.9], [-0.15, 2.75]], [2.86, 2.82]);
     return arm + `<path d="${d}" fill="${m[0]}" stroke="${m[1]}" stroke-width=".2"/>${c.far ? K.farShade(d) : `<path d="M-1.05,2.05 L1.1,2.0" stroke="${m[2]}" stroke-width=".18" stroke-linecap="round" opacity=".9"/>`}`;
   });
   R.part('role.smith', 'hat', (c) => (hop(c) ? fillet(c, false) : workHat(c)));

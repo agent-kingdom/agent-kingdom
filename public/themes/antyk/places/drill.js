@@ -59,12 +59,19 @@
         return s;
       };
       // Tarcza z brązu powieszona na ścianie (elipsa w płaszczyźnie ściany).
+      // Malowana aspis (art.js, img/bld-shield*.webp) w płaszczyźnie ściany; bez obrazu wektor.
+      const shieldImg = (c, skew, i) => (A.akHas?.('shieldB') ? `<g transform="translate(${n1(c[0])},${n1(c[1])}) skewY(${skew})">${A.akSprite?.(i % 4 === 2 ? 'shieldR' : 'shieldB', [0, 0], 12.5, { ay: 0.5 })}</g>` : '');
+      let shieldN = 0;
       const shieldL = (Y, x, z) => {
         const c = P(x, Y, z);
+        const img = shieldImg(c, 26.565, shieldN++);
+        if (img) return img;
         return `<g transform="translate(${n1(c[0])},${n1(c[1])}) skewY(26.565)"><ellipse rx="6.2" ry="7" fill="#b98a3c" stroke="#7a5a24" stroke-width="1.2"/><ellipse rx="2" ry="2.3" fill="#e6bf6e"/></g>`;
       };
       const shieldR = (X, y, z) => {
         const c = P(X, y, z);
+        const img = shieldImg(c, -26.565, shieldN++);
+        if (img) return img;
         return `<g transform="translate(${n1(c[0])},${n1(c[1])}) skewY(-26.565)"><ellipse rx="6.2" ry="7" fill="#b98a3c" stroke="#7a5a24" stroke-width="1.2"/><ellipse rx="2" ry="2.3" fill="#e6bf6e"/></g>`;
       };
       const out = [];
@@ -179,7 +186,8 @@
         s += box(sx - 0.3, sy - 0.3, 0.6, 0.6, 3, '#f1ebdf', 28);
         s += A.poly(A.faceL(y0 + sy + 0.25, x0 + sx - 0.15, x0 + sx + 0.15, 14, 20), '#c99a45');
         const top = P(sx, sy, 31);
-        s += `<g transform="translate(${n1(top[0])},${n1(top[1])}) scale(-1.75,1.75)">${A.warrior({ palette: 'bronze', shield: '#a8743a', tool: A.TOOLS.spear })}</g>`;
+        // Malowany brązowy hoplita (art.js); bez obrazu dawny wektor wojownika.
+        s += A.akSprite?.('statue', [top[0] + 1, top[1] + 3], 74, { ax: 0.52 }) || `<g transform="translate(${n1(top[0])},${n1(top[1])}) scale(-1.75,1.75)">${A.warrior({ palette: 'bronze', shield: '#a8743a', tool: A.TOOLS.spear })}</g>`;
         out.push({ d: D(sx, sy), s });
       }
 
@@ -191,6 +199,16 @@
         const a = [x - dx, y - dy];
         const b = [x + dx, y + dy];
         let s = A.shadow(P(x, y), 16, 5);
+        // Malowany stojak z dorami, przed nim dwie aspis i hełm na słupku (art.js); bez obrazów wektor niżej.
+        if (A.akHas?.('rack') && along === 'x') {
+          const q = P(x, y);
+          s += A.akSprite?.('rack', [q[0], q[1] + 4], 50);
+          for (const [f, k] of [[0.26, 'shieldB'], [0.7, 'shieldR']]) {
+            const c = P(a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f + 0.14);
+            s += A.akSprite?.(k, [c[0], c[1] + 1], 17, { shadow: 6 });
+          }
+          return s + A.akSprite?.('helmet', P(b[0] + 0.05, b[1] + 0.02, 15), 12);
+        }
         for (const [px, py] of [a, b]) s += seg(P(px, py), P(px, py, 22), '#6b4421', 2.2);
         s += seg(P(a[0], a[1], 20), P(b[0], b[1], 20), '#7a5230', 2) + seg(P(a[0], a[1], 6), P(b[0], b[1], 6), '#7a5230', 1.8);
         for (let i = 0; i < 5; i++) {

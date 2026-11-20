@@ -254,6 +254,9 @@
     return { corner: [[X, 0]], edges, m, close: [X, H] };
   }
 
+  const clothPart = R.paintProp ? R.paintProp('flagCloth', (c) => c.npCloth.replace(/__T__/g, c.team).replace(/__TD__/g, c.teamD)) : null;
+  const clothP = (svg, team, teamD) => (clothPart ? clothPart({ team, teamD, npCloth: svg.split(team).join('__T__').split(teamD).join('__TD__') }) : svg);
+
   // Próbka (projektant) albo proporczyk (pomocnik) z brzegiem statusu, motywem, guzikiem i wszywką.
   function swatch({ team, teamD, tier, hero, vendor, model, effort, seed }, dir) {
     const g = GEO[hero ? 'hero' : 'helper'];
@@ -264,7 +267,9 @@
     const free = geo.edges.map(([a, b]) => (poor ? [b] : pinked(a, b, 1.4, hero ? -0.8 : -0.7)));
     const pts = geo.m([...geo.corner, ...free.flat()]);
     const d = `M${L(pts)} Z`;
-    let fill = `<path d="${d}" fill="${team}" stroke="${teamD}" stroke-width="${hero ? 1 : 0.9}" stroke-linejoin="round" paint-order="stroke"/><path d="${d}" fill="url(#n-fd)"/>`;
+    // płat z filcu malowany jak część (NapRig.paintProp: faktura i fałdy w malunku, barwa drużyny przez maskę -t);
+    // bez malunku płaska barwa z gradientem n-fd
+    let fill = clothP(`<path d="${d}" fill="${team}" stroke="${teamD}" stroke-width="${hero ? 1 : 0.9}" stroke-linejoin="round" paint-order="stroke"/><path d="${d}" fill="url(#n-fd)"/>`, team, teamD);
     // fastryga wzdłuż brzegu (nie u ubogich: ich próbka jest postrzępiona)
     if (!poor) {
       const bast = hero
@@ -375,14 +380,14 @@
     const hy = top - hr * 0.55;
     const delay = -(((seed * 0.731 + ++seq * 0.377) % 1.8)).toFixed(2);
     const clothG = (body) => `<g transform="translate(0,${r2(top + g.top)})"><g class="np-fl-lean"><g class="cloth" style="animation-delay:${delay}s">${body}</g></g></g>`;
-    // obrys z daleka całej sylwetki najpierw (jeden kontur bez szwów), potem wypełnienia
+    // obrys z daleka szpilki najpierw, potem wypełnienia; obrys płata w tej samej grupie .cloth co płat (jedna
+    // animacja falowania na flagę zamiast dwóch)
     const olHead = `M${r2(-hr)},${r2(hy)}a${r2(hr)},${r2(hr)} 0 1,0 ${r2(2 * hr)},0a${r2(hr)},${r2(hr)} 0 1,0 ${r2(-2 * hr)},0`;
     const bendT = upper ? `rotate(${2 * dir},0,${r2(kink)})` : '';
     const upperG = (inner) => (bendT ? `<g transform="${bendT}">${inner}</g>` : inner);
-    const ol = `<g class="np-ol">${olP(lower.ol)}${upperG(olP((upper ? upper.ol : '') + olHead))}</g>`
-      + upperG(clothG(`<g class="np-ol">${olP(sw.ol)}</g>`));
+    const ol = `<g class="np-ol">${olP(lower.ol)}${upperG(olP((upper ? upper.ol : '') + olHead))}</g>`;
     const fill = lower.fill
-      + upperG(`${upper ? upper.fill : ''}${clothG(sw.fill + sw.text)}${head(tier, hero, hy, hr)}`);
+      + upperG(`${upper ? upper.fill : ''}${clothG(`<g class="np-ol">${olP(sw.ol)}</g>${sw.fill}${sw.text}`)}${head(tier, hero, hy, hr)}`);
     return `<g class="std np-fl np-fl-${tier}${cls ? ` ${cls}` : ''}">${ol}${fill}</g>`;
   }
 
@@ -412,7 +417,11 @@
     const st = document.createElement('style');
     st.id = 'np-flag-css';
     const H = `${SCOPE} .w .np-rig .np-flag-held .np-fl-lean`;
-    st.textContent = `${SCOPE} .w.act-walk .np-rig .np-flag-held .np-fl-lean { transform: skewY(6deg); }\n`
+    // Płat schowanej kopii nie faluje (w marszu wbita, przy pracy ta w dłoni): visibility nie zatrzymuje animacji.
+    st.textContent = `${SCOPE} .w:not(.act-walk, .act-carry, [data-role="carrier"]) .np-flag-held .cloth, `
+      + `${SCOPE} .w:is(.act-walk, .act-carry, [data-role="carrier"]):not(.act-sail) .np-flag-planted .cloth, `
+      + `${SCOPE} .w.act-camp .np-flag-planted .cloth { animation: none; }\n`
+      + `${SCOPE} .w.act-walk .np-rig .np-flag-held .np-fl-lean { transform: skewY(6deg); }\n`
       + `${SCOPE} .w.act-walk:not(.hero) .np-rig .np-flag-held .np-fl-lean { transform: skewY(9deg); }\n`
       + `${SCOPE} .w.act-carry .np-rig .np-flag-held .np-fl-lean { transform: skewY(4deg); }\n`
       + `@media (prefers-reduced-motion: no-preference) { ${H} { transition: transform .6s cubic-bezier(.3,1.6,.5,1); } }\n`;

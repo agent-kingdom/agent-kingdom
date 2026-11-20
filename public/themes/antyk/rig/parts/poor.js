@@ -31,6 +31,9 @@
   // Głowa: krótkie włosy, krótka broda, filcowy pilos (czapka — .ak-helm.ak-cap).
   const FELT = ' fill="#7b6848" stroke="#2e2414" stroke-width=".38" stroke-linejoin="round"';
   const feltPilos = (c) => `<path d="${c.ak7.PILOS7}"${FELT}/>` + c.ak7.line7('M-1.0,-29.35 Q.9,-30.0 2.8,-29.55 M.1,-32.4 Q.9,-31.6 1.5,-32.3', '#a08a62', 0.22, 0.6);
+  // Ubogi hoplita nie dziedziczy hełmu ze skromnego (zestawy statusów nadpisują hoplite.modest).
+  R.part('hoplite.poor', 'helm', () => '<g></g>');
+  R.part('hoplite.poor', 'helmUp', () => '<g></g>');
   R.part('hoplite.poor', 'head', (c) => K.face({ ...c, beard: c.ak7.BEARD_SHORT7 }, c.ak7.HAIR_SHORT7) + K.at(P.neck, `<g class="ak-helm ak-cap">${feltPilos(c)}</g>`));
   // Goła goleń (bez nagolennika), bosa stopa z base.
   R.part('hoplite.poor', 'shin', (c) => K.baseOf('shin', c));

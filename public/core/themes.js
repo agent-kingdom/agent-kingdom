@@ -231,7 +231,8 @@ window.KISThemes = (() => {
     minimap: { bg: '#1a3c4c', place: 'rgba(70,45,20,.85)', siteStroke: '#2a1708', view: '#ffe6a8' },
     // Wypiek obiektów: ziarno materiału (miejsca, budowy), siła światła; grainCanvas: płótno albo funkcja → płótno
     // (null — szum z Terrain.noiseCanvas(128, 99)).
-    bake: { grain: 0.2, siteGrain: 0.05, light: 0.3, grainCanvas: null },
+    // quality: jakość WebP wypieku (0..1).
+    bake: { grain: 0.2, siteGrain: 0.05, light: 0.3, grainCanvas: null, quality: 1 },
     // Podłoga stron podglądu (public/dev): pola pod miejscami, budowami i przyrodą (grass i lot — kilka tonów)
     // oraz tło strony; useTeam — budowy i postacie w kolorach drużyn motywu (inaczej stały zestaw podglądu).
     preview: {

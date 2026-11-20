@@ -42,6 +42,9 @@
   const AMPH = 'M-.8,0 L-1.2,-2.6 C-3.6,-5.4 -5.6,-9.6 -5.4,-12.6 C-5.2,-15 -3.6,-16.4 -1.9,-16.8 L-1.7,-20.4 L-2.5,-20.6 L-2.5,-21.8 L2.5,-21.8 L2.5,-20.6 L1.7,-20.4 L1.9,-16.8 C3.6,-16.4 5.2,-15 5.4,-12.6 C5.6,-9.6 3.6,-5.4 1.2,-2.6 L.8,0 Z';
   // sealed: gliniana zatyczka z czerwoną pieczęcią; inaczej ciemny wylot.
   const amph = (c, sealed = false) => {
+    // malowana amfora (art.js, img/bld-amph*.webp): zapieczętowana z czarnym pasem; bez obrazu wektor
+    const img = window.Art.akSprite?.(sealed ? 'amphS' : 'amph', [0, 0], sealed ? 23 : 22.5);
+    if (img) return img;
     const d = shade(c, -0.45);
     return `<path d="M-1.8,-19.4 C-4.9,-19.9 -5.7,-17.2 -4.5,-15.3 M1.8,-19.4 C4.9,-19.9 5.7,-17.2 4.5,-15.3" fill="none" stroke="${d}" stroke-width="1.3"/>`
       + `<path d="${AMPH}" fill="${c}" stroke="${d}" stroke-width=".55"/><path d="${AMPH}" fill="url(#clsTreAmp)"/>`
@@ -86,7 +89,8 @@
       return `<ellipse cx="${n1(x - 1.5)}" cy="${n1(y + 0.4)}" rx="${n1(5.6 * k)}" ry="${n1(2 * k)}" fill="rgba(35,22,8,.3)"/>` + at([x, y], `<g transform="scale(${k})">${amph(c, sealed)}</g>`);
     };
     // Amfora leżąca wzdłuż osi x, szyjką ku +x (w prawo w dół ekranu); (gx, gy, z) = czubek na osi naczynia.
-    const lying = (gx, gy, z, k, c, sealed) => at(P(gx, gy, z), `<g transform="rotate(116.57) scale(${n1(-k * 1.08 * 100) / 100},${k})">${amph(c, sealed)}</g>`);
+    // Bez odbicia lustrzanego: malowane światło z lewej trafia po obrocie na wierzch naczynia (z odbiciem było pod spodem).
+    const lying = (gx, gy, z, k, c, sealed) => at(P(gx, gy, z), `<g transform="rotate(116.57) scale(${n1(k * 1.08 * 100) / 100},${k})">${amph(c, sealed)}</g>`);
 
     // Drewniana kołyska: dwa legary, kliny i paliki; na niej piramida leżących amfor (rzędy wzdłuż y, od dołu).
     const cradle = (xt, ya, rows) => {

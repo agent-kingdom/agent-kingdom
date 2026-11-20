@@ -49,7 +49,8 @@ html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .w.act-cam
 
 /* Status z daleka: przy pracy świeci grot narzędzia (.nglow) i lampka na naparstku projektanta / główka szpilki
    pomocnika (.nlamp). W drodze grot tli się słabo; śpiący i czekający na decyzję nie świecą (ich znak to „zzz”
-   i koralowy cień). Tylko krycie i skala. */
+   i koralowy cień). Tylko krycie i skala. Grot świeci stale (z daleka pulsowania trzech poświat nie widać, a każda
+   to osobna animacja); pulsuje tylko lampka na naparstku. */
 html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .w .nglow { opacity: 0; transform-box: fill-box; transform-origin: center; }
 html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .w:is(.act-forge, .act-archive, .act-drill, .act-treasury, .act-scribe, .act-painter, .act-harbor, .act-site, .act-carry) .nglow { opacity: .9; }
 html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .w.act-walk .nglow { opacity: .4; }
@@ -75,12 +76,10 @@ html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .spark { f
 html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .dust circle { fill: rgba(247, 238, 214, .82); }
 
 @media (prefers-reduced-motion: no-preference) {
-  html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .w:is(.act-forge, .act-archive, .act-drill, .act-treasury, .act-scribe, .act-painter, .act-harbor, .act-site, .act-carry) .nglow { animation: np-glow 1.15s ease-in-out infinite alternate; }
   html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .w:is(.act-forge, .act-archive, .act-drill, .act-treasury, .act-scribe, .act-painter, .act-harbor, .act-site, .act-carry, .act-sail) .nlamp { animation: np-lamp 2.2s ease-in-out infinite alternate; }
   html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .w.act-painter .paint { animation: np-palette 3.6s steps(1) infinite; }
   html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .w.alert:not(.sel):not(.hover) .ring { animation: np-wait 1.5s ease-in-out infinite alternate; }
 }
 @keyframes np-wait { from { opacity: .55; } to { opacity: 1; } }
-@keyframes np-glow { from { opacity: .45; transform: scale(.8); } to { opacity: 1; transform: scale(1.15); } }
 @keyframes np-lamp { from { opacity: .55; transform: scale(.9); } to { opacity: 1; transform: scale(1.08); } }
 @keyframes np-palette { 0% { fill: #f48270; } 33% { fill: #c3549d; } 66% { fill: #a079c4; } }

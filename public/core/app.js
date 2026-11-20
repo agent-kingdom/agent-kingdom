@@ -645,6 +645,7 @@
   // (piaskowiec, drewno), na których to samo ziarno robi papier ścierny — tam tylko ślad ziarna, faktury
   // rysuje structures.js. Światło (jaśniej z prawej u góry) dostają wszystkie. Liczby i ziarno: THEME.look.bake.
   const GRAIN = LOOK.bake.grain;
+  const BAKE_Q = LOOK.bake.quality ?? 1; // jakość WebP wypieku (1 — prawie bezstratnie)
   const SITE_GRAIN = LOOK.bake.siteGrain;
   let grain = null;
   const grainCanvas = () => {
@@ -805,7 +806,7 @@
       return mask ? alphaMask(c, x, y, w, h) : null;
     }).finally(() => URL.revokeObjectURL(url));
     if (!alive()) return null;
-    const blob = await new Promise((r) => c.toBlob(r, type, 1));
+    const blob = await new Promise((r) => c.toBlob(r, type, BAKE_Q));
     if (!blob || !alive()) return null;
     const out = URL.createObjectURL(blob);
     // Obraz dekodujemy, zanim trafi na mapę: wtedy <image> maluje się w tej samej klatce, w której podmieniamy
@@ -1672,6 +1673,7 @@
 
   // ---------- agenci ----------
   const sprites = new Map();
+  let spriteSeq = 0; // kolejność utworzenia: przy remisie w marszu pierwszy idzie starszy (headroom)
   const occupancy = new Map();
   const names = new Map();
   let byId = new Map();
@@ -1753,6 +1755,8 @@
     try { fig = FIG.render({ color, hero: sp.hero, toolKey: sp.toolKey, seed: hashStr(sp.id), vendor, model: sp.model, effort: sp.effort, tier, lite: LITE }) || ''; } catch (e) { console.error('[sparta] postać', e); }
     sp.g.innerHTML = `<ellipse class="ring" rx="${FIG.ring[0]}" ry="${FIG.ring[1]}"/>${fig}`;
     sp.tool = sp.g.querySelector('.tool');
+    // Lektyka nie hamuje za idącymi (tragarze dreptaliby w miejscu); inni czekają za nią jak zwykle.
+    sp.noBrake = !!sp.g.querySelector('.rig-litter');
   }
 
   function createSprite(a) {
@@ -1775,7 +1779,7 @@
     layers.labels.append(zzz);
     layers.objects.append(g);
     const sp = {
-      id: a.id, data: a, hero, name: nameFor(a), g, tool: null, tag, tagText: '', color: null, model: '', zzz, zzzOn: false, zzzAt: '',
+      id: a.id, n: ++spriteSeq, fresh: true, data: a, hero, name: nameFor(a), g, tool: null, tag, tagText: '', color: null, model: '', zzz, zzzOn: false, zzzAt: '',
       x: start.x, y: start.y, z: start.z, path: [], loc: null, spotIdx: -1, spot: null, spotFace: 1, spotAct: 'site',
       wantLoc: null, holdUntil: 0, face: 1, act: 'walk', toolKey: 'spear', leaving: false, depth: 0,
       loopIdx: 0, loopNext: 0, carrying: false, sailing: false, returning: false, sailIdx: 0, sailRoute: null,
@@ -1952,6 +1956,30 @@
     sp.face = sp.spotFace;
   }
 
+  // Odstęp w marszu. Postacie z tym samym startem i celem (pomocnicy jednej sesji ruszają z jej pola w tej samej klatce)
+  // szły co do piksela jedna na drugiej, każda w innej fazie kroku: wyglądało to jak jedna postać z czterema nogami.
+  // Idący za kimś w tę samą stronę zbliża się najwyżej na GAP pola (przy remisie pierwszy idzie utworzony wcześniej),
+  // więc idą gęsiego. Zwraca, ile pola wolno przejść w tej klatce (ux, uy: kierunek kroku); mijanki nie hamują.
+  const GAP = 0.9;
+  function headroom(sp, ux, uy) {
+    let room = Infinity;
+    for (const o of sprites.values()) {
+      if (o === sp || !o.path.length || o.leaving || o.sailing) continue;
+      const rx = o.x - sp.x;
+      const ry = o.y - sp.y;
+      const along = rx * ux + ry * uy;
+      if (along >= GAP || along < -1e-3 || Math.abs(rx * uy - ry * ux) > 0.4) continue;
+      if (along < 1e-3 && o.n > sp.n) continue;
+      const q = o.path[0];
+      const ox = q.x - o.x;
+      const oy = q.y - o.y;
+      const ol = Math.hypot(ox, oy);
+      if (ol > 1e-6 && (ox * ux + oy * uy) / ol < 0.5) continue;
+      room = Math.min(room, Math.max(0, along - GAP));
+    }
+    return room;
+  }
+
   function step(sp, dt, now) {
     if (!sp.leaving && sp.wantLoc !== sp.loc && now >= sp.holdUntil && !sp.returning) retarget(sp);
     if (!sp.path.length && !sp.leaving) {
@@ -1967,6 +1995,8 @@
       }
     }
     let walking = false;
+    let halt = false;
+    if (!sp.path.length) sp.fresh = false;
     // Ograniczony ruch: bez spacerów, od razu na miejsce.
     if (REDUCED && sp.path.length > 1) sp.path.splice(0, sp.path.length - 1);
     if (sp.path.length) {
@@ -1978,7 +2008,34 @@
       const dist = Math.hypot(dx, dy) + Math.abs(dz) / 60;
       const F = MOTION.factor;
       const v = sp.sailing ? F.sail : sp.carrying ? F.carry : sp.hero ? F.hero : F.helper;
-      const len = REDUCED ? Infinity : SPEED * v * dt;
+      let len = REDUCED ? Infinity : SPEED * v * dt;
+      const flat = Math.hypot(dx, dy);
+      let wait = false;
+      if (!REDUCED && !sp.sailing && !sp.leaving && !sp.noBrake && flat > 1e-6 && now >= (sp.passUntil || 0)) {
+        const room = headroom(sp, dx / flat, dy / flat);
+        if (room < len) len = room;
+        wait = room < 1e-3;
+        // Stoi za kimś dłużej niż 1,5 s (nowy w grupie: 4 s): przechodzi przez sekundę bez odstępu, żeby nic nie utknęło.
+        sp.waitMs = wait ? (sp.waitMs || 0) + dt * 1000 : 0;
+        if (sp.waitMs > (sp.fresh ? 4000 : 1500)) {
+          sp.waitMs = 0;
+          sp.passUntil = now + 1000;
+          wait = false;
+        }
+      }
+      // Nowy, który czeka na starcie, stoi w tym samym punkcie co poprzednik: do chwili, gdy ruszy, nie ma go na mapie,
+      // potem wchodzi zwykłym pojawieniem (.enter rusza od nowa po display:none).
+      if (sp.fresh) {
+        if (wait !== !!sp.held) {
+          sp.held = wait;
+          sp.g.style.display = wait ? 'none' : '';
+          if (!wait && !sp.g.classList.contains('enter')) {
+            sp.g.classList.add('enter');
+            setTimeout(() => sp.g.classList.remove('enter'), 700);
+          }
+        }
+        if (!wait) sp.fresh = false;
+      }
       if (dist <= len) {
         sp.x = p.x;
         sp.y = p.y;
@@ -1991,6 +2048,9 @@
         sp.z += dz * k;
       }
       if (Math.abs(dx - dy) > 0.02) sp.face = dx - dy < 0 ? -1 : 1;
+      // Stoi za kimś: klip chodu pauzuje (.halt w style.css), zamiast dreptać w miejscu; po 0,2 s, żeby nie migało.
+      sp.haltMs = wait && !sp.fresh ? (sp.haltMs || 0) + dt * 1000 : 0;
+      halt = sp.haltMs > 200;
       if (!sp.path.length) {
         if (sp.leaving) {
           finishLeave(sp);
@@ -2001,6 +2061,10 @@
       }
     }
     setPose(sp, walking);
+    if (halt !== !!sp.halted) {
+      sp.halted = halt;
+      sp.g.classList.toggle('halt', halt);
+    }
     const [sx, sy] = iso(sp.x, sp.y, sp.z);
     const k = (sp.hero ? FIG.scale.hero : FIG.scale.helper) * figBoost;
     // Kierunek także jako atrybut (CONTRACT §4.3), nie tylko znak w scale(): data-face="1" w prawo, "-1" w lewo.

@@ -134,28 +134,42 @@
       c += box(GX - 0.05, 0.3, 0.1, 2.4, 4, shade(WOOD, -0.08), PZ);
       for (const gy of [0.42, 1.5, 2.58]) c += box(PX, gy - 0.05, QX - PX + 0.12, 0.1, 4, WOOD, PZ);
       for (let t = PX + 0.2; t < QX; t += 0.3) c += box(t, 0.3, 0.06, 2.4, 2.5, WOOD_D, PZ + 4);
-      // listowie: kępy liści na górze i zwisające pędy z gronami
-      const leafAt = (gx, gy, r, i) => circ(P(gx, gy, PZ + 7), r, LEAF[i % 4]);
-      let k = 0;
-      for (let gx = PX + 0.15; gx < QX; gx += 0.28) {
-        for (let gy = 0.35; gy < 2.7; gy += 0.3) {
-          if ((k * 7) % 5 === 1) { k++; continue; }
-          c += leafAt(gx + ((k * 13) % 7) * 0.02, gy + ((k * 5) % 3) * 0.04, 5 + (k % 3), k);
-          k++;
+      // listowie: malowane kępy winorośli (art.js, img/pa-vine.webp) na łatach, zwisające pędy z gronami (pa-vineS);
+      // bez obrazów wektor: kółka liści i gron
+      const vine = A.akHas?.('vine') && A.akHas?.('vineS');
+      if (vine) {
+        for (const [gx, gy, f] of [[PX + 0.5, 0.85, false], [PX + 1.35, 0.8, true], [PX + 0.45, 1.95, true], [PX + 1.3, 2.05, false], [PX + 0.95, 1.4, false]]) {
+          // kępa spłaszczona (szersza, niższa), żeby leżała na łatach jak listowie, a nie stała jak krzak
+          const q = P(gx, gy, PZ + 5);
+          c += `<g transform="translate(${xy(q)}) scale(1.2,.68)">${A.akSprite('vine', [0, 0], 40, { ay: 0.62, flip: f })}</g>`;
         }
-      }
-      for (let gx = PX + 0.25; gx < QX; gx += 0.45) c += circ(P(gx, 0.5, PZ + 12), 4, LEAF[3], ' opacity=".8"');
-      // zwisające pędy i grona na krawędzi od podwórza
-      for (const [gx, len, grape] of [[3.05, 12, true], [3.35, 7, false], [3.6, 14, true], [4.05, 9, true], [4.35, 6, false], [4.55, 13, true]]) {
-        const p = P(gx, 2.66, PZ);
-        c += path(`M${xy(p)}Q${n1(p[0] - 2)},${n1(p[1] + len * 0.5)} ${n1(p[0] + 1)},${n1(p[1] + len)}`, 'none', ` stroke="${LEAF[1]}" stroke-width="1.6"`);
-        c += circ([p[0] + 1, p[1] + len], 2.6, LEAF[2]);
-        if (grape) for (const [dx, dy] of [[0, 2], [-1.4, 3.6], [1.4, 3.6], [0, 5], [-0.7, 6.4], [0.7, 6.4], [0, 7.8]]) c += circ([p[0] + 2 + dx, p[1] + len * 0.6 + dy], 1.25, GRAPE);
-      }
-      for (const [gy, len] of [[0.7, 8], [1.15, 12], [1.85, 10], [2.3, 7]]) {
-        const p = P(QX + 0.05, gy, PZ);
-        c += path(`M${xy(p)}Q${n1(p[0] + 2)},${n1(p[1] + len * 0.5)} ${n1(p[0] - 1)},${n1(p[1] + len)}`, 'none', ` stroke="${LEAF[1]}" stroke-width="1.5"`) + circ([p[0] - 1, p[1] + len], 2.4, LEAF[0]);
-        if (len > 9) for (const [dx, dy] of [[0, 2], [-1.4, 3.6], [1.4, 3.6], [0, 5], [0, 6.4]]) c += circ([p[0] + 1 + dx, p[1] + len * 0.5 + dy], 1.2, GRAPE);
+        for (const [gx, len, f] of [[3.05, 12, false], [3.6, 14, true], [4.05, 9, false], [4.55, 13, true]]) {
+          c += A.akSprite('vineS', P(gx, 2.66, PZ), len + 5, { ay: 0.05, flip: f });
+        }
+        for (const [gy, len] of [[1.15, 12], [1.85, 10]]) c += A.akSprite('vineS', P(QX + 0.05, gy, PZ), len + 4, { ay: 0.05 });
+      } else {
+        const leafAt = (gx, gy, r, i) => circ(P(gx, gy, PZ + 7), r, LEAF[i % 4]);
+        let k = 0;
+        for (let gx = PX + 0.15; gx < QX; gx += 0.28) {
+          for (let gy = 0.35; gy < 2.7; gy += 0.3) {
+            if ((k * 7) % 5 === 1) { k++; continue; }
+            c += leafAt(gx + ((k * 13) % 7) * 0.02, gy + ((k * 5) % 3) * 0.04, 5 + (k % 3), k);
+            k++;
+          }
+        }
+        for (let gx = PX + 0.25; gx < QX; gx += 0.45) c += circ(P(gx, 0.5, PZ + 12), 4, LEAF[3], ' opacity=".8"');
+        // zwisające pędy i grona na krawędzi od podwórza
+        for (const [gx, len, grape] of [[3.05, 12, true], [3.35, 7, false], [3.6, 14, true], [4.05, 9, true], [4.35, 6, false], [4.55, 13, true]]) {
+          const p = P(gx, 2.66, PZ);
+          c += path(`M${xy(p)}Q${n1(p[0] - 2)},${n1(p[1] + len * 0.5)} ${n1(p[0] + 1)},${n1(p[1] + len)}`, 'none', ` stroke="${LEAF[1]}" stroke-width="1.6"`);
+          c += circ([p[0] + 1, p[1] + len], 2.6, LEAF[2]);
+          if (grape) for (const [dx, dy] of [[0, 2], [-1.4, 3.6], [1.4, 3.6], [0, 5], [-0.7, 6.4], [0.7, 6.4], [0, 7.8]]) c += circ([p[0] + 2 + dx, p[1] + len * 0.6 + dy], 1.25, GRAPE);
+        }
+        for (const [gy, len] of [[0.7, 8], [1.15, 12], [1.85, 10], [2.3, 7]]) {
+          const p = P(QX + 0.05, gy, PZ);
+          c += path(`M${xy(p)}Q${n1(p[0] + 2)},${n1(p[1] + len * 0.5)} ${n1(p[0] - 1)},${n1(p[1] + len)}`, 'none', ` stroke="${LEAF[1]}" stroke-width="1.5"`) + circ([p[0] - 1, p[1] + len], 2.4, LEAF[0]);
+          if (len > 9) for (const [dx, dy] of [[0, 2], [-1.4, 3.6], [1.4, 3.6], [0, 5], [0, 6.4]]) c += circ([p[0] + 1 + dx, p[1] + len * 0.5 + dy], 1.2, GRAPE);
+        }
       }
       add(3.8, 1.5, c);
     }

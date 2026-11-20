@@ -485,8 +485,8 @@ też nawierzchnia dróg, zob. `look.road.texture`), `sand`/`wetSand` (brzeg), `r
   wokół rysunku (Naparstkowo `look.js`: `clipBox`). Bez tego jedno rozmycie kosztuje ok. 45 ms przy każdym wczytaniu
   (przy rysowaniu programowym);
 - klucze silnika: `glints` (błyski słońca na morzu), `monumentShadow [x0, y0, w, d, h, krycie] | null`,
-  `minimap { bg, place, siteStroke, view }`, `bake { grain, siteGrain, light, grainCanvas }` (`grainCanvas`: płótno albo
-  funkcja → płótno; `null` = szum rdzenia), `preview { useTeam, grass: [4 tony], paved, dirt, sand, quay, sea,
+  `minimap { bg, place, siteStroke, view }`, `bake { grain, siteGrain, light, grainCanvas, quality }` (`grainCanvas`: płótno albo
+  funkcja → płótno; `null` = szum rdzenia; `quality` — jakość WebP wypieku, domyślnie 1), `preview { useTeam, grass: [4 tony], paved, dirt, sand, quay, sea,
   lot: [4 tony], bg: { place, structures, nature, poses } }` (podłoga i tło stron podglądu; `useTeam: true` maluje
   budowy i postacie w podglądzie kolorami drużyn stylu).
 

@@ -330,8 +330,9 @@
     // paleta poziomo niezależnie od kąta dłoni (obrót przeciwny do dłoni)
     const palAnim = {};
     for (let t = 0; t <= DUR + 1e-6; t = r2(t + 0.1)) palAnim[pct(t, DUR)] = `rotate(${r2(-at('af', t))}deg) translate(1.7px,0px)`;
+    // paleta malowana jak część (NapRig.paintProp), bez malunku wektor; pędzel zostaje wektorem (.paint i .nglow świecą)
     props.wand = { slot: 'toolN', front: true, svg: WAND_SVG };
-    props.palette = { slot: 'toolF', front: true, svg: PAL_SVG, anim: palAnim };
+    props.palette = { slot: 'toolF', front: true, svg: R.paintProp ? R.paintProp('palette', PAL_SVG) : PAL_SVG, anim: palAnim };
 
     // okna, w których nadgarstek idzie z grotu (cała praca przy tablicy i palecie) i okna samego kontaktu (test)
     const WIN = [[0, 5.5], [9.8, DUR]];

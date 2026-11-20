@@ -2726,3 +2726,6 @@ body:has(.hud-banner:not([hidden])) .map-wrap > .map-fit { top: 52px; }
    postać czyta się bez ruchu, a w Naparstkowie to ponad sto animacji. Reguła znika razem z act-camp, więc wstający
    rusza od razu. Resztę (ozdoby mapy, flagi panelu) zatrzymuje app.js (liteDecor), orszaki royal pomija render. */
 html[data-lite] .w.act-camp:not(.leaving) * { animation-play-state: paused !important; }
+
+/* Postać stoi w marszu za kimś (core/app.js step, wait): klip chodu pauzuje, zamiast dreptać w miejscu. */
+.w.halt * { animation-play-state: paused !important; }

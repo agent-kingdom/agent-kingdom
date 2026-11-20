@@ -215,7 +215,8 @@
         + `<path d="M0,0 V-34 A${n1(w / 2)},${n1(w / 2)} 0 0 1 ${n1(w)},-34 V0 Z" fill="#6f6553"/>`
         + `<path d="M0,0 V-34 A${n1(w / 2)},${n1(w / 2)} 0 0 1 ${n1(w * 0.3)},-${n1(34 + w * 0.46)} L${n1(w * 0.3)},0 Z" fill="rgba(25,16,6,.3)"/>`
         + `<rect x="${n1(w / 2 - 6)}" y="-5" width="12" height="5" fill="#d8cfbb"/>`
-        + `<g transform="translate(${n1(w / 2)},-5) scale(-1.05,1.05)">${st}</g>`;
+        // malowany posąg z brązu (img/bld-statue.webp) zamiast płaskiej sylwetki z marmuru; bez obrazu wektor
+        + (A.akSprite?.('statue', [w / 2, -5], 38, { flip: true }) || `<g transform="translate(${n1(w / 2)},-5) scale(-1.05,1.05)">${st}</g>`);
     })());
     // belkowanie parteru (fryz z tryglifami) = krawędź podłogi piętra
     const EX1 = 2.86;
@@ -278,9 +279,10 @@
       s += poly([P(xa, YP, ZR), P(xm, YP, ZR + RH), P(xm, YP, ZR + RH - 3.6), P(xa + 0.16, YP, ZR + 2.2)], '#e6dfcf');
       s += poly([P(xb, YP, ZR), P(xm, YP, ZR + RH), P(xm, YP, ZR + RH - 3.6), P(xb - 0.16, YP, ZR + 2.2)], '#ddd5c3');
       s += poly([P(xa, YP, ZR), P(xb, YP, ZR), P(xb, YP, ZR + 2.2), P(xa, YP, ZR + 2.2)], '#e2dbcc');
-      s += onL(YP, xm, ZR + 2.2, `<path d="M-13,-1 C-11,-8 -6,-12 0,-12.6 C6,-12 11,-8 13,-1" fill="none" stroke="${GOLD}" stroke-width="1.4"/>`
+      // malowany medalion z sową w wieńcu (art.js, img/pa-owl.webp); bez obrazu wektor
+      s += onL(YP, xm, ZR + 2.2, A.akSprite?.('owl', [0, -0.6], 13) || (`<path d="M-13,-1 C-11,-8 -6,-12 0,-12.6 C6,-12 11,-8 13,-1" fill="none" stroke="${GOLD}" stroke-width="1.4"/>`
         + '<path d="M-3.6,-1 C-4.6,-4 -4,-8.6 -2.6,-10 L-2.8,-12 L-1.2,-10.8 C-.4,-11 .4,-11 1.2,-10.8 L2.8,-12 L2.6,-10 C4,-8.6 4.6,-4 3.6,-1 Z" fill="#ece6d8"/>'
-        + '<circle cx="-1.3" cy="-8.4" r="1.1" fill="#7f8b93"/><circle cx="1.3" cy="-8.4" r="1.1" fill="#7f8b93"/><path d="M0,-7.6 L0,-6.4" stroke="#b07a52" stroke-width=".8"/>');
+        + '<circle cx="-1.3" cy="-8.4" r="1.1" fill="#7f8b93"/><circle cx="1.3" cy="-8.4" r="1.1" fill="#7f8b93"/><path d="M0,-7.6 L0,-6.4" stroke="#b07a52" stroke-width=".8"/>'));
       s += palmette(P(xm, YP, ZR + RH), 0.95, GOLD) + palmette(P(xa, YP, ZR), 0.62, GOLD) + palmette(P(xb, YP, ZR), 0.62, GOLD);
     }
     pieces.push({ d: x0 + 1.5 + y0 + 3, s });

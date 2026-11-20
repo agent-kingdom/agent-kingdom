@@ -75,5 +75,8 @@ if (document.documentElement.dataset.theme === 'antyk') {
   KISThemes.register('antyk', {
     words: { tiers: { poor: 'periojk', modest: 'hoplita', rich: 'lochagos', royal: 'król' } },
     wordsEn: { tiers: { poor: 'perioikos', modest: 'hoplite', rich: 'lochagos', royal: 'king' } },
+    // Malowane materiały słabo się kompresują: wypiek w WebP 0,9 zamiast 1 (różnicy na oko nie widać, bloby ok. o połowę mniejsze).
+    // Ziarno wypieku 0,1 zamiast 0,2: malowane faktury i duszki mają już swój detal, pełne ziarno robiło z nich papier ścierny.
+    look: { bake: { quality: 0.9, grain: 0.1 } },
   });
 }

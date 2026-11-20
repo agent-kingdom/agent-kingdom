@@ -2409,3 +2409,32 @@
     return s;
   };
 })();
+
+// Malowane materiały budowli (art.js, img/bld-*.webp): silnik czeka na faktury (Textures.prepare) przed rysowaniem
+// świata i wypiekiem, więc dokładamy do tego czekania nasze obrazy (najwyżej 4 s; potem zostają kreski rdzenia).
+// prepare jest niezapisywalne, stąd nowy obiekt z tymi samymi fakturami. Dachy miejsc i budów dostają dachówkę
+// położoną wzdłuż połaci (Art.akRoof). Tylko sam Antyk.
+(() => {
+  const A = window.Art;
+  if (document.documentElement.dataset.theme !== 'antyk' || !A.akBldReady) return;
+  const T = window.Textures;
+  if (T?.prepare) {
+    const api = Object.assign({}, T);
+    const wait = () => Promise.race([A.akBldReady, new Promise((ok) => setTimeout(ok, 4000))]);
+    Object.defineProperty(api, 'prepare', { value: (...a) => Promise.all([T.prepare(...a), wait()]).then((r) => r[0]) });
+    window.Textures = api;
+  }
+  const roofs = (out) => {
+    if (typeof out === 'string') return A.akRoof(out);
+    if (Array.isArray(out)) for (const p of out) if (p && typeof p.s === 'string') p.s = A.akRoof(p.s);
+    return out;
+  };
+  const wrap = (mod) => {
+    if (!mod || typeof mod.draw !== 'function' || mod.draw.akRoof) return;
+    const d = mod.draw;
+    mod.draw = function (...a) { return roofs(d.apply(this, a)); };
+    mod.draw.akRoof = true;
+  };
+  for (const k of Object.keys(window.Places || {})) wrap(window.Places[k]);
+  for (const k of Object.keys(window.Structures || {})) wrap(window.Structures[k]);
+})();
