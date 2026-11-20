@@ -160,7 +160,7 @@ sloty rdzenia: `olive, cypress, oak, pine, bush, rock, reeds, flowers`. Slot bez
 
 Silnik rysuje agenta jako `<g class="w hero|peltast act-<czynność> v-<dostawca>" transform="translate(sx,sy) scale(strona·k,k)">`
 z pierścieniem wyboru (`<ellipse class="ring">`) i wynikiem
-`THEME.figure.render({ color, hero, toolKey, seed, vendor, model, effort, tier })` w środku:
+`THEME.figure.render({ color, hero, toolKey, seed, vendor, model, effort, tier, lite })` w środku:
 
 - `seed` — skrót id agenta (warianty, faza i tempo ruchu);
 - `vendor` — dostawca (`claude`, `codex`, `gemini`, `antigravity`…; ten sam co w klasie `v-<dostawca>` na `.w`
@@ -169,6 +169,10 @@ z pierścieniem wyboru (`<ellipse class="ring">`) i wynikiem
   `{ id, label, family, tier }`;
 - `effort` — poziom wysiłku sesji (pomocnik dziedziczy go po sesji) albo pusty napis;
 - `tier` — status postaci z `modelInfo`: `poor | modest | rich | royal` (pusty napis, gdy `modelInfo` go nie zna);
+- `lite` — lekka grafika (przełącznik „Lekka grafika” w menu Widok, `?lite=1|0`, `<html data-lite>`): bez orszaku
+  i innych rysunków zastępczych (lektyka, eskorta, palankin) — sama lalka w częściach swojego statusu. Silnik
+  lalki (`KISRig.render`) pomija wtedy `render.alt`; styl z własnym orszakiem poza `alt` sprawdza `lite` sam.
+  Po przełączeniu silnik rysuje postacie od nowa, a ozdoby mapy i śpiących w obozie zatrzymuje sam;
 - `variant` — tylko w legendzie: wariant ruchu z `figure.legend().variants` (na mapie go nie ma; wariant bierz z `seed`);
 - `zzz`, `boat` — na mapie silnik ich **nie podaje**, więc obowiązują wartości domyślne: `boat = true` (każda postać
   niesie schowaną łódź, widać ją tylko w `act-sail`) i `zzz = false` („zzz” nad śpiącym rysuje silnik w warstwie

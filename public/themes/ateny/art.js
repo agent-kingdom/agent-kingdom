@@ -1184,9 +1184,9 @@
     if (q?.get('rig') === '0') return false;
     return !P.missing;
   };
-  function render({ color, hero, toolKey, seed = 0, zzz = false, boat = true, vendor = 'claude', model = '', effort = '' }) {
+  function render({ color, hero, toolKey, seed = 0, zzz = false, boat = true, vendor = 'claude', model = '', effort = '', lite = false }) {
     const team = team6(color);
-    if (rigOn()) return window.AtRig.render({ color: team, hero, toolKey, seed, zzz, boat, vendor, model, effort });
+    if (rigOn()) return window.AtRig.render({ color: team, hero, toolKey, seed, zzz, boat, vendor, model, effort, lite });
     return renderHybridCitizen({ color: team, hero, toolKey, vendor, model, zzz, boat });
   }
 

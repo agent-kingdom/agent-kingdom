@@ -295,7 +295,7 @@
       if (api.escort) {
         let tier = o.tier;
         if (!TIERS.includes(tier)) { try { tier = window.modelInfo?.(o.vendor, o.model)?.tier; } catch (e) { tier = ''; } }
-        if (tier === 'royal') {
+        if (tier === 'royal' && !o.lite) { // tryb lekki: król bez eskorty
           const out = api.escort({ ...o, tier }, { figure, puppet });
           if (out) return out;
         }

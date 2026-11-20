@@ -16,6 +16,17 @@
   const NS = 'http://www.w3.org/2000/svg';
   const N = 50;
   const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // Lekka grafika (słabszy komputer): bez orszaków statusu royal (lektyka, eskorta, palankin), ozdoby mapy i flagi
+  // panelu stoją, śpiący w obozie nie oddychają (html[data-lite] w style.css). Wybór: ?lite=1|0 → zapamiętany
+  // (localStorage 'kis-lite') → domyślnie włączona na słabym sprzęcie (≤ 4 rdzenie albo ≤ 4 GB pamięci).
+  const LITE_KEY = 'kis-lite';
+  let LITE = (() => {
+    const q = new URLSearchParams(location.search).get('lite');
+    if (q === '1' || q === '0') return q === '1';
+    try { const v = localStorage.getItem(LITE_KEY); if (v === '1' || v === '0') return v === '1'; } catch { /* bez pamięci */ }
+    return (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 4;
+  })();
+  document.documentElement.toggleAttribute('data-lite', LITE);
   // Stałe ruchu z core/themes.js (window.KISMotion, tylko do odczytu): te same liczby widzą motywy, żeby zgrać krok.
   const MOTION = window.KISMotion;
   const SPEED = MOTION.speed; // pola na sekundę
@@ -969,7 +980,7 @@
   // Części ruchome budowy (flagi, kurz, żuraw) liczą czas od wspólnego zera: po podmianie treści
   // albo zmianie stanu trwają w tej samej fazie, zamiast zaczynać cykl od nowa.
   function syncAnims(site) {
-    if (REDUCED) return;
+    if (REDUCED || LITE) return; // lekka grafika: ozdoby stoją (startTime wznowiłby je mimo pauzy z CSS)
     for (const el of [site.item.el, site.front.el]) {
       for (const a of el.getAnimations({ subtree: true })) if (a.animationName !== 'rise' && a.startTime !== 0) a.startTime = 0;
     }
@@ -1739,7 +1750,7 @@
     // tier (poor|modest|rich|royal) z core/model-info.js, żeby motyw nie liczył go sam (CONTRACT §3.1).
     let tier = '';
     try { tier = window.modelInfo?.(vendor, sp.model)?.tier || ''; } catch (e) { /* bez modelInfo: pusty tier */ }
-    try { fig = FIG.render({ color, hero: sp.hero, toolKey: sp.toolKey, seed: hashStr(sp.id), vendor, model: sp.model, effort: sp.effort, tier }) || ''; } catch (e) { console.error('[sparta] postać', e); }
+    try { fig = FIG.render({ color, hero: sp.hero, toolKey: sp.toolKey, seed: hashStr(sp.id), vendor, model: sp.model, effort: sp.effort, tier, lite: LITE }) || ''; } catch (e) { console.error('[sparta] postać', e); }
     sp.g.innerHTML = `<ellipse class="ring" rx="${FIG.ring[0]}" ry="${FIG.ring[1]}"/>${fig}`;
     sp.tool = sp.g.querySelector('.tool');
   }
@@ -1995,7 +2006,13 @@
     // Kierunek także jako atrybut (CONTRACT §4.3), nie tylko znak w scale(): data-face="1" w prawo, "-1" w lewo.
     const face = sp.face < 0 ? '-1' : '1';
     if (sp.g.dataset.face !== face) sp.g.dataset.face = face;
-    sp.g.setAttribute('transform',`translate(${sx.toFixed(1)},${sy.toFixed(1)}) scale(${(sp.face * k).toFixed(2)},${k})`);
+    // Ten sam napis co w poprzedniej klatce (postać stoi przy pracy): bez zapisu, bo każdy zapis transform unieważnia
+    // układ i malowanie całego poddrzewa postaci.
+    const at = `translate(${sx.toFixed(1)},${sy.toFixed(1)}) scale(${(sp.face * k).toFixed(2)},${k})`;
+    if (at !== sp.at) {
+      sp.at = at;
+      sp.g.setAttribute('transform', at);
+    }
     sp.tagX = sx;
     sp.tagY = sy - FIG.tagLift * k;
     sp.depth = sp.x + sp.y + (sp.z > 0.5 ? 5 : 0) + 0.03;
@@ -2914,7 +2931,7 @@
         <linearGradient id="${uid}-b" gradientUnits="userSpaceOnUse" x1="4.4" x2="55.6" y1="0" y2="0" spreadMethod="repeat">
           <stop offset="0" stop-color="#fff8e8" stop-opacity=".28"/><stop offset=".25" stop-color="#fff8e8" stop-opacity="0"/><stop offset=".25" stop-color="#1a0f06" stop-opacity="0"/>
           <stop offset=".5" stop-color="#1a0f06" stop-opacity=".34"/><stop offset=".75" stop-color="#1a0f06" stop-opacity="0"/><stop offset=".75" stop-color="#fff8e8" stop-opacity="0"/><stop offset="1" stop-color="#fff8e8" stop-opacity=".28"/>
-          ${REDUCED ? '' : '<animateTransform attributeName="gradientTransform" type="translate" from="0 0" to="51.2 0" dur="${D1}s" repeatCount="indefinite"/>'}</linearGradient>
+          ${REDUCED || LITE ? '' : '<animateTransform attributeName="gradientTransform" type="translate" from="0 0" to="51.2 0" dur="${D1}s" repeatCount="indefinite"/>'}</linearGradient>
         <linearGradient id="${uid}-f" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity=".3"/><stop offset=".5" stop-color="#fff"/></linearGradient>
         <mask id="${uid}-fm"><rect x="4" y="0" width="42" height="24" fill="url(#${uid}-f)"/></mask></defs>${slices}
         <g clip-path="url(#${uid}-m)" mask="url(#${uid}-fm)"><rect class="pf-bands" x="4" y="-2" width="42" height="26" fill="url(#${uid}-b)"/></g>
@@ -3118,6 +3135,42 @@
     const off = document.body.classList.toggle('hide-names');
     e.currentTarget.setAttribute('aria-pressed', String(!off));
   });
+  // Lekka grafika: postacie rysują się od nowa (bez orszaków royal), resztę przełącza html[data-lite] w style.css.
+  $('#toggleLite').setAttribute('aria-pressed', String(LITE));
+  $('#toggleLite').addEventListener('click', (e) => {
+    LITE = !LITE;
+    try { localStorage.setItem(LITE_KEY, LITE ? '1' : '0'); } catch { /* wybór tylko do przeładowania */ }
+    document.documentElement.toggleAttribute('data-lite', LITE);
+    e.currentTarget.setAttribute('aria-pressed', String(LITE));
+    for (const sp of sprites.values()) paintSprite(sp);
+    for (const f of document.querySelectorAll('svg.pflag')) {
+      try { if (LITE) f.pauseAnimations(); else f.unpauseAnimations(); } catch { /* bez SMIL */ }
+    }
+    if (LITE) liteDecor();
+    else {
+      for (const a of litePaused) try { a.play(); } catch { /* animacja już zniknęła */ }
+      litePaused.clear();
+    }
+  });
+  // Ozdoby w lekkiej grafice: każda animacja na mapie i w panelu Budowy poza postaciami (błyski wody, dym, iskry,
+  // kurz, flagi budów i flagi panelu) staje w miejscu. Po nazwie, a nie po selektorach, więc działa w każdym stylu.
+  // Zostają sygnały stanu: wyrastanie budowy, alarm, pieczęć „czeka”, „zzz”. Pomiar (Ateny, 16 postaci): animowana
+  // flaga w panelu (HTML) wymusza co klatkę pełny układ strony — sama jej pauza to ok. 2× więcej klatek.
+  const LITE_KEEP = /^(rise|appear|planIn|fall|alarm|seal|zzl|soundAsk)$/;
+  const litePaused = new Set();
+  function liteDecor() {
+    if (!LITE) return;
+    for (const a of litePaused) if (!a.effect?.target?.isConnected) litePaused.delete(a);
+    for (const a of document.getAnimations()) {
+      const n = a.animationName;
+      const t = a.effect?.target;
+      if (!n || a.playState !== 'running' || LITE_KEEP.test(n) || !t?.closest) continue;
+      if (!t.closest('#map, #siteList') || t.closest('.w')) continue;
+      a.pause();
+      litePaused.add(a);
+    }
+  }
+  setInterval(liteDecor, 1000); // nowe ozdoby (wypiek budowy, nowa flaga w panelu) stają przy najbliższym przejściu
   $('#fitView').addEventListener('click', () => tweenView(fitRect()));
 
   // ---------- górny pasek: menu „Widok” i „?” ----------
@@ -3131,6 +3184,7 @@
     $('#toggleView')?.setAttribute('title', 'Map look, sound, data source and language');
     $('#toggleHelp')?.setAttribute('aria-label', 'Help: what is what');
     $('#toggleHelp')?.setAttribute('title', 'Help: what is what');
+    $('#toggleLite')?.setAttribute('title', 'Lighter map for a slower computer: Fable without its retinue (litter, escort, palanquin), map decorations and panel flags stand still, sleepers in camp do not move');
   }
   // Wybór stylu mapy z rogu mapy do menu (pickBox() zwraca wtedy null: wstęgi nie muszą go omijać).
   $('#viewMenu .vm-theme')?.append($('#themePick'));

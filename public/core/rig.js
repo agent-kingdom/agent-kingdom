@@ -833,7 +833,8 @@ window.KISRig = (() => {
       for (const [k, v] of Object.entries(opts)) if (v !== undefined) o[k] = v;
       o.team = /^#[0-9a-f]{6}$/i.test(o.color || '') ? o.color.toLowerCase() : (R.defaultColor || '#b3261e');
       o.tier = opts.tier || R.tierOf?.(o) || (typeof window !== 'undefined' && window.modelInfo?.(o.vendor, o.model)?.tier) || 'modest';
-      const alt = R.alt?.(o);
+      // Tryb lekki (opts.lite): bez rysunku zastępczego stylu (lektyka, palankin) — sama lalka w częściach statusu.
+      const alt = o.lite ? null : R.alt?.(o);
       if (alt != null) return alt;
       const pup = puppet({ tier: o.tier, team: o.team, seed: o.seed, mirrored: !!o.mirrored, hero: o.hero, tool: R.tool?.(o) || '', ctx: R.ctx?.(o) });
       if (!pup) return '';
