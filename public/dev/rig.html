@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="pl"><head><meta charset="utf-8"><title>Lalka (KISRig): podgląd klatek</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../style.css">
+<style>
+  html, body { height: auto; }
+  body { display: block; overflow: auto; margin: 0; background: #a3a35c; }
+  svg#s { display: block; }
+  .cap { font: 600 13px/1 system-ui, sans-serif; fill: #2b2412; }
+  .cap.n { fill: #fff; paint-order: stroke; stroke: #2b2412; stroke-width: 3px; }
+  .dbg line { stroke: #ff2bd6; stroke-width: .22; }
+  .dbg circle { fill: #fff; stroke: #ff2bd6; stroke-width: .16; }
+  /* Tryb zatrzymany: kości i rekwizyty stoją w klatce t (ujemne opóźnienie w --rig-d). */
+  body.frozen .rig, body.frozen .rig *, body.frozen .rig-litter, body.frozen .rig-litter * { animation-play-state: paused !important; }
+  .noflag .rig-banner { display: none; }
+</style>
+<script>
+  // Podgląd lalki dowolnego stylu z KISRig (?theme=<klucz>); bez ?theme= w adresie — Ateny.
+  if (!new URLSearchParams(location.search).has('theme')) history.replaceState(null, '', `${location.search ? `${location.search}&` : '?'}theme=ateny${location.hash}`);
+</script>
+<script src="../core/themes.js"></script>
+<script src="../themes/catalog.js"></script>
+<script src="../core/boot.js" data-engine="off" data-groups="art,theme"></script>
+</head>
+<body class="frozen"><svg id="s" xmlns="http://www.w3.org/2000/svg" width="400" height="400"><defs id="defs"></defs><g id="g"></g></svg>
+<script>
+  // Parametry (przykłady w docs/RIG.md §Podgląd):
+  //   theme=ateny|antyk|naparstkowo  styl, którego lalkę (instancję KISRig z cfg.theme) pokazuje strona
+  //   clip=forge albo clip=forge,archive  (jeden rząd na klip)     tier=modest|poor|rich|royal|all  (all: rząd na status)
+  //   t=0.35  ułamek pętli jednej klatki; frames=8  N kolejnych klatek w rzędzie; ts=0,0.2,0.7  wybrane klatki
+  //   color=%232563eb  hero=1|0  scale=6  seed=3  v=0..3  flip=1  cols=8  label=0  flag=0 (bez flagi, ciaśniejszy arkusz)  cellw=70 (szerokość komórki w u, np. dla łodzi)  debug=1 (szkielet na wierzchu)  live=1 (bez zatrzymania)
+  //   tool=crate  toolKey dla render (ładunek w slocie cfg.toolSlot)
+  //   where=1  figura dostaje atrybuty z where/selector klipu (data-role, data-paired), np. para spar-a/spar-b albo fit
+  //   figs=forge:rich:%232563eb:0.3:1;archive:poor::0.5:0  dowolne figury: klip:status:kolor:t:hero:v
+  (async () => {
+    const THEME = await window.KISBoot.ready;
+    const A = THEME.art;
+    const q = new URLSearchParams(location.search);
+    const num = (k, d) => (q.has(k) && q.get(k) !== '' ? Number(q.get(k)) : d);
+    const scale = num('scale', 6);
+    const heroQ = num('hero', 1) !== 0;
+    const label = num('label', 1) !== 0;
+    const debug = num('debug', 0) === 1;
+    const live = num('live', 0) === 1;
+    const flip = num('flip', 0) === 1;
+    const color = q.get('color') || '#2563eb';
+    const seed = num('seed', 7);
+    document.getElementById('defs').innerHTML = A.DEFS || '';
+    if (live) document.body.classList.remove('frozen');
+    // Lalka stylu: instancja KISRig z cfg.theme równym stylowi strony (KISRig.active()), a bez takiej ostatnia utworzona.
+    const all = window.KISRig?.instances || [];
+    const RIG = window.KISRig?.active?.() || window.KISRig?.byTheme?.(THEME.key) || all[all.length - 1];
+    if (!RIG) {
+      document.body.insertAdjacentHTML('afterbegin', `<p class="cap">Styl ${window.KISBoot.theme} nie ma lalki KISRig.</p>`);
+      document.body.dataset.ready = '1';
+      return;
+    }
+    const NS = RIG.ns;
+    const ROOT = RIG.root || NS;
+    // Zatrzymanie i ukrycie flagi dla korzenia i przedrostka tej lalki (reguły wyżej są ateńskie: .rig, .rig-banner).
+    const own = document.createElement('style');
+    // Klip z sync ma opóźnienie 0 (start w chwili wejścia w czynność), więc klatka t dostaje opóźnienie --<ns>-d tylko tu.
+    own.textContent = `body.frozen .${ROOT}, body.frozen .${ROOT} *{animation-play-state:paused!important}.noflag .${NS}-banner{display:none}`
+      + `.w.dev-sync .${ROOT} g{animation-delay:var(--${NS}-d)!important}`;
+    document.head.append(own);
+    RIG.compile();
+
+    const clipsQ = (q.get('clip') || 'idle').split(',').map((s) => s.trim()).filter(Boolean);
+    const tiersQ = q.get('tier') === 'all' ? RIG.tiers : [q.get('tier') || 'modest'];
+    const frames = num('frames', 0);
+    const ts = q.get('ts') ? q.get('ts').split(',').map(Number) : frames > 0 ? Array.from({ length: frames }, (_, i) => i / frames) : [num('t', 0)];
+
+    // Lista figur: rzędy (klip × status), w rzędzie kolejne klatki.
+    const figs = [];
+    if (q.get('figs')) {
+      q.get('figs').split(';').filter(Boolean).forEach((s, i) => {
+        const [clip = 'idle', tier = 'modest', col = '', t = '0', hero = '1', v = ''] = s.split(':');
+        figs.push({ clip, tier, color: col || color, t: Number(t) || 0, hero: hero !== '0', v: v === '' ? null : Number(v), row: 0, col: i, no: i });
+      });
+    } else {
+      let row = 0;
+      for (const clip of clipsQ) {
+        for (const tier of tiersQ) {
+          ts.forEach((t, col) => figs.push({ clip, tier, color, t, hero: heroQ, v: q.has('v') ? num('v', 0) : null, row, col, no: col }));
+          row += 1;
+        }
+      }
+    }
+    const cols = num('cols', Math.max(...figs.map((f) => f.col)) + 1);
+    // Skala bohatera i pomocnika ze stylu (figure.scale; Antyk ma pomocnika 1,25), klasy rodzaju z instancji (kinds).
+    const SC = { hero: 1.45, helper: 1.1, ...(THEME.figure?.scale || {}) };
+    const KIND = { hero: 'hero', helper: 'peltast', ...(RIG.kinds || {}) };
+    const span = (f) => (f.hero ? SC.hero : SC.helper) * scale;
+    const unit = (heroQ ? SC.hero : SC.helper) * scale;
+    const noFlag = num('flag', 1) === 0;
+    const whereQ = num('where', 0) === 1;
+    const cellW = Math.max(num('cellw', noFlag ? 34 : 46) * unit, 150);
+    const cellH = (noFlag ? 46 : 68) * unit;
+    let s = '';
+    figs.forEach((f) => {
+      const col = f.col % cols;
+      const row = f.row + Math.floor(f.col / cols) * (figs.filter((x) => x.col === 0).length || 1);
+      const x = col * cellW + cellW / 2;
+      const y = row * cellH + cellH * 0.86;
+      const k = span(f);
+      const c = RIG.clips.get(f.clip);
+      const act = [].concat(c?.act ?? f.clip)[0];
+      const actCls = act === '*' ? 'idle' : act;
+      const dur = c?.solved?.K ? c.solved.dur : 1;
+      const useSeed = f.v == null ? (c?.v ?? seed) : f.v;
+      // Atrybuty stanowiska z warunku klipu (where=1): bez nich klip z where/selector nie trafia na figurę podglądu.
+      const cond = `${c?.where || ''} ${c?.selector || ''}`.replace(/:not\((?:[^()]|\([^()]*\))*\)/g, ''); // :not(...) to wykluczenie, nie atrybut do dodania
+      const attrs = whereQ ? [...cond.matchAll(/\[(data-[\w-]+)(?:="([^"]*)")?\]/g)].filter(([, a]) => a !== 'data-v').map(([, a, val]) => ` ${a}="${val ?? ''}"`).join('') : '';
+      const syncCls = c?.sync && (whereQ || !cond.trim()) ? ' dev-sync' : '';
+      const html = RIG.render({ color: f.color, hero: f.hero, seed: useSeed, tier: f.tier, vendor: 'claude', model: '', boat: true, toolKey: q.get('tool') || '' })
+        .replace(new RegExp(`--${NS}-d:[^;]+;--${NS}-s:[\\d.]+`), `--${NS}-d:${(-f.t * dur).toFixed(4)}s;--${NS}-s:1`);
+      s += `<g class="w ${f.hero ? KIND.hero : KIND.helper} act-${actCls} v-claude${noFlag ? ' noflag' : ''}${syncCls}" data-face="${flip ? -1 : 1}"${attrs} transform="translate(${x.toFixed(1)},${y.toFixed(1)}) scale(${((flip ? -1 : 1) * k).toFixed(2)},${k.toFixed(2)})">${html}</g>`;
+      if (debug) {
+        const p = RIG.poseAt(f.clip, f.t);
+        if (p) {
+          const seg = (a, b) => `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}"/>`;
+          const dot = (a) => `<circle cx="${a[0]}" cy="${a[1]}" r=".42"/>`;
+          const lines = [[p.hipN, p.kneeN], [p.kneeN, p.ankN], [p.hipF, p.kneeF], [p.kneeF, p.ankF], [p.shN, p.elbowN], [p.elbowN, p.wristN], [p.shF, p.elbowF], [p.elbowF, p.wristF], [p.waist, p.neck], [p.hip, p.waist]];
+          s += `<g class="dbg" transform="translate(${x.toFixed(1)},${y.toFixed(1)}) scale(${k.toFixed(2)})"><g transform="translate(${p.root[0]},${p.root[1]}) rotate(${p.rot})">${lines.map(([a, b]) => seg(a, b)).join('')}${[p.hip, p.waist, p.neck, p.shN, p.shF, p.hipN, p.hipF, p.kneeN, p.kneeF, p.ankN, p.ankF, p.elbowN, p.elbowF, p.wristN, p.wristF].map(dot).join('')}</g></g>`;
+        }
+      }
+      if (label) {
+        const cap = `${f.no}  t=${f.t.toFixed(3)}${f.col ? '' : `  ${f.clip} · ${f.tier}`}`;
+        s += `<text class="cap n" x="${(x - cellW / 2 + 8).toFixed(1)}" y="${(y - cellH * 0.86 + 18).toFixed(1)}">${cap}</text>`;
+      }
+    });
+    const W = Math.ceil(cols * cellW);
+    const H = Math.ceil((Math.max(...figs.map((f) => f.row + Math.floor(f.col / cols) * (figs.filter((x) => x.col === 0).length || 1))) + 1) * cellH);
+    const svg = document.getElementById('s');
+    svg.setAttribute('width', W);
+    svg.setAttribute('height', H);
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    document.getElementById('g').innerHTML = s;
+
+    // Gotowe, gdy kolejka farbowania jest pusta i obrazy są zdekodowane (arkusz contact.cjs czeka na ten znacznik).
+    // Styl wektorowy (bez <image>) nie czeka na nic poza dwiema klatkami.
+    await RIG.whenBaked?.();
+    const hrefs = [...new Set([...document.querySelectorAll('#g image')].map((im) => im.getAttribute('href')))];
+    if (hrefs.length) await Promise.all(hrefs.map((h) => {
+      const im = new Image();
+      im.src = h;
+      return im.decode().catch(() => { console.warn('[podgląd] brak obrazu', h.slice(0, 80)); });
+    }));
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    document.body.dataset.ready = '1';
+  })();
+</script></body></html>

@@ -1,0 +1,293 @@
+/* Naparstkowo — wygląd strony (wczytywany po style.css, tylko przy tym stylu): papier zamiast pergaminu i drewna.
+   Pasek u góry z jasnego papieru z paskiem KIS (koral, malina, fiolet), przyciski jak lniane metki, panele z papieru
+   z paskiem KIS u góry, nagłówki kapitalikami EB Garamond (Cinzel tu nie występuje), tekst do czytania w panelach
+   krojem Inter z bazy (--read-font), tabliczki miejsc jak kremowe metki, wstęgi budów jak naszywki z ząbkowanymi
+   brzegami (kształt: theme.js). Art bible, rozdz. 3.6 i 12.
+   Selektory zaczynamy od html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) (data-theme i, przy
+   stylu z bazą, data-theme-base ustawia core/boot.js przed pierwszym rysowaniem strony): ten arkusz ubiera też styl
+   zbudowany na Naparstkowie (base: 'naparstkowo' w themes/catalog.js, CONTRACT §7). Specyficzność jak
+   html[data-theme="naparstkowo"]: :is() liczy się jak jeden atrybut. Animacje motywu tylko w
+   @media (prefers-reduced-motion: no-preference). */
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) {
+  --paper: #fbf7ee;
+  --paper-2: #f4ecdc;
+  --paper-3: #efe5d3;
+  --line: #d9c9ae;
+  --line-2: #b39a76;
+  --ink: #4a3426;
+  --ink-2: #7a5f48;
+  --violet: #7f549e;
+  --violet-d: #593c78;
+  --raspberry: #c3549d;
+  --coral: #f48270;
+  --brass: #c99a45;
+  /* zmienne bazy (style.css) — nagłówki, znaczniki etapów, obramowania i obrysy fokusu */
+  --crimson: #a8437f;
+  --bronze: #c99a45;
+  --bronze-l: #e4bd72;
+  --gold: #7f549e;
+  --kis: linear-gradient(90deg, #f48270 0 33.4%, #c3549d 0 66.7%, #7f549e 0);
+  color-scheme: light;
+}
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) body { background: var(--paper-3); color: var(--ink); }
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) :is(h1, h2, h3, h4) { font-family: "EB Garamond", Georgia, "Times New Roman", serif; font-weight: 600; }
+
+/* ---------- pasek u góry ---------- */
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .hud {
+  background: linear-gradient(#fdfaf3, #f2e9d8);
+  border-bottom: 3px solid transparent;
+  border-image: var(--kis) 1;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, .7) inset, 0 4px 14px rgba(74, 52, 38, .16);
+}
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .emblem { filter: drop-shadow(0 1.5px 1.5px rgba(74, 52, 38, .3)); }
+/* Wysokość pasków obu stylów taka sama (25 px nagłówka + podpis 14 px): po zmianie stylu mapa zostaje w tym samym kadrze. */
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .brand h1 { font-size: 26px; line-height: 25px; font-weight: 700; font-variant-caps: normal; letter-spacing: .05em; text-transform: none; color: var(--violet-d); text-shadow: 0 1px 0 #fff; }
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .brand p { color: var(--ink-2); }
+
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .stat {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--paper);
+  box-shadow: 0 1px 0 rgba(74, 52, 38, .08);
+  outline: 1px dashed rgba(179, 154, 118, .55);
+  outline-offset: -4px;
+}
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .stat b { font: 600 21px "EB Garamond", Georgia, serif; color: var(--violet-d); }
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .stat > svg { color: var(--violet-d); }
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .stat span { font-size: 13.5px; color: var(--ink-2); }
+/* „Czeka na Twoją decyzję” to jedyny sygnał, na który trzeba zareagować: liczba w pasku, pieczęć w panelu,
+   pieczęć na wstędze i ramka w podpowiedzi mają głęboki koral #a8433a (kremowy napis 5,7:1, liczba na papierze 5,6:1;
+   jasny koral dawał 2,9:1 i 3,8:1). Obwódka i poświata alarmu zostają jasnokoralowe. */
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .stat.alarm { border-color: var(--coral); outline-color: rgba(244, 130, 112, .6); box-shadow: 0 0 0 1px var(--coral), 0 0 14px rgba(244, 130, 112, .5); }
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .stat.alarm b { color: #a8433a; }
+
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .conn { color: var(--ink-2); }
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .conn i { background: #c8b89c; box-shadow: 0 0 0 2px var(--paper); }
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .conn.live i { background: var(--coral); box-shadow: 0 0 0 2px var(--paper), 0 0 8px rgba(244, 130, 112, .9); }
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .conn.down i { background: #c2453a; }
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .conn.demo i { background: var(--brass); }
+
+/* Przyciski: lniane metki z przeszyciem; wciśnięty — fiolet KIS z kremowym napisem. */
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) :is(.plate, .seg button) {
+  border: 1px solid var(--line-2);
+  background: linear-gradient(#f8f2e6, #efe4d0);
+  box-shadow: inset 0 0 0 2px rgba(251, 247, 238, .9), inset 0 0 0 3px rgba(179, 154, 118, .35), 0 1px 0 rgba(74, 52, 38, .18);
+  color: var(--ink);
+  font: 600 14px/16.2px "EB Garamond", Georgia, serif; /* wysokość przycisku jak w Antyku */
+  font-variant-caps: small-caps;
+  letter-spacing: .05em;
+}
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) :is(.plate, .seg button):hover { filter: none; background: linear-gradient(#fcf8f0, #f4ebda); }
+/* Góra fioletu #835aa3, a nie #8e62ad: kremowy napis ma co najmniej 4,8 : 1 także u góry przycisku (było 4,2 : 1). */
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) :is(.plate[aria-pressed="true"], .seg button[aria-pressed="true"]) {
+  border-color: var(--violet-d);
+  background: linear-gradient(#835aa3, #7f549e 55%, #6d4790);
+  box-shadow: inset 0 0 0 2px rgba(127, 84, 158, .9), inset 0 0 0 3px rgba(251, 243, 226, .32), 0 1px 0 rgba(74, 52, 38, .25);
+  color: #fbf3e2;
+}
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .seg button[aria-pressed="false"] { color: var(--ink-2); }
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) :is(.plate, .seg button):focus-visible { outline: 2px solid var(--violet); outline-offset: 2px; }
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) #toggleSound.blocked { outline: 1.5px dashed rgba(232, 112, 90, .9); outline-offset: 2px; animation: none; }
+@media (prefers-reduced-motion: no-preference) {
+  html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) #toggleSound.blocked { animation: napSoundAsk 1.6s ease-in-out infinite; }
+  html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .stat.alarm { animation: napAlarm 1.4s ease-in-out infinite alternate; }
+  html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .conn.live i { animation: napLive 1.2s ease-in-out infinite alternate; }
+}
+@keyframes napSoundAsk { 50% { box-shadow: inset 0 0 0 2px rgba(127, 84, 158, .9), 0 1px 0 rgba(74, 52, 38, .25), 0 0 0 4px rgba(244, 130, 112, .4); } }
+@keyframes napAlarm { from { box-shadow: 0 0 0 1px #f48270, 0 0 6px rgba(244, 130, 112, .3); } to { box-shadow: 0 0 0 1px #f48270, 0 0 16px rgba(244, 130, 112, .7); } }
+@keyframes napLive { from { opacity: .65; } to { opacity: 1; } }
+@media (max-width: 1640px) {
+  html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) :is(.plate, .seg button) { font-size: 13.5px; letter-spacing: .03em; }
+}
+
+/* ---------- scena ---------- */
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .side-tab {
+  border-color: var(--line-2);
+  background: linear-gradient(#fcf8f0, #efe4d0);
+  color: var(--violet);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, .6), 0 3px 10px rgba(74, 52, 38, .22);
+}
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .side-tab:hover { background: linear-gradient(#fffdf7, #f4ebda); }
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .side-tab:focus-visible { outline-color: var(--violet); }
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .map-wrap { background: radial-gradient(ellipse at 52% 42%, #f3eadb 0%, #e9dcc4 55%, #d9c6a6 100%); }
+/* Nakładka leży nad całą mapą razem z wstęgami i tabliczkami, więc bez jasnej mgiełki u góry (art bible 3.6 ją
+   przewidywała): rozjaśniała napisy budów przy górnej krawędzi poniżej 4,5:1. Głębię daje ciepła mgiełka pokoju
+   wypieczona w tle (look.js, band.haze); tu zostaje tylko winieta na brzegach. */
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .map-wrap::after {
+  background: radial-gradient(ellipse at 50% 48%, rgba(80, 60, 40, 0) 58%, rgba(80, 60, 40, .18) 100%);
+}
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .minimap {
+  border: 2px solid #fbf7ee;
+  border-radius: 6px;
+  box-shadow: 0 0 0 1px var(--line-2), 0 6px 18px rgba(74, 52, 38, .28);
+  background: #efe5d3;
+}
+/* Podpowiedź sterowania na wąskim pasku kremowego papieru pod minimapą (jej lewy brzeg). Sama sepia z jasną poświatą
+   ginęła na ciemnych meblach, grzbietach wzorników i różowym dywanie; na pasku (kryje w 90%) atrament ma kontrast
+   ok. 8:1 na każdym tle. Pasek kończy się 8 px przed Notatnikiem (500 px szerokości, 16 px od prawego brzegu mapy):
+   na mapie węższej niż ok. 1100 px (np. okno 1366) koniec napisu ucina wielokropek — inaczej Notatnik przykrywał
+   koniec napisu, a róg paska wystawał spod jego dolnej krawędzi. Pasek leży nad winietą mapy (z-index 2, jak Notatnik
+   i minimapa): przyciemniony winietą papier dawał atramentowi tylko 6,9 : 1. */
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .hint {
+  z-index: 2;
+  bottom: 8px;
+  max-width: calc(100% - 538px);
+  overflow: hidden;
+  padding: 1px 8px 2px;
+  border-radius: 4px;
+  background: rgba(251, 247, 238, .9);
+  box-shadow: 0 0 0 1px rgba(179, 154, 118, .5), 0 2px 7px rgba(74, 52, 38, .16);
+  color: var(--ink);
+  text-shadow: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Papier zamiast pergaminu: panele, podpowiedź, kronika, plan, pusta mapa. Pasek KIS u góry kartki. */
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .parchment {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--kis) top / 100% 3px no-repeat, linear-gradient(#fffdf8, var(--paper) 40%);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, .8) inset, 0 8px 22px rgba(74, 52, 38, .18);
+  color: var(--ink);
+}
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .side { scrollbar-color: var(--line-2) transparent; }
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) :is(.side h2, .side h3) { font-variant-caps: small-caps; text-transform: none; color: var(--crimson); }
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .side h2 { font-size: 19px; letter-spacing: .12em; border-bottom-color: var(--line); }
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .side h3 { font-size: 16px; letter-spacing: .12em; }
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .site-row { border-bottom: 1px dashed var(--line); }
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) :is(.site-row:hover, .site-row.on, .site-item:hover > .site-row) { background: rgba(127, 84, 158, .07); }
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .site-row.on { box-shadow: inset 3px 0 0 var(--violet); }
+/* Nazwa zadania w wierszu Budowy to tekst do czytania: Inter jak w bazie (--read-font), a nie krój nagłówków. */
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .site-row h4 { font: 600 14px/1.3 var(--read-font); letter-spacing: 0; color: #3a2a20; }
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .site-row .meta { color: var(--ink-2); }
+/* Budowa w drzemce (jak w bazie od 20.10; wcześniej baza przygaszała cały wiersz, co na jasnym papierze dawało
+   napisy 3,5:1): napisy zostają pełne, a drzemkę widać po jaśniejszym tytule i przygaszonych rysunkach — znaku
+   drużyny i pasku postępu. */
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .site-row.idle h4 { color: var(--ink-2); }
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .site-row.idle :is(.segs, .bar) { opacity: .7; }
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .seal { background: #a8433a; box-shadow: inset 0 0 0 1.5px #7a2f2a; color: #fffaf0; font: 600 13px/1 "EB Garamond", Georgia, serif; }
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .bar { border-color: var(--line); background: #efe5d3; }
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .bar i { background: linear-gradient(90deg, #7f549e, #c3549d 60%, #f48270); }
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .product b { font: 600 13.5px/1.4 var(--read-font); color: #3a2a20; }
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .product span, html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .none { color: var(--ink-2); }
+
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .chronicle h2 button { font: 600 16px "EB Garamond", Georgia, serif; font-variant-caps: small-caps; letter-spacing: .12em; text-transform: none; color: var(--crimson); }
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .chronicle li > i { box-shadow: 0 0 0 1.5px #fbf7ee, 0 0 0 2.3px var(--line-2); }
+
+/* Podpowiedź */
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .sw { box-shadow: 0 0 0 1.5px #fbf7ee, 0 0 0 2.3px var(--line-2); }
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .tip h3 { font-size: 17px; font-variant-caps: small-caps; letter-spacing: .05em; text-transform: none; color: #3a2a20; }
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .tip .order { border-left-color: var(--coral); }
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .tip .order span { font: 600 12.5px "EB Garamond", Georgia, serif; font-variant-caps: small-caps; letter-spacing: .1em; text-transform: none; color: var(--crimson); }
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .tip .alarm { background: #a8433a; color: #fffaf0; }
+
+/* ---------- plany: znaczki etapów, pasek etapów, wskaźnik i przycisk „Plan”, blok w podpowiedzi ---------- */
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .mk { border-color: #c2ad8a; background: rgba(255, 252, 245, .8); }
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .done > .mk { border-color: var(--violet-d); background: var(--violet); }
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .done > .mk::after { border-color: #fbf3e2; }
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .active > .mk { border-color: #d0583f; background: #fff6f0; }
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .active > .mk::after { background: var(--coral); }
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .mk.wf { border-color: #8a6125; background: linear-gradient(135deg, #f0cd86, #b8862f); }
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .segs i { background: #ece2cf; box-shadow: inset 0 0 0 1px #cdb994; }
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .segs i.done { background: linear-gradient(#9a72b8, #7f549e); box-shadow: inset 0 0 0 1px #593c78; }
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .segs i.active { background: repeating-linear-gradient(-45deg, #fbd3c8 0 2px, #f48270 2px 4px); box-shadow: inset 0 0 0 1px #d0583f; }
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .plan-ind .pi-k { font: 600 13px "EB Garamond", Georgia, serif; font-variant-caps: small-caps; letter-spacing: .06em; text-transform: none; color: var(--crimson); }
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .plan-ind .pi-cur { color: var(--ink-2); }
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .plan-btn {
+  border: 1px solid var(--line-2);
+  background: linear-gradient(#f8f2e6, #efe4d0);
+  box-shadow: inset 0 0 0 1.5px rgba(251, 247, 238, .9), 0 1px 0 rgba(74, 52, 38, .18);
+  color: var(--ink);
+  font: 600 13px/1.25 "EB Garamond", Georgia, serif;
+  font-variant-caps: small-caps;
+  letter-spacing: .05em;
+}
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .plan-btn:hover { filter: none; background: linear-gradient(#fcf8f0, #f4ebda); }
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .plan-btn[aria-expanded="true"] { border-color: var(--violet-d); background: linear-gradient(#835aa3, #7f549e 55%, #6d4790); box-shadow: 0 1px 0 rgba(74, 52, 38, .25); color: #fbf3e2; }
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) :is(.plan-btn, .pd-close):focus-visible { outline-color: var(--violet); }
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .tip .ptip { border-top-color: var(--line); }
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .ptip .pk { font: 600 12.5px "EB Garamond", Georgia, serif; font-variant-caps: small-caps; letter-spacing: .1em; text-transform: none; color: var(--crimson); }
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .ptip .pk b { color: #3a2a20; letter-spacing: .04em; }
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .ptip .pk .pt { font-variant-caps: normal; color: #3a2a20; }
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .ptip .pk .pm { font-variant-caps: normal; }
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .ptip .pfix { color: #3a2a20; }
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .steps li.active { background: rgba(244, 130, 112, .1); box-shadow: inset 2px 0 0 var(--coral); color: #3a2a20; }
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .steps .sid { font: 600 12.5px "EB Garamond", Georgia, serif; font-variant-caps: small-caps; letter-spacing: .03em; color: var(--ink-2); }
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .steps li.active .sid { color: #a8433a; } /* 5,1:1 na koralowym tle bieżącego etapu */
+
+/* Panel planu */
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .pd-head { border-bottom-color: var(--line); }
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .pd-kicker { font: 600 13px "EB Garamond", Georgia, serif; font-variant-caps: small-caps; letter-spacing: .14em; text-transform: none; color: var(--crimson); }
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .pd-head h2 { font-size: 20px; letter-spacing: .01em; color: #3a2a20; }
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .pd-close {
+  border-color: var(--line-2);
+  background: radial-gradient(circle at 50% 35%, #fffdf8, #f1e7d5);
+  box-shadow: 0 1px 0 rgba(74, 52, 38, .2);
+  color: var(--violet);
+}
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .pd-close:hover { background: radial-gradient(circle at 50% 35%, #fff, #f6eee0); }
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .pd-body { scrollbar-color: var(--line-2) transparent; }
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .pd-body:focus-visible { outline-color: var(--violet); }
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) :is(.pd-ended, .pd-static) { border-left-color: var(--brass); background: rgba(201, 154, 69, .12); }
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .pd-sec h3 { font-size: 14.5px; font-variant-caps: small-caps; letter-spacing: .12em; text-transform: none; color: var(--crimson); }
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .pd-sec h3 span { font-variant-caps: normal; }
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .pd-doc-head { font: 600 13px "EB Garamond", Georgia, serif; font-variant-caps: small-caps; letter-spacing: .12em; text-transform: none; color: var(--ink-2); }
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .pd-doc-head::before, html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .pd-doc-head::after { border-top-color: var(--line); }
+
+/* Treść plan.md */
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) :is(.md h3, .md h4, .md h5, .md h6) { color: #3a2a20; }
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .md h3 { font-size: 19px; }
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .md h4 { border-bottom-color: #e2d4ba; font-size: 15px; font-variant-caps: small-caps; letter-spacing: .1em; text-transform: none; color: var(--crimson); }
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .md h5 { font-size: 15px; color: var(--crimson); }
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .md h6 { font-size: 14px; color: var(--ink-2); }
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .md code { background: rgba(127, 84, 158, .08); color: #4a3150; }
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .md pre { border-color: #e2d4ba; background: rgba(239, 229, 211, .55); }
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .md pre code { background: none; color: var(--ink); }
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .md .md-table { border-color: var(--line); }
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) :is(.md th, .md td) { border-bottom-color: #e6dac4; }
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) :is(.md th + th, .md td + td) { border-left-color: #ece2d0; }
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .md th { background: rgba(127, 84, 158, .07); color: #3a2a20; }
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .md blockquote { border-left-color: var(--brass); }
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .md hr { border-top-color: var(--line); }
+
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .empty h2 { font-size: 21px; font-variant-caps: small-caps; letter-spacing: .06em; color: var(--crimson); }
+
+/* Kontrolka „Styl mapy” */
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .theme-pick {
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: rgba(251, 247, 238, .94);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, .8) inset, 0 4px 14px rgba(74, 52, 38, .2);
+}
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .theme-pick .seg-lbl { color: var(--ink-2); font-size: 14.5px; }
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .theme-pick .seg button:focus-visible { outline-color: var(--violet); }
+
+/* ---------- mapa: tabliczki miejsc, monety, wstęgi budów, opisy nad skrzatami ---------- */
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .sign .bg { fill: #f8f1e3; stroke: #8a6a4f; stroke-width: 1; filter: drop-shadow(0 1.5px 1px rgba(74, 52, 38, .25)); }
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .sign .n { font: 600 12px "EB Garamond", Georgia, serif; letter-spacing: .1em; fill: #4a3426; }
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .sign .s { font: italic 400 12px "EB Garamond", Georgia, serif; fill: #7a5f48; }
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .coin circle { fill: url(#gBronze); stroke: #8a6125; stroke-width: 1; }
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .coin text { font: 600 12px "EB Garamond", Georgia, serif; fill: #3a2a20; }
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .ribbon .t { font: 600 12px "EB Garamond", Georgia, serif; letter-spacing: .08em; }
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .ribbon .wax circle { fill: #a8433a; stroke: #7a2f2a; stroke-width: 1.2; }
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .ribbon .wax text { font: 600 13px "EB Garamond", Georgia, serif; fill: #fffaf0; }
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .atag rect { fill: #fbf6ec; stroke: #8a6a4f; stroke-width: .8; }
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .atag text { font: 500 12px "EB Garamond", Georgia, serif; fill: #3a2a20; }
+
+/* ---------- panel Tematy: znaki, które w bazie mają krój Antyku ---------- */
+/* Napis „Tematy” na uchwycie jak nagłówki paneli (kapitaliki EB Garamond — Cinzel tu nie występuje), numery gałęzi
+   i liczba niewypchniętych commitów krojem do czytania; kropka uwag głębokim koralem jak pieczęć „!”. */
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .topics-tab .tt-lbl { font: 600 13px/1 "EB Garamond", Georgia, serif; font-variant-caps: small-caps; letter-spacing: .1em; text-transform: none; }
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) :is(.tp-ord, .tp-arrow) { font-family: var(--read-font); font-weight: 600; }
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .topics-tab .tt-seal { background: #a8433a; }
+
+/* ---------- wąskie ekrany ---------- */
+@media (max-width: 1100px) {
+  html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .plan-drawer { box-shadow: 0 0 0 1px var(--line), 0 0 0 100vmax rgba(74, 52, 38, .42); }
+}
+@media (max-width: 600px) {
+  html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .brand h1 { font-size: 22px; line-height: 20px; letter-spacing: .07em; }
+  html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) :is(.plate, .seg button) { font-size: 12.5px; line-height: 14.8px; letter-spacing: .02em; }
+  html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .stat b { font-size: 17px; }
+}

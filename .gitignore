@@ -1,0 +1,15 @@
+config.local.json
+.env
+node_modules/
+*.log
+__pycache__/
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+# Lokalne dane narzędzi i agentów (ustawienia Claude Code, worktree, notatki robocze)
+.claude/
+.ai/
+# Podglądy i powiększenia z narzędzi (np. tools/rig/*.py)
+out/
+tools/rig/out/

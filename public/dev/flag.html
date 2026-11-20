@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="pl" data-theme="ateny">
+<head>
+<meta charset="utf-8">
+<title>Flaga drużyny (Ateny)</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../style.css">
+<style>
+  html, body { height: auto; }
+  body { display: block; overflow: auto; margin: 0; padding: 14px 18px 40px; color: #f4ead2; font: 14px Georgia, serif;
+    background: linear-gradient(#8b8a58, #6f7a48 55%, #a08a5c); }
+  h2 { font: 700 15px Cinzel, Georgia, serif; margin: 22px 0 6px; letter-spacing: .04em; }
+  p { margin: 2px 0 8px; opacity: .85; }
+  svg.sheet { display: block; }
+  code { font: 12px monospace; }
+</style>
+<!-- Parametry adresu: ?only=<sekcja> jedna sekcja, ?t=0.35 zatrzymana klatka (ułamek pętli), ?ghost=0 bez makiety postaci. -->
+<script src="../core/model-info.js"></script>
+<script src="../themes/ateny/rig/flag.js"></script>
+</head>
+<body>
+<div id="out"></div>
+<script>
+  (async () => {
+    const q = new URLSearchParams(location.search);
+    const only = q.get('only');
+    const ghostOn = q.get('ghost') !== '0';
+    // Kolory drużyn czytamy z theme.js, żeby podgląd nie rozjechał się z mapą.
+    const src = await fetch('../themes/ateny/theme.js').then((r) => r.text());
+    const TEAM = [...src.match(/team: \[([^\]]+)\]/)[1].matchAll(/#[0-9a-f]{6}/gi)].map((m) => m[0]);
+    const TIERS = [['poor', 'claude-haiku-4-5'], ['modest', 'claude-sonnet-5-5'], ['rich', 'claude-opus-5-5'], ['royal', 'claude-fable-5-1']];
+    const MODELS = [
+      ['claude', 'claude-haiku-4-5'], ['claude', 'claude-sonnet-5-5'], ['claude', 'claude-opus-5-5'], ['claude', 'claude-fable-5-1'],
+      ['codex', 'gpt-5.3-codex'], ['codex', 'gpt-5.1-codex-mini'], ['gemini', 'gemini-3.8-flash'], ['gemini', 'gemini-2.5-flash-lite'],
+      ['gemini', 'gemini-3.1-pro'], ['antigravity', 'claude-opus-5-5'], ['grok', 'grok-4-fast'], ['deepseek', 'deepseek-reasoner'],
+      ['mistral', 'mistral-large-2'], ['qwen', 'qwen3-coder-plus'], ['claude', 'inherit'], ['claude', ''], ['codex', ''], ['grok', ''],
+    ];
+    const banner = window.AtRigBanner;
+    // Makieta postaci 38 u: pokazuje, czy płat nie zasłania głowy i czy chwyt trafia w dłoń.
+    const ghost = () => (ghostOn ? `<g fill="#20160c" opacity=".3"><ellipse cx="1" cy="-34" rx="2.5" ry="3.1"/><path d="M-3,-30 L5,-30 L6,-18 L5,-2 L1.6,-2 L1,-16 L-.6,-2 L-4,-2 L-3,-18 Z"/><path d="M4,-29 L6.8,-24.8 L6.2,-23.6 L3,-26.6 Z"/></g>` : '');
+    const grip = (act) => (ghostOn && /walk|carry/.test(act) ? '<circle cx="6.5" cy="-24" r=".45" fill="#ff4030" stroke="#fff" stroke-width=".12"/>' : '');
+    // Jedna komórka: grupa .w jak w silniku, skala k = 1,45 (bohater) albo 1,1 (pomocnik), face = -1 odbija.
+    const cell = (x, y, o) => {
+      const k = o.k || 1.45;
+      const face = o.face || 1;
+      const act = o.act || 'forge';
+      return `<g class="w ${k > 1.2 ? 'hero' : 'peltast'} act-${act}" transform="translate(${x},${y}) scale(${(face * k).toFixed(2)},${k})">${ghost()}${grip(act)}${banner(o)}</g>`;
+    };
+    const sheet = (title, note, w, h, zoom, body) => `<h2>${title}</h2><p>${note}</p><svg class="sheet" width="${w * zoom}" height="${h * zoom}" viewBox="-20 -20 ${w} ${h}">${body}</svg>`;
+    const grid = (opts) => {
+      let s = '';
+      TIERS.forEach(([tier, model], r) => TEAM.forEach((color, c) => {
+        s += cell(opts.ox + c * opts.dx, opts.oy + r * opts.dy, { color, vendor: 'claude', model, tier, act: opts.act, face: opts.face, k: opts.k });
+      }));
+      return s;
+    };
+    const sections = {
+      skala1: () => sheet('Skala 1 (1 px/u, k = 1,45)', 'Dwanaście kolorów drużyn razem z czterema stopniami; dolny blok jest odbity.', 660, 680, 1, grid({ ox: 30, oy: 70, dx: 52, dy: 80, act: 'forge' }) + `<g transform="translate(0,330)">${grid({ ox: 30, oy: 70, dx: 52, dy: 80, act: 'walk', face: -1 })}</g>`),
+      praca: () => sheet('Powiększenie 4,35 razy: przy pracy', 'Drzewce w podstawce za postacią; płat wisi i lekko faluje.', 340, 320, 4.35, grid({ ox: 6, oy: 66, dx: 27, dy: 76, act: 'forge', k: 1 })),
+      marsz: () => sheet('Powiększenie 4,35 razy: marsz, odbity', 'Czerwona kropka to punkt chwytu [6,5; -24].', 340, 320, 4.35, grid({ ox: 8, oy: 66, dx: 27, dy: 76, act: 'walk', face: -1, k: 1 })),
+      modele: () => {
+        let s = '';
+        MODELS.forEach(([vendor, model], i) => {
+          s += cell(12 + (i % 6) * 56, 70 + Math.floor(i / 6) * 100, { color: TEAM[i % TEAM.length], vendor, model, act: i % 2 ? 'walk' : 'forge', face: i % 4 === 3 ? -1 : 1, k: i % 3 === 2 ? 1.1 : 1.45 });
+        });
+        return sheet('Modele i dostawcy, 4,35 razy', 'Bohater i pomocnik; ostatnie flagi bez modelu mają sam znak dostawcy.', 340, 310, 4.35, s);
+      },
+      wiatr: () => {
+        let s = '';
+        TIERS.forEach(([tier, model], i) => {
+          s += `<g transform="translate(${10 + i * 34},0)">${cell(0, 44, { color: TEAM[(i * 5 + 3) % TEAM.length], vendor: 'claude', model, tier, act: q.get('act') === 'rest' ? 'forge' : 'walk', k: 1 })}</g>`;
+        });
+        return sheet('Płat w ruchu, 6 razy', 'Kolejne klatki przez ?t=; &act=rest pokazuje płat w spoczynku.', 150, 30, 6, s);
+      },
+      zblizenie: () => {
+        let s = '';
+        TIERS.forEach(([tier, model], i) => {
+          s += `<g transform="translate(${6 + i * 30},0)">${cell(0, 44, { color: TEAM[(i * 5) % TEAM.length], vendor: 'claude', model, tier, act: 'forge', k: 1 })}</g>`;
+        });
+        return sheet('Zbliżenie, 8 razy', 'Cztery stopnie obok siebie.', 130, 76, 8, s);
+      },
+    };
+    const keys = only ? only.split(',') : Object.keys(sections);
+    document.getElementById('out').innerHTML = keys.map((k) => sections[k]()).join('');
+    const t = q.get('t');
+    if (t != null) {
+      // Zatrzymana klatka: każda animacja w ułamku t swojej pętli (bez przesunięcia fazy flagi).
+      await document.fonts.ready;
+      for (const a of document.getAnimations()) {
+        a.pause();
+        const d = a.effect.getComputedTiming();
+        a.currentTime = d.delay + d.duration * Number(t);
+      }
+    }
+    await document.fonts.ready;
+    document.body.dataset.ready = '1';
+  })();
+</script>
+</body>
+</html>

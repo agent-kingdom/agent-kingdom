@@ -1,0 +1,38 @@
+/* Antyk: stałe reguły lalki ze stawami (themes/antyk/rig/, silnik core/rig.js). Animacje kości kompiluje silnik do
+   <style id="ak-rig-clips"> (razem z regułami bazowymi: transform-box, ukryte rekwizyty i stroje, pauza .ak-off).
+   Każda reguła zaczyna się od html[data-theme="antyk"], bo Ateny (baza antyk) wczytują ten sam arkusz. */
+
+/* Ubogi (periojk, helota) pracuje we własnym stroju: stroje czynności go nie przebierają, poza posłaniem w obozie
+   (sleeper). Jedyne !important lalki i nie dotyczy animacji. */
+html[data-theme="antyk"] .ak-rig.ak-t-poor .ak-rs:not(.ak-rs-sleeper) { display: none !important; }
+html[data-theme="antyk"] .w:not(.act-camp) .ak-rig.ak-t-poor [class*="ak-rb-"] { display: inline !important; }
+
+/* Twarz pod zamkniętym hełmem korynckim (.ak-closed) jest zasłonięta, więc jej nie malujemy. */
+html[data-theme="antyk"] .ak-rig .ak-closed .fc7 { display: none; }
+/* Przy pracy przy pulpicie, sztaludze i wadze hełm koryncki zsunięty na ciemię, twarz odkryta. Grupa .ak-helm leży
+   w układzie bezwzględnym pozy stojącej (owijka translate(−szyja) w części głowy), więc punkt obrotu to (0; −28,5) jak
+   w sk7 (figure.css). Czapki peltasta i ubogich (.ak-cap) zostają na głowie. Eskorta króla zostaje w hełmach. */
+html[data-theme="antyk"] .w:is(.act-archive, .act-scribe, .act-painter, .act-treasury) .ak-rig:not(.ak-esc) .ak-helm:not(.ak-cap) {
+  transform-box: view-box; transform-origin: 0 0;
+  transform: translate(-0.9px, -1.9px) translate(-0.6px, -29.6px) rotate(-50deg) translate(0.6px, 29.6px);
+}
+/* Przed Pałacem hełm zdjęty (leży przed klęczącym jako rekwizyt klipu palace). */
+html[data-theme="antyk"] .w.act-palace .ak-rig:not(.ak-esc) .ak-helm { display: none; }
+html[data-theme="antyk"] .w:is(.act-archive, .act-scribe, .act-painter, .act-treasury, .act-palace) .ak-rig:not(.ak-esc) .ak-closed .fc7 { display: inline; }
+
+/* Rejs: ciało wiosłuje twarzą ku rufie, więc owijka .ak-mirror odbija samo ciało (łódź i rekwizyty klipu nie).
+   Odbicie CSS nie przełącza gradientów kierunkowych jak atrybut scale(-…) na .w, więc zmienne -m podajemy tu wprost:
+   postać nieodbita na mapie dostaje bliźniaki -m, odbita — zwykłe (światło zawsze z prawej strony ekranu). */
+html[data-theme="antyk"] .w.act-sail .ak-rig > .ak-mirror { transform: scaleX(-1); }
+html[data-theme="antyk"] .w.act-sail:not([transform*="scale(-"]) .ak-rig > .ak-mirror {
+  --w7sk: url(#w7-sk-m); --w7sk2: url(#w7-sk2-m); --w7sf2: url(#w7-sf2-m); --w7br: url(#w7-br-m); --w7bc: url(#w7-bc-m); --w7tn2: url(#w7-tn2-m);
+  --wsk: url(#w-sk-m); --wbr: url(#w-br-m); --wrd: url(#w-rd-m); --wrk: url(#w-rk-m); --wlt: url(#w-lt-m); --wtn: url(#w-tn-m); --whm: url(#w-hm-m); --wdm: url(#w-dm-m); --wrm: url(#w-rim-m);
+}
+html[data-theme="antyk"] .w.act-sail[transform*="scale(-"] .ak-rig > .ak-mirror {
+  --w7sk: url(#w7-sk); --w7sk2: url(#w7-sk2); --w7sf2: url(#w7-sf2); --w7br: url(#w7-br); --w7bc: url(#w7-bc); --w7tn2: url(#w7-tn2);
+  --wsk: url(#w-sk); --wbr: url(#w-br); --wrd: url(#w-rd); --wrk: url(#w-rk); --wlt: url(#w-lt); --wtn: url(#w-tn); --whm: url(#w-hm); --wdm: url(#w-dm); --wrm: url(#w-rim);
+}
+html[data-theme="antyk"] .w.act-sail:not([transform*="scale(-"]) .ak-rig > .ak-mirror .w7tm { fill: var(--w7tm-m); }
+html[data-theme="antyk"] .w.act-sail:not([transform*="scale(-"]) .ak-rig > .ak-mirror .w7tk { fill: var(--w7tk-m); }
+html[data-theme="antyk"] .w.act-sail[transform*="scale(-"] .ak-rig > .ak-mirror .w7tm { fill: var(--w7tm); }
+html[data-theme="antyk"] .w.act-sail[transform*="scale(-"] .ak-rig > .ak-mirror .w7tk { fill: var(--w7tk); }

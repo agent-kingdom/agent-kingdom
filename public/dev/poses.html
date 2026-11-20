@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="pl"><head><meta charset="utf-8"><title>Pozy postaci</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../style.css">
+<style>html,body{height:auto}body{display:block;overflow:auto;background:#7d8f4e}svg{display:block;margin:20px auto}</style>
+<!-- Rdzeń i styl mapy z ?theme= (bez niego styl wybrany na mapie, a gdy żadnego — antyk): postacie, narzędzia, łodzie i pomnik stylu. -->
+<script src="../core/themes.js"></script>
+<script src="../themes/catalog.js"></script>
+<script src="../core/boot.js" data-engine="off" data-groups="art,theme"></script>
+</head>
+<body><svg id="s" width="1200" height="1260" viewBox="0 0 1200 1260"><defs id="defs"></defs><g id="g"></g></svg>
+<script>
+  // Wszystkie pozy obok siebie (do sprawdzania animacji): bohater, pomocnik, bohater odbity w lewo
+  // (światło ma dalej padać z prawej), zbliżenia i pomnik z agory.
+  (async () => {
+  const THEME = await window.KISBoot.ready;
+  const A = THEME.art;
+  const FIG = THEME.figure;
+  // Tło w barwach stylu (THEME.look.preview; antyk: łąka).
+  if (THEME.look.preview?.bg?.poses) document.body.style.background = THEME.look.preview.bg.poses;
+  document.getElementById('defs').innerHTML = A.DEFS;
+  const acts = [['walk','spear'],['carry','amphora'],['forge','hammer'],['archive','scroll'],['drill','thrust'],['treasury','amphora'],['scribe','tablet'],['painter','brush'],['harbor','crate'],['site','scroll'],['camp','spear'],['palace','sealed'],['sail','none']];
+  // Narzędzie wg czynności stylu (THEME.figure.toolOf; noszenie — narzędzie miejsca, jak w silniku).
+  const toolFor = (act, tool) => (act === 'carry' ? tool : FIG.toolOf[act] || tool);
+  const COLORS = THEME.team;
+  const fig = (act, tool, kind, c, x, y, k, face = 1, alert = false) => {
+    const inner = FIG.render({ color: c, hero: kind === 'hero', toolKey: toolFor(act, tool), zzz: true, boat: act === 'sail', seed: Math.round(x * 7 + y) });
+    return `<g class="w ${kind} act-${act}${alert ? ' alert' : ''}" transform="translate(${x},${y}) scale(${(face * k).toFixed(2)},${k})">${inner}</g>`;
+  };
+  const H = FIG.scale.hero;
+  const P = FIG.scale.helper;
+  let s = '';
+  acts.forEach(([act, tool], i) => {
+    const x = 50 + i * 88;
+    const c = COLORS[i % COLORS.length];
+    s += fig(act, tool, 'hero', c, x, 140, H);
+    s += fig(act, tool, 'peltast', c, x, 270, P);
+    // Odbity w lewo (silnik: scale(-k,k)) — obóz zawsze głową w lewo, więc tam bez odbicia.
+    if (act !== 'camp') s += fig(act, tool, 'hero', COLORS[(i + 3) % COLORS.length], x, 400, H, -1);
+    s += `<text x="${x}" y="300" text-anchor="middle" font-size="12" fill="#fff">${act}</text>`;
+  });
+  s += '<text x="20" y="420" font-size="12" fill="#fff">odbici</text>';
+  // Zbliżenia: bohater i pomocnik w obie strony, czekający (czerwony cień).
+  s += fig('walk', 'spear', 'hero', COLORS[1 % COLORS.length], 110, 760, 5);
+  s += fig('site', 'scroll', 'hero', COLORS[0], 300, 760, 5, -1);
+  s += fig('drill', 'thrust', 'peltast', COLORS[2 % COLORS.length], 470, 760, 5);
+  s += fig('palace', 'sealed', 'hero', COLORS[3 % COLORS.length], 640, 760, 5, 1, true);
+  // Pomnik z agory (wypiekany na mapie; tu w SVG), skala 2.6: napis SVG albo kawałki { d, s } / { ground, s }.
+  let mon = typeof A.monument === 'function' ? A.monument(-1, -1) : '';
+  if (Array.isArray(mon)) mon = [...mon.filter((p) => p && p.ground), ...mon.filter((p) => p && !p.ground).sort((a, b) => a.d - b.d)].map((p) => p.s).join('');
+  s += `<g transform="translate(960,1170) scale(2.6)">${mon}</g>`;
+  document.getElementById('g').innerHTML = s;
+  document.body.dataset.ready = '1';
+  })();
+</script></body></html>

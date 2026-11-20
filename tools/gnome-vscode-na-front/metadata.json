@@ -1,0 +1,6 @@
+{
+  "uuid": "vscode-na-front@agent-kingdom",
+  "name": "VS Code na front",
+  "description": "Gdy okno VS Code prosi o uwagę (np. po kliknięciu „VS Code” w Agent Kingdom), wynosi je na wierzch zamiast tylko je podświetlać.",
+  "shell-version": ["48", "49", "50"]
+}

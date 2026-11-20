@@ -1,0 +1,99 @@
+/* Antyk: style postaci w kanonie 7 głów (klasa .fig.sk7, .ai/postacie/SPEC.md). Stare postacie i reszta mapy biorą
+   reguły ze style.css. Reguły zaczynają się od html[data-theme="antyk"] — tylko Antyk; Ateny mają własne
+   (themes/ateny/figure.css), żeby oba style rozwijały postacie niezależnie. */
+
+/* Gradienty postaci (A.DEFS, prefiks w7-) jako zmienne; postać odbita w lewo (scale(-k,k)) dostaje bliźniaki -m,
+   żeby cień dalej był po lewej, a światło po prawej stronie ekranu (jak .w w style.css). */
+html[data-theme="antyk"] .w { --w7sk: url(#w7-sk); --w7sk2: url(#w7-sk2); --w7sf2: url(#w7-sf2); --w7br: url(#w7-br); --w7bc: url(#w7-bc); --w7tn2: url(#w7-tn2); }
+html[data-theme="antyk"] .w[transform*="scale(-"],
+html[data-theme="antyk"] .w [transform*="scale(-"] { --w7sk: url(#w7-sk-m); --w7sk2: url(#w7-sk2-m); --w7sf2: url(#w7-sf2-m); --w7br: url(#w7-br-m); --w7bc: url(#w7-bc-m); --w7tn2: url(#w7-tn2-m); }
+html[data-theme="antyk"] .w .w7sk { fill: var(--w7sk); }
+html[data-theme="antyk"] .w .w7sk2 { fill: var(--w7sk2); }
+html[data-theme="antyk"] .w .w7sf2 { fill: var(--w7sf2); }
+html[data-theme="antyk"] .w .w7br { fill: var(--w7br); }
+html[data-theme="antyk"] .w .w7bc { fill: var(--w7bc); }
+html[data-theme="antyk"] .w .w7tn2 { fill: var(--w7tn2); }
+/* Wełna w kolorze drużyny (chiton, eksomis, płaszcz, koc): gradient per kolor leży w ukrytym <svg id="w7-dye"> (art.js, dye7),
+   a postać niesie na .fig zmienne --w7tm i --w7tk oraz ich bliźniaki -m dla postaci odbitej. */
+html[data-theme="antyk"] .w .w7tm { fill: var(--w7tm); }
+html[data-theme="antyk"] .w .w7tk { fill: var(--w7tk); }
+html[data-theme="antyk"] .w[transform*="scale(-"] .w7tm,
+html[data-theme="antyk"] .w [transform*="scale(-"] .w7tm { fill: var(--w7tm-m); }
+html[data-theme="antyk"] .w[transform*="scale(-"] .w7tk,
+html[data-theme="antyk"] .w [transform*="scale(-"] .w7tk { fill: var(--w7tk-m); }
+
+/* Pozy specjalne to osobne rysunki przełączane przez display (bez nowych animacji). */
+html[data-theme="antyk"] .w .fig.sk7 .kneel,
+html[data-theme="antyk"] .w .fig.sk7 .sleep { display: none; }
+/* Klęk przed Pałacem: ciało opada o 8,5 (prawdziwe biodro −15,8 → 7,3 nad ziemią), nogi i długi płaszcz schowane. */
+html[data-theme="antyk"] .w.act-palace .fig.sk7 { transform: translateY(8.5px); }
+html[data-theme="antyk"] .w.act-palace .fig.sk7 .leg,
+html[data-theme="antyk"] .w.act-palace .fig.sk7 .ck7 { display: none; }
+html[data-theme="antyk"] .w.act-palace .fig.sk7 .kneel { display: inline; }
+/* Sen w obozie: stojąca postać schowana, leżący rysunek (z hełmem albo czapką obok) widoczny; pole trafienia zostaje. */
+html[data-theme="antyk"] .w.act-camp .fig.sk7 > :not(.sleep, .hit7) { display: none; }
+html[data-theme="antyk"] .w.act-camp .fig.sk7 .sleep { display: inline; }
+
+/* Pozy bez ruchu (prefers-reduced-motion): kąt bazowy; gdy ruch jest włączony, animacja i tak go przykrywa. */
+html[data-theme="antyk"] .w.act-forge .fig.sk7 .arm { transform: rotate(-120deg); }
+html[data-theme="antyk"] .w.act-scribe .fig.sk7 .arm { transform: rotate(-65deg); }
+html[data-theme="antyk"] .w.act-painter .fig.sk7 .arm { transform: rotate(-90deg); }
+html[data-theme="antyk"] .w.act-treasury .fig.sk7 .arm { transform: rotate(-50deg); }
+html[data-theme="antyk"] .w.act-site .fig.sk7 .arm { transform: rotate(-110deg); }
+html[data-theme="antyk"] .w.act-palace .fig.sk7 .arm { transform: rotate(-158deg); }
+html[data-theme="antyk"] .w.act-sail .fig.sk7 .arm { transform: rotate(-78deg); }
+/* Kąty stałe (te czynności nie mają animacji ramienia), per rodzaj: grot pchnięcia trafia w kukłę (i po +7 zostaje
+   w jej obrysie), dłoń czytającego leży przy bliższej krawędzi pulpitu, ładunek leży na barku. Kukła na Placu ćwiczeń
+   (drill.js) jest powiększona 1,35: pierścień 24–26 px nad ziemią, tułów 15–34 px, środek 23,7–25,6 px przed stopami.
+   Ramię idzie więc bliżej poziomu niż w SPEC §7.2 R4 (liczonym dla kukły bez powiększenia): grot w spoczynku przy
+   przednim brzegu tułowia, po pchnięciu za pierścieniem, ale przed tylnym brzegiem. */
+html[data-theme="antyk"] .w.hero.act-drill .fig.sk7 .arm { transform: rotate(-64deg); }
+html[data-theme="antyk"] .w.peltast.act-drill .fig.sk7.p11 .arm { transform: rotate(-85deg); }
+html[data-theme="antyk"] .w.peltast.act-drill .fig.sk7.p125 .arm { transform: rotate(-77deg); }
+/* Drzewce lekko obrócone w dłoni (nadgarstek): tylna część idzie nad barkiem ok. 1 j. pod karkówką hełmu i ogonem
+   grzebienia (albo płatem alopekis), a nie po ich krawędzi; grot zostaje przy kukle (przesunięcie ok. 0,2 j.).
+   Pchnięcie (thrust na .tool) idzie dalej wzdłuż ramienia, 3–4° od osi drzewca — niewidoczne. */
+html[data-theme="antyk"] .w.act-drill .fig.sk7 .t7 { transform-origin: 0 11.2px; }
+html[data-theme="antyk"] .w.hero.act-drill .fig.sk7 .t7 { transform: rotate(-4deg); }
+html[data-theme="antyk"] .w.peltast.act-drill .fig.sk7.p125 .t7 { transform: rotate(-3deg); }
+html[data-theme="antyk"] .w.peltast.act-drill .fig.sk7.p11 .t7 { transform: translateY(1px) rotate(-3deg); }
+/* Peltast walczy oszczepem (ok. 25–28 j., SPEC §2.6), a nie dory hoplity: to samo drzewce skrócone od tyłu w pchnięciu,
+   a w marszu oszczep chwycony niżej połowy, stopka przy kolanie, grot tuż nad głową (grot i stopka przesunięte wzdłuż
+   drzewca: ±(0,326; −0,946) na jednostkę, bo drzewce marszu jest pochylone o 19°). */
+html[data-theme="antyk"] .w.peltast .fig.sk7 .th7s { stroke-dasharray: 22.5 30; }
+html[data-theme="antyk"] .w.peltast .fig.sk7 .sp7 .jv7s { stroke-dasharray: 22.5 40; stroke-dashoffset: -4.6px; }
+html[data-theme="antyk"] .w.peltast .fig.sk7 .sp7 .jv7h { transform: translate(-2.31px, 6.72px); }
+html[data-theme="antyk"] .w.peltast .fig.sk7 .sp7 .jv7b { transform: translate(1.5px, -4.35px); }
+html[data-theme="antyk"] .w.hero.act-archive .fig.sk7 .arm { transform: rotate(-41deg); }
+html[data-theme="antyk"] .w.peltast.act-archive .fig.sk7.p11 .arm { transform: rotate(-68deg); }
+html[data-theme="antyk"] .w.peltast.act-archive .fig.sk7.p125 .arm { transform: rotate(-54deg); }
+html[data-theme="antyk"] .w.act-carry .fig.sk7 .arm,
+html[data-theme="antyk"] .w.act-harbor .fig.sk7 .arm { transform: rotate(-165deg); }
+/* Kowadło peltasta stoi dalej i wyżej (mniejsza skala): młot obrócony wokół dłoni, żeby obuch trafił w wierzch. */
+html[data-theme="antyk"] .w.peltast.act-forge .fig.sk7 .t7 { transform-origin: 0 11.2px; }
+html[data-theme="antyk"] .w.peltast.act-forge .fig.sk7.p11 .t7 { transform: rotate(-27deg); }
+html[data-theme="antyk"] .w.peltast.act-forge .fig.sk7.p125 .t7 { transform: rotate(-10deg); }
+/* Ramię uniesione nad głowę (noszenie, przystań, klęk z prośbą): bark lekko wysunięty w przód (jak przy sięganiu
+   w górę), ale staw zostaje ok. 2 j. za linią piersi (4,6–4,85), więc ramię wyrasta z boku tułowia, a nie spod
+   policzka hełmu; na wysokości oczu idzie przy nosalu, otwór oka zostaje odkryty. Naramiennik idzie razem z barkiem. */
+html[data-theme="antyk"] .w:is(.act-carry, .act-harbor, .act-palace) .fig.sk7 .sh7 { transform: translate(1.55px, .3px); }
+html[data-theme="antyk"] .w:is(.act-carry, .act-harbor, .act-palace) .fig.sk7 .pd7 { transform: translate(1.55px, .3px); }
+/* Amfora w noszeniu: jak u tragarzy — za stopkę w dłoni, brzuścem na głowie i barku, szyjką z uchami za głową. */
+html[data-theme="antyk"] .w.act-carry .fig.sk7 .amph7 { transform-origin: 0 11.2px; transform: translate(6.99px, -7.15px) rotate(44.4deg); }
+/* Skarbiec: naczynie zostaje pionowe — jedyna nowa animacja postaci, przeciwobrót .tool w fazie z „lift”. */
+html[data-theme="antyk"] .w.act-treasury .fig.sk7 .tool { transform-origin: 0 11.2px; transform: rotate(50deg); }
+@media (prefers-reduced-motion: no-preference) {
+  html[data-theme="antyk"] .w.act-treasury .fig.sk7 .tool { animation: lift7v 1.7s ease-in-out infinite; }
+}
+@keyframes lift7v { 0%, 100% { transform: rotate(12deg); } 50% { transform: rotate(82deg); } }
+
+/* Twarz hoplity (fc7) pod opuszczonym hełmem jest całkiem zasłonięta, więc jej nie malujemy (bez zmiany wyglądu). */
+html[data-theme="antyk"] .w.hero:not(.act-forge, .act-archive, .act-scribe, .act-painter, .act-site, .act-sail, .act-treasury, .act-carry, .act-harbor) .fig.sk7 .fc7,
+html[data-theme="antyk"] .w.hero .fig.sk7:not(.hu) .fc7,
+html[data-theme="antyk"] .w.hero:is(.act-treasury, .act-carry, .act-harbor) .fig.sk7:not(.hn) .fc7 { display: none; }
+/* Hełm koryncki zsunięty na czoło przy pracy innej niż walka (twarz widoczna; tak noszono go poza bitwą). Skarbiec
+   i Przystań co 1,5–2 s przełączają czynność z noszeniem (carry), więc hełm ma tam jeden stan w całej pętli: zsunięty
+   przy klasie hn (art.js, W7_AB.helmUpLoads), bez niej opuszczony. Opuszczony zostaje w marszu, na Placu ćwiczeń
+   i w klęku przed Pałacem. */
+html[data-theme="antyk"] .w:is(.act-forge, .act-archive, .act-scribe, .act-painter, .act-site, .act-sail) .fig.sk7.hu .hm7,
+html[data-theme="antyk"] .w:is(.act-treasury, .act-carry, .act-harbor) .fig.sk7.hu.hn .hm7 { transform-origin: 0 -28.5px; transform: translate(-0.2px, -2.9px) rotate(-25deg); }

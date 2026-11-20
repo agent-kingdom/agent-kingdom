@@ -1,0 +1,30 @@
+{
+  "name": "agent-kingdom",
+  "version": "1.0.0",
+  "description": "Live isometric strategy map & Git/ClickUp topic tracker for AI coding agents (Claude Code, Codex, Gemini)",
+  "type": "module",
+  "main": "server.mjs",
+  "bin": {
+    "agent-kingdom": "./bin/cli.mjs",
+    "quest-ai-crew": "./bin/cli.mjs",
+    "agentpolis": "./bin/cli.mjs"
+  },
+  "scripts": {
+    "start": "node server.mjs",
+    "open": "node server.mjs --open",
+    "test": "node --test 'lib/*.test.mjs'"
+  },
+  "keywords": [
+    "ai-agents",
+    "claude-code",
+    "codex",
+    "isometric",
+    "visualization",
+    "git-worktree",
+    "developer-tools"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "MIT"
+}

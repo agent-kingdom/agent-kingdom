@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <link rel="icon" href="data:,">
+  <title>Podgląd miejsca</title>
+  <link rel="stylesheet" href="../style.css">
+  <style>
+    html, body { height: auto; }
+    body { display: block; overflow: auto; background: #24536a; }
+    #info { position: fixed; left: 8px; top: 6px; z-index: 5; color: #f2e4c1; font: 14px "EB Garamond", serif; text-shadow: 0 1px 2px #000; }
+    #map { display: block; margin: 24px auto; width: auto; height: auto; }
+  </style>
+  <!-- Rdzeń i styl mapy z ?theme= (bez niego styl wybrany na mapie, a gdy żadnego — antyk): rysunki, miejsca i słowa; ?nature=1 dokłada przyrodę. -->
+  <script src="../core/themes.js"></script>
+  <script src="../themes/catalog.js"></script>
+  <script src="../core/boot.js" data-engine="off" data-groups="art,places,theme"></script>
+</head>
+<body>
+  <div id="info">ładowanie…</div>
+  <svg id="map" xmlns="http://www.w3.org/2000/svg"><defs id="defs"></defs><g id="ground"></g><g id="objects"></g><g id="labels"></g><g id="dbg"></g></svg>
+  <script src="place.js"></script>
+</body>
+</html>

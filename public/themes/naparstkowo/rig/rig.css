@@ -1,0 +1,64 @@
+/* Naparstkowo: stałe reguły wektorowej lalki skrzata (rig/rig.js na core/rig.js, docs/RIG.md). @keyframes klipów
+   i przypisanie klipów do czynności wstawia NapRig.compile() do <style id="np-rig-clips">. Każda reguła w zakresie
+   stylu (także styl zbudowany na Naparstkowie). Animacje tylko w prefers-reduced-motion: no-preference, bez filtrów. */
+
+/* Każda kość obraca się wokół swojego (0,0): staw stoi w zewnętrznym <g transform>, wewnętrzny dostaje animację. */
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .np-rig g { transform-box: view-box; transform-origin: 0 0; }
+
+/* Rekwizyty klipów i części strojów czynności są w znacznikach od początku; pokazuje je reguła klipu ich czynności. */
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .np-rig :is(.np-rp, .np-rs) { display: none; }
+
+/* Wspólne pozy ze style.css celują w klasy dawnych postaci; lalki nie ruszają (slot ładunku .tool w Przymierzalni;
+   cień ustawiają reguły klipów o wyższej swoistości), a łódź pokazuje się tylko w rejsie (.boatb/.boatf jak dotąd), bez wiosła z antyku. */
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .w .np-rig .tool { animation: none; transform: none; }
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .w .np-rig .boatf .oar { display: none; }
+
+/* Z bliska (html.np-near, k ≥ 1,2; rig/view.js) obrys z daleka chowa się pod obrysami części: bez przebiegu ol
+   i bez obrysów wewnętrznych bliższej strony (np-olx). Połowa animowanych <g> mniej. */
+html.np-near:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .np-rig :is(.np-ol, .np-olx) { display: none; }
+
+/* Napisy na fladze (wszywka z nazwą modelu) nigdy nie są lustrzane: grupa .np-noflip odwraca się z postacią. */
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .w[data-face="-1"] .np-rig .np-noflip { transform: scaleX(-1); transform-box: fill-box; transform-origin: center; }
+
+/* Flaga-szpilka (spec §D): w dalszej dłoni w marszu, przy noszeniu i u nosiciela na postoju; wbita za postacią przy
+   pracy, z opóźnieniem 1,8 s (pętla stanowiska wstrzymuje się na 1,4–1,6 s, więc nosiciel nigdy jej nie wbija);
+   schowana we śnie i w rejsie (żagiel łódki ma barwę drużyny). */
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .w .np-rig .np-flag-held { visibility: hidden; }
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .w .np-rig .np-flag-planted { visibility: visible; transition: visibility 0s 1.8s; }
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .w:is(.act-walk, .act-carry, [data-role="carrier"]) .np-rig .np-flag-held { visibility: visible; }
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .w:is(.act-walk, .act-carry, [data-role="carrier"]) .np-rig .np-flag-planted { visibility: hidden; transition: visibility 0s 0s; }
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .w.act-camp .np-rig :is(.np-flag-held, .np-flag-planted) { display: none; }
+/* Rejs: flaga-szpilka wbita w rufę łódki jak maszt z proporcem (barwa drużyny i wszywka z modelem nad sylwetką, płat
+   wieje do tyłu). Bez cienia na podłodze; łódź pomocnika ma skalę 1,318 (rig.js BOAT_K), więc i rufę dalej. */
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .w.act-sail .np-rig .np-flag-held { display: none; }
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .w.act-sail .np-rig .np-flag-planted { visibility: visible; transition: none; transform: translate(-6px, -6.2px); }
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .w.act-sail:not(.hero) .np-rig .np-flag-planted { transform: translate(-12px, -8.4px); }
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .w.act-sail .np-rig .np-flag-planted > :is(path, ellipse) { display: none; }
+
+/* Przekazanie rekwizytu miejsca (rig/view.js): część miejsca, którą rysuje i porusza klip pracującego skrzata. */
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) [data-np-prop].np-taken { visibility: hidden; }
+
+/* farScale (spec §C.0): przy oddaleniu silnik powiększa postać o --np-fb, a punkty pracy miejsc zostają. W czynnościach
+   z kontaktem korzeń lalki wraca do zwykłej wielkości wokół stóp, więc narzędzie trafia w miejsce przy każdym zoomie.
+   Marsz, noszenie, rejs, budowa i Fotel Klienta zostają powiększone; chód zwalnia o ten sam czynnik (stopa bez ślizgu). */
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .w:is(.act-forge, .act-drill, .act-painter, .act-scribe, .act-archive, .act-treasury, .act-camp) .np-rig {
+  transform: scale(calc(1 / var(--np-fb, 1))); transform-origin: 0 0; transform-box: view-box;
+}
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .w:is(.act-walk, .act-carry) .np-rig { --np-tm: var(--np-fb, 1); }
+
+/* Wydajność: bez promowania każdej animowanej kości na osobną warstwę kompozytora (pomiar w ateny/rig/rig.css). */
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .w .np-rig { will-change: contents; }
+
+/* Postać poza ekranem nie liczy animacji (klasę np-off daje silnik). :is(g, #np-off) podnosi swoistość ponad reguły
+   klipów (skrót animation ustawia play-state na running), bez !important. */
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .w.np-off .np-rig :is(g, #np-off) { animation-play-state: paused; }
+
+@media (prefers-reduced-motion: no-preference) {
+  html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .w .np-rig { transition: transform .35s ease; }
+  /* Rejs: fala kołysze łódką razem z wioślarzem (jedyne kołysanie całą postacią). */
+  html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .w.act-sail .np-rig { animation: np-boat-rock 2.4s ease-in-out infinite alternate; transform-origin: 0 4px; }
+}
+@keyframes np-boat-rock {
+  0% { transform: translateY(-0.8px) rotate(-1.5deg); }
+  100% { transform: translateY(0.8px) rotate(1.8deg); }
+}

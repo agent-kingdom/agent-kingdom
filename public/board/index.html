@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Agent Office — tablica</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect x='5' y='8' width='30' height='24' rx='9' fill='%2306b6d4'/%3E%3Crect x='10' y='14' width='20' height='11' rx='5.5' fill='%230b1222'/%3E%3Ccircle cx='16' cy='19.5' r='2.2' fill='%23a5f3fc'/%3E%3Ccircle cx='24' cy='19.5' r='2.2' fill='%23a5f3fc'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><rect x="5" y="8" width="30" height="24" rx="9" fill="#06b6d4"/><rect x="10" y="14" width="20" height="11" rx="5.5" fill="#0b1222"/><circle cx="16" cy="19.5" r="2.2" fill="#a5f3fc"/><circle cx="24" cy="19.5" r="2.2" fill="#a5f3fc"/></svg>
+      <div>
+        <h1>Agent Office</h1>
+        <p>Agenci AI na tym komputerze — na żywo</p>
+      </div>
+    </div>
+    <div class="kpis" id="kpis"></div>
+    <div class="controls">
+      <span class="conn" id="conn"><i></i><span>Łączenie…</span></span>
+      <div class="seg" role="group" aria-label="Źródło danych">
+        <button type="button" data-mode="live" aria-pressed="true">Na żywo</button>
+        <button type="button" data-mode="demo" aria-pressed="false">Demo</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="floor-wrap">
+      <div class="floor" id="floor">
+        <div class="zones" id="zones"></div>
+        <svg class="tethers" id="tethers" aria-hidden="true"></svg>
+        <div class="agents" id="agents"></div>
+        <div class="empty" id="empty" hidden>
+          <b>Biuro jest puste</b>
+          <span>Żaden agent teraz nie pracuje. Uruchom sesję Claude Code albo włącz <button type="button" data-mode="demo">Demo</button>.</span>
+        </div>
+      </div>
+      <section class="log">
+        <h2>Dziennik</h2>
+        <ol id="log"></ol>
+      </section>
+    </section>
+
+    <aside class="side">
+      <section>
+        <h2>Produkty</h2>
+        <div class="products" id="products"></div>
+      </section>
+      <section>
+        <h2>Agenci</h2>
+        <div id="cards"></div>
+      </section>
+    </aside>
+  </main>
+
+  <script src="demo.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

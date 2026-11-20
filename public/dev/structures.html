@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <title>Podgląd budów</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="../style.css">
+  <style>
+    html, body { height: auto; }
+    body { display: block; overflow: auto; background: #5d6640; }
+    #info { position: fixed; left: 8px; top: 6px; z-index: 5; color: #f2e4c1; font: 14px Georgia, serif; text-shadow: 0 1px 2px #000; }
+    #map { display: block; margin: 24px auto; width: auto; height: auto; }
+  </style>
+  <!-- Rdzeń i styl mapy z ?theme= (bez niego styl wybrany na mapie, a gdy żadnego — antyk): rysunki, budowy, miejsca do porównania i słowa. -->
+  <script src="../core/themes.js"></script>
+  <script src="../themes/catalog.js"></script>
+  <script src="../core/boot.js" data-engine="off" data-groups="art,places,structures,theme"></script>
+</head>
+<body>
+  <div id="info">ładowanie…</div>
+  <svg id="map" xmlns="http://www.w3.org/2000/svg"><defs id="defs"></defs><g id="ground"></g><g id="objects"></g></svg>
+  <script src="structures.js"></script>
+</body>
+</html>

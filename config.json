@@ -1,0 +1,26 @@
+{
+  "port": 4777,
+  "pollMs": 1000,
+  "name": "Agent Kingdom",
+  "lang": "pl",
+  "theme": "antyk",
+  "themes": ["antyk", "ateny", "naparstkowo"],
+  "products": [
+    {
+      "match": "my-project",
+      "name": "My Project",
+      "color": "#3b82f6"
+    }
+  ],
+  "topics": {
+    "wipLimit": 3,
+    "defaultReviewer": "reviewer",
+    "roots": [],
+    "worktreeCleanupCmd": "",
+    "branchPrefix": "",
+    "editor": "vscode",
+    "showHere": true,
+    "showWarnings": true,
+    "showReposTree": true
+  }
+}

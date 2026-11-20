@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <title>Podgląd faktur terenu</title>
+  <link rel="icon" href="data:,">
+  <style>
+    body { margin: 0; padding: 12px; background: #1a3c4c; color: #f2e4c1; font: 14px Georgia, serif; }
+    .grid { display: flex; flex-wrap: wrap; gap: 14px; }
+    figure { margin: 0; }
+    figcaption { margin: 4px 0 8px; }
+    canvas { display: block; border: 1px solid #b98a3c; image-rendering: auto; }
+  </style>
+  <!-- Rdzeń i faktury stylu mapy z ?theme= (bez niego styl wybrany na mapie, a gdy żadnego — antyk). -->
+  <script src="../core/themes.js"></script>
+  <script src="../themes/catalog.js"></script>
+  <script src="../core/boot.js" data-engine="off" data-groups="textures"></script>
+</head>
+<body>
+  <div id="info">ładowanie…</div>
+  <div class="grid" id="grid"></div>
+  <h3>Kompozycja izometryczna (jak na mapie)</h3>
+  <canvas id="iso" width="1400" height="760"></canvas>
+  <script>
+    // Każda faktura kafelkowana 2×2 (szwy muszą być niewidoczne) + próbna kompozycja terenu w rzucie izometrycznym.
+    (async () => {
+      const THEME = await window.KISBoot.ready;
+      const T = THEME.textures;
+      const info = document.getElementById('info');
+      if (!T) { info.textContent = `Brak faktur stylu ${THEME.key} (themes/${THEME.key}/textures.js)`; return; }
+      const names = Object.keys(T).filter((k) => typeof T[k] === 'function');
+      info.textContent = `Faktury: ${names.join(', ')}`;
+      const grid = document.getElementById('grid');
+      const made = {};
+      for (const name of names) {
+        const t0 = performance.now();
+        let tex;
+        try { tex = T[name](7); } catch (e) { info.textContent += ` | błąd ${name}: ${e.message}`; continue; }
+        made[name] = tex;
+        const ms = Math.round(performance.now() - t0);
+        const c = document.createElement('canvas');
+        c.width = tex.width * 2;
+        c.height = tex.height * 2;
+        const g = c.getContext('2d');
+        g.fillStyle = g.createPattern(tex, 'repeat');
+        g.fillRect(0, 0, c.width, c.height);
+        const f = document.createElement('figure');
+        f.innerHTML = `<figcaption>${name} — ${tex.width}×${tex.height}, ${ms} ms</figcaption>`;
+        f.append(c);
+        grid.append(f);
+      }
+      // Kompozycja: pasy różnych nawierzchni w rzucie izometrycznym (64×32 na pole).
+      const iso = (gx, gy) => [700 + (gx - gy) * 32, 40 + (gx + gy) * 16];
+      const c = document.getElementById('iso');
+      const g = c.getContext('2d');
+      const order = ['deepWater', 'water', 'wetSand', 'sand', 'grass', 'dryGrass', 'dirt', 'paving', 'quay', 'rock', 'wheat', 'vineyard'].filter((k) => made[k]);
+      const N = 22;
+      for (let y = 0; y < N; y++) {
+        for (let x = 0; x < N; x++) {
+          const band = Math.min(order.length - 1, Math.floor(((x + y) / (2 * N)) * order.length));
+          const tex = made[order[band]];
+          const [ax, ay] = iso(x, y);
+          g.save();
+          g.beginPath();
+          g.moveTo(ax, ay);
+          g.lineTo(...iso(x + 1, y));
+          g.lineTo(...iso(x + 1, y + 1));
+          g.lineTo(...iso(x, y + 1));
+          g.closePath();
+          g.clip();
+          g.fillStyle = g.createPattern(tex, 'repeat');
+          g.fillRect(ax - 64, ay - 10, 128, 64);
+          g.restore();
+        }
+      }
+      document.body.dataset.ready = '1';
+    })();
+  </script>
+</body>
+</html>

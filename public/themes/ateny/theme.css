@@ -1,0 +1,14 @@
+/* Ateny: wygląd strony — tylko to, co różni się od Antyku (style.css). Zmienia się sam akcent: ciemny błękit egejski
+   zamiast karmazynu Antyku (nagłówki na pergaminie, etykiety, obwódki fokusu, wybrany wiersz, bieżący etap planu) oraz
+   wciśnięte tabliczki i otwarty plan (--plate-on-*). Na pergaminie (#f6ead0 → #d9c08a) błękit daje 5,3–7,8 : 1, tyle
+   co karmazyn. Pergamin, pasek, czcionki i panel planu zostają z Antyku, a alarmy (pieczęć „!”, licznik w pasku, uwagi
+   panelu Tematy) mają własne zmienne --alarm-*, więc zostają czerwone.
+   Same zmienne, bez reguł: kolorystyka (themes/antyk/palettes.css, html[data-palette]) ma większą specyficzność i, gdy
+   ustawia akcent albo wciśnięte tabliczki, wygrywa z tymi wartościami (CONTRACT §7.1). */
+html[data-theme="ateny"] {
+  --crimson: #24496b;
+  --plate-on-top: #33608a;
+  --plate-on-bot: #1c3852;
+  --plate-on-text: #f1e6c8;
+  --plate-on-hi: rgba(196, 220, 240, .35);
+}

@@ -1,0 +1,102 @@
+{
+ "hammer": {
+  "f": "parts/props/hammer.webp",
+  "w": 104,
+  "h": 249,
+  "ax": 53.0,
+  "ay": 38.0,
+  "dye": false,
+  "tip": [
+   -0.84,
+   6.17
+  ]
+ },
+ "anvil": {
+  "f": "parts/props/anvil.webp",
+  "w": 345,
+  "h": 413,
+  "ax": 161.0,
+  "ay": 408.0,
+  "dye": false,
+  "tip": [
+   0.69,
+   -13.79
+  ]
+ },
+ "brush": {
+  "f": "parts/props/brush.webp",
+  "w": 29,
+  "h": 318,
+  "ax": 16.4,
+  "ay": 131.3,
+  "dye": false,
+  "tip": [
+   -0.15,
+   6.23
+  ]
+ },
+ "palette": {
+  "f": "parts/props/palette.webp",
+  "w": 206,
+  "h": 142,
+  "ax": 38.0,
+  "ay": 94.0,
+  "dye": false,
+  "tip": [
+   2.41,
+   -1.1
+  ]
+ },
+ "scroll": {
+  "f": "parts/props/scroll.webp",
+  "w": 239,
+  "h": 193,
+  "ax": 61.0,
+  "ay": 87.0,
+  "dye": false,
+  "tip": [
+   3.03,
+   0.28
+  ]
+ },
+ "oar": {
+  "f": "parts/props/oar.webp",
+  "w": 73,
+  "h": 810,
+  "ax": 41.5,
+  "ay": 53.0,
+  "dye": false,
+  "tip": [
+   0.0,
+   24.14
+  ]
+ },
+ "bag": {
+  "f": "parts/props/bag.webp",
+  "w": 104,
+  "h": 182,
+  "ax": 32.0,
+  "ay": 13.0,
+  "dye": false
+ },
+ "branch": {
+  "f": "parts/props/branch.webp",
+  "w": 125,
+  "h": 416,
+  "ax": 74.0,
+  "ay": 159.0,
+  "dye": false,
+  "tip": [
+   -0.41,
+   8.55
+  ]
+ },
+ "glove": {
+  "f": "parts/props/glove.webp",
+  "w": 98,
+  "h": 125,
+  "ax": 41.0,
+  "ay": 55.0,
+  "dye": false
+ }
+}

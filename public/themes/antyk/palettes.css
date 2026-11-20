@@ -1,0 +1,204 @@
+/* Kolorystyki strony stylu Antyk i stylów na nim zbudowanych (Ateny) — CONTRACT §7.1.
+   Każda kolorystyka to JEDEN blok zmiennych z „palety strony” w style.css (:root), bez własnych reguł. Blok ustawia tylko
+   zmienne, które ma inne; reszta zostaje z :root albo ze stylu (Ateny: akcent i wciśnięte tabliczki w theme.css).
+   Gdy dwie role mają tę samą barwę, druga odwołuje się do pierwszej (var(...)), żeby przy strojeniu się nie rozjechały.
+   Mapa, postacie, kolory drużyn i modeli zostają bez zmian.
+   Selektor html[data-palette="…"]:is([data-theme="antyk"], [data-theme-base~="antyk"]) ma specyficzność dwóch atrybutów,
+   więc wygrywa ze zmiennymi stylu (html[data-theme="ateny"], jeden atrybut), a w Naparstkowie się nie stosuje.
+   data-palette ustawia core/boot.js przed pierwszą klatką, a zmienia na żywo KISThemes.setPalette (Ustawienia).
+   Lista kolorystyk (nazwy, próbki w Ustawieniach): wpis 'antyk' w themes/catalog.js, pole palettes.
+   Nowa kolorystyka = blok tutaj + wpis w palettes. Tekst ma co najmniej 4,5 : 1 do najciemniejszego miejsca tła,
+   obwódki pól co najmniej 3 : 1. */
+
+/* Czytelna: te same barwy co wyjściowa, mocniej skontrastowane. Jaśniejszy, równiejszy pergamin, ciemniejszy atrament
+   i obwódki pól, jaśniejsze podpisy w pasku, wyraźniejszy alarm. Akcent zostaje ze stylu (karmazyn Antyku, błękit Aten). */
+html[data-palette="czytelna"]:is([data-theme="antyk"], [data-theme-base~="antyk"]) {
+  --hud-top: #4a2d17;
+  --hud-bot: #29180b;
+  --hud-text: #efdcb2;
+  --hud-text-2: #e6d1a3;
+  --stat-top: #2c1a0c;
+  --stat-bot: #1c1108;
+  --stat-border: #7a5627;
+  --bronze: #c0924a;
+  --gold: #f3d48e;
+
+  --plate-top: #f3d897;
+  --plate-mid: #d7ad62;
+  --plate-bot: #bb8d45;
+  --plate-text: #1f1306;
+
+  --parch-1: #fcf7ea;
+  --parch-2: #f6ecd4;
+  --parch-3: #eedfba;
+  --parch-rule: #947548;
+  --parch-rule-2: #b39462;
+  --parch-dash: #c4ab78;
+  --pop-bg: #faf4e3;
+  --ink-strong: #1c1006;
+  --ink: #24160a;
+  --ink-2: #4f3519;
+
+  --overlay-text: #f6ead0;
+  --overlay-text-2: #f0dcae;
+
+  --alarm: #b3261e;
+  --alarm-d: #6a120d;
+  --alarm-stripe: var(--alarm);
+  --alarm-hud-text: #ffd2c6;
+}
+
+/* Gaj oliwny: akcent w głębokiej oliwce zamiast błękitu i karmazynu, cieplejsze i ciemniejsze drewno, kremowy, mniej
+   żółty pergamin. Wciśnięte tabliczki są oliwkowe, a alarm zostaje cynobrowy, więc odcina się od zieleni. */
+html[data-palette="oliwka"]:is([data-theme="antyk"], [data-theme-base~="antyk"]) {
+  --hud-top: #4a2814;
+  --hud-bot: #2a150a;
+  --hud-text: #ead6aa;
+  --hud-text-2: #e3cd9c;
+  --stat-top: #2c170b;
+  --stat-bot: #1b0d05;
+  --stat-border: #6e4a24;
+  --wood: #3a2012;
+  --shade: #140a04;
+  --bronze: #b48a45;
+  --bronze-l: #e4c27a;
+  --gold: #f0d293;
+
+  --plate-top: #f0d898;
+  --plate-mid: #d4ac62;
+  --plate-bot: var(--bronze);
+  --plate-border: #3e2410;
+  --plate-text: #24140a;
+  --plate-hi: rgba(255, 244, 214, .6);
+  --plate-on-top: #4f6d33;
+  --plate-on-bot: #2f441c;
+  --plate-on-text: #f8f0dc;
+  --plate-on-hi: rgba(214, 232, 180, .35);
+  --plate-off-top: #5a341a;
+  --plate-off-bot: #3a1f0e;
+  --tab-top: #3e2212;
+  --tab-bot: #24130a;
+  --tab-text: var(--gold);
+  --knob-top: #fdfaf2;
+  --knob-bot: var(--parch-3);
+
+  --parch-1: #fbf7ec;
+  --parch-2: #f3ead6;
+  --parch-3: #e8dbbd;
+  --parch-border: #6e5230;
+  --parch-rule: #9c8560;
+  --parch-rule-2: #d6c8a6;
+  --parch-dash: #cbb68a;
+  --pop-bg: #f6efdc;
+  --ink-strong: #22140a;
+  --ink: #2b1c0e;
+  --ink-2: #55402a;
+  --crimson: #3f5a2a;
+
+  --overlay: #1d0f07;
+  --overlay-text: #f8eed6;
+  --overlay-text-2: #f0dcae;
+
+  --alarm: #b8321f;
+  --alarm-d: #6e160b;
+  --alarm-stripe: var(--alarm);
+  --alarm-glow: #e0533a;
+  --alarm-hud-text: #ffc2b3;
+  --alarm-text: #8a2414;
+}
+
+/* Jasny wapień: pasek z jasnego, ciepłego kamienia z ciemnymi napisami, tabliczki z jasnego brązu, jaśniejszy
+   i spokojniejszy pergamin, jasne nakładki na mapie i jasne tło między panelami. Liczby i nazwa w pasku w akcencie
+   stylu. Licznik alarmu na jasnym tle ma ciemnoczerwony napis. */
+html[data-palette="wapien"]:is([data-theme="antyk"], [data-theme-base~="antyk"]) {
+  color-scheme: light;
+  --stage-bg: var(--hud-bot);
+  --hud-top: #eee6d4;
+  --hud-bot: #d8cbb0;
+  --hud-ink: #2b1d10;
+  --hud-text: #4a3520;
+  --hud-text-2: #5a4127;
+  --stat-top: #faf5ea;
+  --stat-bot: #ede3ce;
+  --stat-border: #8a6d40;
+  --wood: #efe6d2;
+  --shade: #b9a67f;
+  --bronze: #a8813f;
+  --bronze-l: #d4b06a;
+  --gold: var(--crimson);
+
+  --plate-top: #f3e2b4;
+  --plate-mid: #dcbd80;
+  --plate-bot: #c9a462;
+  --plate-border: #7a5a2c;
+  --plate-text: #24170a;
+  --plate-hi: rgba(255, 250, 230, .75);
+  --plate-off-top: #f9f5ec;
+  --plate-off-bot: #efe7d6;
+  --tab-top: #f6efe0;
+  --tab-bot: #e2d5b9;
+  --tab-text: var(--hud-text-2);
+
+  --parch-1: #fcf8ee;
+  --parch-2: #f6eedc;
+  --parch-3: #ecdfc2;
+  --parch-border: #a8885a;
+  --parch-rule: #cdb88e;
+  --parch-dash: var(--parch-rule);
+  --ink-strong: #1f1409;
+  --ink: var(--hud-ink);
+  --ink-2: var(--hud-text-2);
+
+  --overlay: #f8f2e4;
+  --overlay-text: var(--hud-ink);
+  --overlay-text-2: #3a2814;
+
+  --alarm: #b23a26;
+  --alarm-d: #7e2416;
+  --alarm-stripe: var(--alarm);
+  --alarm-glow: #c0472f;
+  --alarm-hud-text: #9a2a18;
+}
+
+/* Noc: pasek z drewna jak w wyjściowej, panele z ciemnego, oliwionego drewna zamiast pergaminu, ciepły jasny tekst,
+   nagłówki i akcent w złocie. Jasne nakładki na pergaminie (pola, pigułki, karty) stają się jaśniejszymi ciemnymi
+   kaflami. Wciśnięte tabliczki zostają w barwie stylu: złota wciśnięta nie odróżniałaby się od zwykłych złotych.
+   Alarm w jaśniejszym cynobrze, żeby świecił na ciemnym tle (biały „!” ma na nim 5 : 1). */
+html[data-palette="noc"]:is([data-theme="antyk"], [data-theme-base~="antyk"]) {
+  --hud-text: #ead7aa;
+  --stat-border: #7a5628;
+  --bronze: #c49548;
+  --bronze-l: #e8c273;
+  --gold: #f0cf86;
+  --knob-top: #3a2f22;
+  --knob-bot: #2a2118;
+
+  --parch-1: #2e241a;
+  --parch-2: #271e15;
+  --parch-3: #211912;
+  --parch-border: #6b5230;
+  --parch-rule: #5a4630;
+  --parch-rule-2: #4a3b28;
+  --parch-dash: var(--parch-rule-2);
+  --parch-light: #3a2f22;
+  --parch-input: #33291d;
+  --pop-bg: #2a2118;
+  --ink-strong: #f8eed4;
+  --ink: #f1e6c8;
+  --ink-2: #cdbd98;
+  --ink-ok: #9fd27a;
+  --ink-err: #ff9a8a;
+  --ink-placeholder: #a8977a;
+  --on-accent: var(--parch-1);
+  --tint-alarm: #3e2a20;
+  --tint-wait: #2f2a36;
+  --crimson: #e2b866;
+
+  --overlay: #1a130c;
+  --overlay-text: var(--ink);
+
+  --alarm: #cc3a24;
+  --alarm-glow: #ff6a4a;
+  --alarm-hud-text: #ffe0cf;
+  --alarm-text: #ff9a8a;
+}

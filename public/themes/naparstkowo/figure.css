@@ -1,0 +1,86 @@
+/* Naparstkowo — style postaci (skrzaty z naparstkami: wektorowa lalka rig/rig.js na core/rig.js, stałe reguły lalki
+   w rig/rig.css) i efektów (dym, para, iskry, pył). Tu to, co wspólne dla rysunku: gradienty materiałów jako zmienne
+   (postać odbita w lewo dostaje bliźniaki -m, żeby światło dalej padało z prawej), cień pod stopami, czekający przy
+   Fotelu Klienta, oczy śpiącego, światło przy pracy, kolory grota ołówka. Pozy (klęk, sen, poza bez ruchu przy
+   ograniczonym ruchu) dają klipy lalki, nie ten plik. Selektory obejmują też styl zbudowany na Naparstkowie (data-theme-base).
+   Animacje motywu tylko w @media (prefers-reduced-motion: no-preference); bez filtrów na postaciach. */
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .w { --nsh: url(#n-sh); --nln: url(#n-ln); --nbr: url(#n-br); --nrim: url(#n-rim); --npin: url(#n-pin); --npinb: url(#n-pinb); --ncy: url(#n-cy); --npn: url(#n-pn); --nst: url(#n-st); --nlp: url(#n-lp); --nbt: url(#n-bt); --ntin: url(#n-tin); --nag: url(#n-ag); --nbr2: url(#n-br2); --nmop: url(#n-mop); }
+/* Odbicie: atrybut silnika data-face="-1" (CONTRACT §4.3; ma go też podgląd dev/rig.html). */
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .w[data-face="-1"] { --nsh: url(#n-sh-m); --nln: url(#n-ln-m); --nbr: url(#n-br-m); --nrim: url(#n-rim-m); --npin: url(#n-pin-m); --npinb: url(#n-pinb-m); --ncy: url(#n-cy-m); --npn: url(#n-pn-m); --nst: url(#n-st-m); --nlp: url(#n-lp-m); --nbt: url(#n-bt-m); --ntin: url(#n-tin-m); --nag: url(#n-ag-m); --nbr2: url(#n-br2-m); --nmop: url(#n-mop-m); }
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .w .nsh { fill: var(--nsh); }
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .w .nln { fill: var(--nln); }
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .w .nbr { fill: var(--nbr); }
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .w .nrim { fill: var(--nrim); }
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .w .npin { fill: var(--npin); }
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .w .npinb { fill: var(--npinb); }
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .w .ncy { fill: var(--ncy); }
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .w .npn { fill: var(--npn); }
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .w .nst { fill: var(--nst); }
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .w .nlp { fill: var(--nlp); }
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .w .nbt { fill: var(--nbt); }
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .w .ntin { fill: var(--ntin); }
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .w .nag { fill: var(--nag); }
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .w .nbr2 { fill: var(--nbr2); }
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .w .nmop { fill: var(--nmop); }
+
+/* Punktowe blaski naparstka (rig/draw.js thimble): bliźniak nhi-m dla postaci odbitej, żeby światło padało z jednej strony. */
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .w .nhi-m { display: none; }
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .w[data-face="-1"] .nhi { display: none; }
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .w[data-face="-1"] .nhi-m { display: inline; }
+
+/* Cień pod stopami: szaro-fioletowy; czekający na decyzję (przy Fotelu Klienta) świeci koralem. Pierścień wyboru. */
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .w .shadow { fill: url(#n-shd); }
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .w.alert .shadow { fill: url(#n-shd-a); }
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .w .ring { stroke: #e8705a; }
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .w.hover .ring { stroke: #fbf3e2; }
+/* Czekający na decyzję: pierścień wyboru zamienia się w plamę ciepłego światła na podłodze z kremową fastrygą wokół
+   klęczącego (kreska o stałej grubości na ekranie, więc widać ją też na widoku całej mapy). Kremowa, bo czekający klęczy
+   na chodniku w paski KIS — koral, malina i fiolet zlałyby się z koralową poświatą cienia. Po najechaniu i wyborze
+   wraca zwykły pierścień. */
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .w.alert:not(.sel):not(.hover) .ring {
+  opacity: .95; rx: 17px; ry: 7.5px; fill: url(#n-halo);
+  stroke: #fff7ea; stroke-width: 2.6px; stroke-dasharray: 7 3; vector-effect: non-scaling-stroke;
+}
+
+/* Sen w Drzemkowni: oczy zamknięte (naparstek zdejmuje i kładzie przy szpulce klip camp). */
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .w .nzz { display: none; }
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .w.act-camp .nzz { display: inline; }
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .w.act-camp .neye { display: none; }
+
+/* Status z daleka: przy pracy świeci grot narzędzia (.nglow) i lampka na naparstku projektanta / główka szpilki
+   pomocnika (.nlamp). W drodze grot tli się słabo; śpiący i czekający na decyzję nie świecą (ich znak to „zzz”
+   i koralowy cień). Tylko krycie i skala. */
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .w .nglow { opacity: 0; transform-box: fill-box; transform-origin: center; }
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .w:is(.act-forge, .act-archive, .act-drill, .act-treasury, .act-scribe, .act-painter, .act-harbor, .act-site, .act-carry) .nglow { opacity: .9; }
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .w.act-walk .nglow { opacity: .4; }
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .w .nlamp { opacity: 0; transform-box: fill-box; transform-origin: center; }
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .w:is(.act-forge, .act-archive, .act-drill, .act-treasury, .act-scribe, .act-painter, .act-harbor, .act-site, .act-carry, .act-sail) .nlamp { opacity: .85; }
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .w.act-walk .nlamp { opacity: .45; }
+
+/* Grot ołówka w Pracowni zmienia kolor: koral → malina → jasny fiolet (zamiast barw antyku). */
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .w.act-painter .paint { fill: #f48270; }
+
+/* „zzz” nad śpiącymi: na mapie rysuje je silnik w warstwie napisów (.zzz-l), w podglądach (dev) postać (.w .zzz).
+   Kursywa EB Garamond (lokalna, tylko 400) w kremie z sepiowym obrysem zamiast Cinzel antyku. */
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .zzz-l text { font-family: "EB Garamond", Georgia, serif; font-style: italic; font-weight: 400; font-size: 19px; fill: #fbf6ec; stroke: #6b4a33; stroke-width: 2.8px; }
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .zzz-l .z2 { font-size: 21px; }
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .zzz-l .z3 { font-size: 24px; }
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .w .zzz text { font: italic 400 11px "EB Garamond", Georgia, serif; fill: #fbf6ec; stroke: #6b4a33; stroke-width: .8px; }
+
+/* Efekty z kontraktu miejsc: para i dym (A.smoke z rdzenia) w ciepłej bieli papieru, w Drzemkowni cienki dym świecy;
+   iskry jak mosiężne błyski; pył na budowie jak kłaczki papieru. */
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .smoke .puff { fill: url(#n-puff); }
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .loc-camp .smoke .puff { fill: url(#n-puffc); --o: .5; --rx: 9px; }
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .spark { fill: #ffe9a8; }
+html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .dust circle { fill: rgba(247, 238, 214, .82); }
+
+@media (prefers-reduced-motion: no-preference) {
+  html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .w:is(.act-forge, .act-archive, .act-drill, .act-treasury, .act-scribe, .act-painter, .act-harbor, .act-site, .act-carry) .nglow { animation: np-glow 1.15s ease-in-out infinite alternate; }
+  html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .w:is(.act-forge, .act-archive, .act-drill, .act-treasury, .act-scribe, .act-painter, .act-harbor, .act-site, .act-carry, .act-sail) .nlamp { animation: np-lamp 2.2s ease-in-out infinite alternate; }
+  html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .w.act-painter .paint { animation: np-palette 3.6s steps(1) infinite; }
+  html:is([data-theme="naparstkowo"], [data-theme-base~="naparstkowo"]) .w.alert:not(.sel):not(.hover) .ring { animation: np-wait 1.5s ease-in-out infinite alternate; }
+}
+@keyframes np-wait { from { opacity: .55; } to { opacity: 1; } }
+@keyframes np-glow { from { opacity: .45; transform: scale(.8); } to { opacity: 1; transform: scale(1.15); } }
+@keyframes np-lamp { from { opacity: .55; transform: scale(.9); } to { opacity: 1; transform: scale(1.08); } }
+@keyframes np-palette { 0% { fill: #f48270; } 33% { fill: #c3549d; } 66% { fill: #a079c4; } }

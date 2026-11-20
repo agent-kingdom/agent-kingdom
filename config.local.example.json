@@ -1,0 +1,25 @@
+{
+  "name": "Agent Kingdom",
+  "lang": "pl",
+  "theme": "antyk",
+  "themes": ["antyk", "ateny", "naparstkowo"],
+  "products": [
+    {
+      "match": "shopflow",
+      "name": "ShopFlow",
+      "color": "#3b82f6"
+    }
+  ],
+  "topics": {
+    "wipLimit": 3,
+    "defaultReviewer": "alex",
+    "roots": [],
+    "worktreeCleanupCmd": "",
+    "branchPrefix": "",
+    "editor": "vscode",
+    "showHere": true,
+    "showWarnings": true,
+    "showReposTree": true
+  }
+}
+

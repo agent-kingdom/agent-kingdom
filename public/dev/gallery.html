@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <title>Galeria miejsc</title>
+  <link rel="icon" href="data:,">
+  <style>
+    body { margin: 0; padding: 12px; background: #183a4a; color: #f2e4c1; font: 14px Georgia, serif; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(560px, 1fr)); gap: 12px; }
+    iframe { width: 100%; height: 470px; border: 1px solid #b98a3c; background: #24536a; }
+  </style>
+</head>
+<body>
+  <div class="grid" id="grid"></div>
+  <script>
+    const keys = ['palace', 'archive', 'treasury', 'forge', 'scribe', 'painter', 'drill', 'camp', 'harbor', 'boats'];
+    // ?theme=<klucz> przechodzi do ramek (styl mapy; bez niego styl wybrany na mapie, a gdy żadnego — antyk), ?zoom= też.
+    const q = new URLSearchParams(location.search);
+    const zoom = q.get('zoom') || '0.75';
+    const theme = q.get('theme') ? `&theme=${encodeURIComponent(q.get('theme'))}` : '';
+    document.getElementById('grid').innerHTML = keys.map((k) => `<iframe src="place.html?key=${k}&zoom=${zoom}${theme}" title="${k}"></iframe>`).join('');
+  </script>
+</body>
+</html>

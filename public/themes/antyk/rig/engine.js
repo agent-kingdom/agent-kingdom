@@ -1,0 +1,340 @@
+'use strict';
+// Antyk: silnik lalki ze stawami — instancja wspólnego KISRig (core/rig.js, docs/RIG.md) z wektorowymi częściami sk7.
+// Jedyny globalny obiekt stylu to window.AkRig: ta sama instancja co KISRig.active() na stronie Antyku (klipy, kompilacja,
+// poseAt), z dodatkami Antyku (rejestr części i rekwizytów, render z warstwami, strój statusu i rodzaju, slot ładunku).
+//
+// ============================================ JAK UŻYWAĆ (dla plików części, rekwizytów i klipów) ============================================
+// Kolejność wczytywania (themes/catalog.js): art.js → rig/skeleton.js → rig/engine.js → parts/*.js → props.js →
+// standard.js → escort.js → clips/*.js → legend.js. Każdy plik zaczyna się strażnikiem
+//   (() => { if (document.documentElement.dataset.theme !== 'antyk') return; … })();
+// bo Ateny (baza antyk) wczytują te same pliki. Kit rysunkowy sk7 (gradienty, ścieżki, dye7…) jest w window.Art.ak7 —
+// czytaj go leniwie, w funkcji części (c.ak7), nigdy przy wczytaniu pliku.
+//
+// CZĘŚCI — AkRig.part(set, key, fn, opts?)
+//   set:  'base' (anatomia wspólna, zapas dla wszystkich), 'hoplite.<status>', 'peltast.<status>' (status: poor, modest,
+//         rich, royal), 'role.<strój>' (panoply, smith, athlete, porter, rower, digger, sleeper — klip wybiera strój polem
+//         set: '<strój>', bez przedrostka role.).
+//         Kolejność szukania części kości: [strój czynności], '<rodzaj>.<status>', '<rodzaj>.modest', 'base'.
+//   key:  torsoB (tylna warstwa tułowia: płaszcz, tarcza na plecach), torso, torsoF (nad bliższym ramieniem: naramiennik),
+//         skirt, head, ua, fa, hand, thigh, shin, foot, hat (tylko stroje: rysuje się w kości głowy).
+//         Klucze kończyn są bez strony: silnik woła je dla N i F (c.far). Można też podać własną część strony: 'uaF', 'footN'.
+//         Strój czynności podmienia wszystko oprócz head i foot (głowa i stopy zostają ze statusu; do zdjęcia hełmu
+//         służy grupa .ak-helm i reguła CSS — AkRig.css).
+//   fn(c) → napis SVG w układzie KOŚCI: staw w (0,0), kość zwisa w +y (ramię od (0,0) do (0, ua)). Ścieżki sk7 w
+//         bezwzględnych u pozy stojącej owijaj w c.kit.at(pivot, svg) = <g transform="translate(−pivot)">.
+//         Punkty obrotu: AkRig.pivots (hip, waist, neck, shoulderN/F, hipJointN/F).
+//   opts: { layer: 'over' } — część rysuje się po dzieciach kości (np. naramiennik nad ramieniem na kości uaN).
+//   c (ctx części): { team '#rrggbb', D (dye7: tm, tk, tunic, fold, vars), sk (SKIN7: limb, thin, face), hair (kolor),
+//         beard (ścieżka brody), mix (zmieszane ziarno: warianty z bitów, jak mix7 w art.js), seed (surowe), kind
+//         ('hoplite' | 'peltast'), tier ('poor'|'modest'|'rich'|'royal'), hero (bool), far (dalsza strona), side ('N'|'F'|''),
+//         key, bone (id kości), set (nazwa stroju albo undefined), light (jasna barwa drużyny), ak7 (kit art.js),
+//         kit (AkRig.kit: pomocniki z parts/base.js), esc (lalka eskorty) }.
+//   Klasy materiałów zostają jak w sk7 (w7sk, w7br, w7tm, w7tk, ck7, pd7, fc7…), więc bliźniaki -m z figure.css działają.
+//   Grupa hełmu w głowie: <g class="ak-helm hm7">…</g> (reguły hełmu na czoło są w rig.css).
+//
+// REKWIZYTY — AkRig.prop(name, { svg, tip, slot, load })
+//   svg: napis albo fn(c) (c jak wyżej, bez kości), w układzie DŁONI: początek = chwyt (grip), +y wzdłuż palców.
+//   tip: [x, y] punkt kontaktu (metadane testów), slot: zalecany slot. load: true — ładunek slotu .tool
+//   (figure.tool(key) silnika; dziś amphora i crate). W klipie: props: { dory: { src: 'dory', slot: 'toolN', rot: … } }
+//   — pole src wskazuje rekwizyt z rejestru (albo podaj svg wprost). Klasy: ak-rp, ak-rp-<klip>-<nazwa>.
+//
+// KLIPY — AkRig.clip(name, def) (format docs/RIG.md §Klipy; pola contacts, note, tip kompilator pomija)
+//   Selektory: act / where / v albo selector: '.w.hero.act-forge .ak-rig' (zakres html[data-theme="antyk"] dokłada silnik).
+//   Bez klipu czynność stoi w pozie 'stand' (act '*', niżej); clips/idle.js rejestruje własny klip act '*' i wygrywa.
+//   Kości: r-<kość> (r-torso ma dwie grupy: torsoB i torso), klatki ak-<klip>-<kość>, czas --ak-t, faza --ak-d, tempo --ak-s.
+//
+// INNE HAKI
+//   AkRig.defs(html)       stałe gradienty (<linearGradient id="ak-…">) do ukrytego <svg id="ak-defs">
+//   AkRig.css(text)        stałe reguły CSS dokładane do arkusza #ak-rig-clips (zawsze z html[data-theme="antyk"] na początku)
+//   AkRig.banner(o)        sztandar (standard.js): { color, vendor, model, effort, tier, hero } → SVG do <g class="rig-banner ak-std">
+//   AkRig.escort(o, api)   eskorta royal (escort.js): dostaje opcje i { figure, puppet } → cały znacznik albo null
+//   AkRig.legend()         figure.legend() (legend.js)
+//   AkRig.figure(o)        jedna postać (bez eskorty): o jak render + { kind, cls, escort: true, banner: false }
+//   AkRig.puppet(o)        sama lalka: { tier, kind, team, seed, hero, escort } → { body, propsB, propsF }
+//   AkRig.loadTool(key)    zawartość slotu ładunku (figure.tool)
+//   AkRig.bones, .foot, .pivots (skeleton.js), .poseAt, .compile, .clips, .routes, .kit (parts/base.js)
+// =================================================================================================================================
+(() => {
+  if (document.documentElement.dataset.theme !== 'antyk') return; // Ateny (baza antyk) mają własną lalkę
+  const pre = window.AkRig || {};
+  const K = window.KISRig;
+  const KINDS = ['hoplite', 'peltast'];
+  const TIERS = ['poor', 'modest', 'rich', 'royal'];
+  const off = typeof location !== 'undefined' && new URLSearchParams(location.search || '').get('rig') === '0';
+  if (!K?.create) { // bez rdzenia: render pusty, art.js zostaje przy rysunku sk7
+    window.AkRig = Object.assign(pre, { ready: false, render: () => '', loadTool: () => '' });
+    return;
+  }
+
+  // ---------- rejestry ----------
+  const RAW = new Map(); // nazwa zestawu → { klucz: { fn, layer } }
+  const PROPS = {};
+  const CSS = [];
+  let setsMemo = null;
+  const warned = new Set();
+  const warnOnce = (msg) => { if (!warned.has(msg)) { warned.add(msg); console.warn(msg); } };
+
+  function part(set, key, fn, opts = {}) {
+    if (!RAW.has(set)) RAW.set(set, {});
+    RAW.get(set)[key] = { fn, layer: opts.layer };
+    setsMemo = null;
+    return api;
+  }
+  function prop(name, def) {
+    PROPS[name] = def;
+    return api;
+  }
+  // Stałe gradienty lalki (prefiks ak-): raz do ukrytego <svg id="ak-defs"> w dokumencie.
+  function defs(html) {
+    if (typeof document.createElementNS !== 'function') return api;
+    let d = document.getElementById('ak-defs');
+    if (!d) {
+      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      svg.setAttribute('aria-hidden', 'true');
+      svg.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden';
+      d = document.createElementNS('http://www.w3.org/2000/svg', 'defs');
+      d.id = 'ak-defs';
+      svg.append(d);
+      (document.body || document.documentElement).append(svg);
+    }
+    d.insertAdjacentHTML('beforeend', html);
+    return api;
+  }
+  function css(text) {
+    CSS.push(text);
+    return api;
+  }
+
+  // ---------- ctx części ----------
+  const dyeMemo = new Map();
+  function enrich(ctx) {
+    const A = window.Art?.ak7;
+    const team = ctx.team || '#a3241f';
+    const mix = A ? A.mix7(ctx.seed || 0) : (ctx.seed >>> 0);
+    let D = dyeMemo.get(team);
+    if (!D && A) { D = A.dye7(team); dyeMemo.set(team, D); }
+    const c = {
+      ...ctx,
+      team,
+      mix,
+      far: ctx.side === 'F',
+      ak7: A,
+      kit: api.kit,
+      D: D || {},
+      light: A ? A.lum7(team) > 0.55 : false,
+    };
+    if (A) {
+      c.sk = A.SKIN7[(mix >>> 3) & 1];
+      c.hair = A.HAIR7[(mix >>> 5) & 3];
+      c.beard = (mix >>> 13) & 1 ? A.BEARD_SHORT7 : A.BEARD_FULL7;
+    }
+    return c;
+  }
+  const safe = (label, fn, c) => {
+    try {
+      return fn(c) || '';
+    } catch (e) {
+      warnOnce(`[AkRig] część ${label}: ${e?.message || e}`);
+      return '';
+    }
+  };
+  const wrapSet = (name, raw) => {
+    const out = {};
+    for (const [key, { fn, layer }] of Object.entries(raw || {})) {
+      out[key] = { svg: (ctx) => safe(`${name}/${key}`, fn, enrich(ctx)), ...(layer ? { layer } : {}) };
+    }
+    return out;
+  };
+  // Zestawy dla silnika: base; '<rodzaj>.<status>' = '<rodzaj>.modest' nadpisany statusem; stroje czynności bez
+  // przedrostka role. (nazwa = pole set klipu). Brakujący klucz silnik bierze z base.
+  function sets() {
+    if (setsMemo) return setsMemo;
+    const S = { base: wrapSet('base', RAW.get('base')) };
+    for (const kind of KINDS) {
+      for (const tier of TIERS) {
+        const name = `${kind}.${tier}`;
+        S[name] = { ...wrapSet(`${kind}.modest`, RAW.get(`${kind}.modest`)), ...wrapSet(name, RAW.get(name)) };
+      }
+    }
+    for (const [name, raw] of RAW) if (name.startsWith('role.')) S[name.slice(5)] = wrapSet(name, raw);
+    setsMemo = { sets: S };
+    return setsMemo;
+  }
+
+  // Rekwizyt bez svg w klipie: z rejestru (src). Rekwizyty eskorty (klipy esc-*) tylko w lalkach eskorty i odwrotnie.
+  function propPart(p, ctx) {
+    const q = PROPS[p.src];
+    if (!q) { if (p.src) warnOnce(`[AkRig] brak rekwizytu ${p.src}`); return ''; }
+    return typeof q.svg === 'function' ? safe(`prop ${p.src}`, q.svg, enrich(ctx)) : q.svg || '';
+  }
+  const isEscClip = (c) => c.escort === true || /^esc-/.test(c.name || '');
+  // Rekwizyty klipu tylko w lalkach, w które klip może trafić: klip z trasą wyłącznie dla bohatera (.w.hero) albo
+  // pomocnika (.w.peltast), dla ubogich (.ak-t-poor) albo bez nich (:not(.ak-t-poor)) nie dokłada rekwizytów innym
+  // lalkom. Każda postać nosi rekwizyty wszystkich swoich klipów (budżet DOM), więc to połowa węzłów rekwizytów.
+  const fitMemo = new Map();
+  function propsFit(c, ctx) {
+    const mk = `${c.name}|${R.clips.size}`; // nowy klip zmienia trasy
+    let f = fitMemo.get(mk);
+    if (!f) {
+      const routes = R.routes.get(c.name) || [];
+      const all = (re) => routes.length > 0 && routes.every((s) => re.test(s));
+      f = {
+        hero: all(/\.w\.(?:[\w-]+\.)*hero\b|\.w\.hero\b/) ? true : all(/\.w\.(?:[\w-]+\.)*peltast\b/) ? false : null,
+        poor: all(/:not\(\.ak-t-poor\)/) ? false : all(/\.ak-t-poor\b(?!\))/) ? true : null,
+        // warianty: trasy z [data-v="N"] (wariant stały dla postaci: z ziarna albo variant legendy)
+        v: all(/\[data-v="\d"\]/) ? new Set(routes.map((s) => s.match(/\[data-v="(\d)"\]/)[1])) : null,
+      };
+      fitMemo.set(mk, f);
+    }
+    const hero = ctx.kind ? ctx.kind === 'hoplite' : ctx.hero !== false;
+    if (f.hero !== null && f.hero !== hero) return false;
+    if (f.poor !== null && f.poor !== (ctx.tier === 'poor')) return false;
+    if (f.v && ctx.v != null && !f.v.has(String(ctx.v))) return false;
+    return true;
+  }
+
+  // ---------- instancja rdzenia ----------
+  const cfg = {
+    ns: 'ak',
+    pfx: 'r',
+    root: 'ak-rig',
+    rootClass: 'rig',
+    cls: { prop: 'ak-rp', set: 'ak-rs', base: 'ak-rb', tier: 'ak-t-' },
+    scope: 'html[data-theme="antyk"]',
+    theme: 'antyk',
+    tag: 'AkRig',
+    styleId: 'ak-rig-clips',
+    baseCss: true,
+    toolSlot: 'N',
+    tiers: TIERS,
+    pairs: [['spar-a', 'spar-b']],
+    bones: () => window.AkRig?.bones || pre.bones,
+    parts: sets,
+    propPart,
+    // Malowane części (themes/antyk/rig/paint-data.js z tools/rig/paint); bez pliku wektor.
+    paint: () => (window.KIS_PAINT || {}).antyk || null,
+    skipProps: (c, ctx) => (ctx.escort ? !isEscClip(c) : isEscClip(c) || !propsFit(c, ctx)),
+    get css() { return CSS.join('') + roleHeadCss(); },
+  };
+  const R = K.create(cfg);
+  // Strój czynności z częścią hat (pilos tragarza, opaska kowala…): w jego klipach hełm (.ak-helm) znika, a twarz pod
+  // zamkniętym hełmem (.ak-closed .fc7) się pokazuje. Eskorta (.ak-esc) zostaje w hełmach.
+  function roleHeadCss() {
+    let s = '';
+    const routes = R.routes;
+    for (const c of R.clips.values()) {
+      if (!c.set || !RAW.get(`role.${c.set}`)?.hat) continue;
+      const sel = (routes.get(c.name) || []).map((x) => x.replace(/\.ak-rig(?=$|\[)/, '.ak-rig:not(.ak-esc)'));
+      if (!sel.length) continue;
+      s += `${sel.map((x) => `${x} .ak-helm`).join(',')}{display:none}`;
+      s += `${sel.map((x) => `${x} .ak-closed .fc7`).join(',')}{display:inline}`;
+    }
+    return s;
+  }
+  const corePuppet = R.puppet;
+
+  // ---------- ładunek slotu .tool ----------
+  function loadTool(key) {
+    const q = PROPS[key];
+    if (!q?.load) return '';
+    return typeof q.svg === 'function' ? safe(`load ${key}`, q.svg, enrich({ team: '#a3241f', seed: 0 })) : q.svg || '';
+  }
+
+  // ---------- lalka ----------
+  const kindOf = (o) => o.kind || (o.hero === false ? 'peltast' : 'hoplite');
+  function puppet({ tier = 'modest', kind, team = '#a3241f', seed = 0, hero, escort = false, tool = '', v } = {}) {
+    const k = kind || (hero === false ? 'peltast' : 'hoplite');
+    const t = TIERS.includes(tier) ? tier : 'modest';
+    return corePuppet({ tier: `${k}.${t}`, team, seed, hero: hero ?? k === 'hoplite', tool, ctx: { tier: t, kind: k, escort, v } });
+  }
+
+  const BOAT_OAR = /<g transform="translate\(5,-6\)"><g class="oar">[\s\S]*?<\/g><\/g>/;
+  // Jedna postać: korzeń .rig.ak-rig (klasy statusu i rodzaju, zmienne ziarna i wełny drużyny), pole trafienia, cień,
+  // tył łodzi, rekwizyty z tyłu, sztandar, ciało (w owijce .ak-mirror — lustro ciała w rejsie, rig.css), przód łodzi,
+  // rekwizyty z przodu.
+  function figure(opts = {}) {
+    const o = { hero: true, toolKey: '', seed: 0, vendor: '', model: '', effort: '', boat: true, banner: true };
+    for (const [key, v] of Object.entries(opts)) if (v !== undefined) o[key] = v;
+    const team = /^#[0-9a-f]{6}$/i.test(o.color || '') ? o.color.toLowerCase() : '#a3241f';
+    const kind = kindOf(o);
+    const hero = kind === 'hoplite';
+    let tier = o.tier;
+    if (!TIERS.includes(tier)) {
+      try { tier = window.modelInfo?.(o.vendor, o.model)?.tier; } catch (e) { tier = ''; }
+      if (!TIERS.includes(tier)) tier = 'modest';
+    }
+    const { v, d, s } = R.seedVars(o.seed);
+    const pup = puppet({ tier, kind, team, seed: o.seed, hero, escort: !!o.escort, tool: o.escort ? '' : loadTool(o.toolKey), v: o.variant ?? v });
+    if (!pup) return '';
+    const A = window.Art?.ak7;
+    const D = dyeMemo.get(team) || (A ? A.dye7(team) : null);
+    if (D && !dyeMemo.has(team)) dyeMemo.set(team, D);
+    const banner = o.banner && !o.escort ? (() => {
+      try { return api.banner?.({ color: team, vendor: o.vendor, model: o.model, effort: o.effort, tier, hero }) || ''; } catch (e) { warnOnce(`[AkRig] sztandar: ${e?.message}`); return ''; }
+    })() : '';
+    const boat = o.boat && !o.escort && A?.boatBack ? A : null;
+    const hit = hero ? '<rect class="ak-hit" x="-4.8" y="-31.5" width="9.6" height="31.5" fill="none" pointer-events="all"/>'
+      : '<rect class="ak-hit" x="-4.6" y="-32" width="9.2" height="32" fill="none" pointer-events="all"/>';
+    const shadow = hero ? '<ellipse class="shadow r-shadow" cx="0" cy="0.4" rx="8" ry="3"/>' : '<ellipse class="shadow r-shadow" cx="0" cy="0.4" rx="7.6" ry="2.9"/>';
+    const cls = `rig ak-rig ak-t-${tier} ak-${kind}${o.escort ? ' ak-esc' : ''}${o.cls ? ` ${o.cls}` : ''}`;
+    return `<g class="${cls}" data-v="${o.variant ?? v}" data-tier="${tier}" data-vendor="${o.vendor}" data-tool="${o.toolKey}" style="--ak-d:${d}s;--ak-s:${s}${D ? `;${D.vars}` : ''}">`
+      + hit + shadow
+      + (boat ? boat.boatBack(team) : '')
+      + `<g class="propsB">${pup.propsB}</g>`
+      + `<g class="rig-banner ak-std">${banner}</g>`
+      + `<g class="ak-mirror">${pup.body}</g>`
+      + (boat ? boat.boatFront(team).replace(BOAT_OAR, '') : '')
+      + `<g class="propsF">${pup.propsF}</g>`
+      + '</g>';
+  }
+
+  // figure.render (CONTRACT §3.1): postać albo — u statusu royal, gdy jest escort.js — król z eskortą. Nigdy nie rzuca.
+  function render(opts = {}) {
+    try {
+      const o = { ...opts };
+      if (api.escort) {
+        let tier = o.tier;
+        if (!TIERS.includes(tier)) { try { tier = window.modelInfo?.(o.vendor, o.model)?.tier; } catch (e) { tier = ''; } }
+        if (tier === 'royal') {
+          const out = api.escort({ ...o, tier }, { figure, puppet });
+          if (out) return out;
+        }
+      }
+      return figure(o);
+    } catch (e) {
+      warnOnce(`[AkRig] render: ${e?.message || e}`);
+      return '';
+    }
+  }
+
+  // ---------- poza zapasowa ----------
+  // Spartanin stoi swobodnie i oddycha. To klip act '*' dla każdej czynności bez własnego klipu (pliki klipów jeszcze
+  // puste); clips/idle.js rejestruje później własny klip act '*', który go zastępuje.
+  R.clip('stand', {
+    act: '*',
+    dur: 6.4,
+    keys: [
+      { t: 0, hip: [-0.2, -15.72], lean: 1, head: -1, footN: [1.9, 0], footF: [-1.8, 0], handN: [1.9, -14.4], handNa: -8, handF: [-1.7, -14.5], handFa: 6 },
+      { t: 3.2, hip: [-0.1, -15.62], lean: 2.2, head: -3, handN: [2.1, -14.6], handNa: -10, handF: [-1.5, -14.65], handFa: 4 },
+      { t: 6.4, hip: [-0.2, -15.72], lean: 1, head: -1, handN: [1.9, -14.4], handNa: -8, handF: [-1.7, -14.5], handFa: 6 },
+    ],
+  });
+
+  const api = Object.assign(R, {
+    ...pre,
+    ready: !off,
+    render,
+    figure,
+    puppet,
+    part,
+    prop,
+    css,
+    defs,
+    loadTool,
+    props: PROPS,
+    partsRaw: RAW,
+    kit: pre.kit || {},
+    enrich,
+  });
+  window.AkRig = api;
+})();

@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Agent Kingdom — agenci przy pracy</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-10 -10 20 20'%3E%3Ccircle r='8.6' fill='%23a3241f' stroke='%23c99a45' stroke-width='1.8'/%3E%3Cpath d='M-3,3.6 L0,-4 L3,3.6' fill='none' stroke='%23f3e5c4' stroke-width='1.8'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+  <!-- Ładowarka: rejestr stylów mapy, katalog stylów (themes/catalog.js) i boot, który wstawia arkusze stylu od razu,
+       a skrypty rdzenia, stylu i silnika (core/app.js) po kolei, po wczytaniu dokumentu. -->
+  <script src="core/themes.js"></script>
+  <script src="themes/catalog.js"></script>
+  <script src="core/i18n.js"></script>
+  <script src="core/boot.js"></script>
+</head>
+<body>
+  <header class="hud">
+    <div class="brand">
+      <span class="brand-logo-wrap" id="brandLogoWrap">
+        <svg class="emblem" viewBox="-10 -10 20 20" aria-hidden="true"><circle r="9" fill="#a3241f" stroke="#c99a45" stroke-width="1.6"/><circle r="6.6" fill="none" stroke="#7a1712" stroke-width=".6"/><path d="M-3.4,4 L0,-4.6 L3.4,4" fill="none" stroke="#f3e5c4" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"/></svg>
+      </span>
+      <div>
+        <h1 id="brandTitle">Agent Kingdom</h1>
+      </div>
+    </div>
+    <div class="hud-pop-wrap treas-wrap">
+        <button type="button" class="plate treas" id="treasury" aria-haspopup="true" aria-expanded="false" aria-controls="treasuryMenu" title="Skarbiec: ile zostało z limitów planu" hidden></button>
+        <div class="hud-pop treasury-menu parchment" id="treasuryMenu" role="group" aria-label="Skarbiec" hidden></div>
+    </div>
+    <div class="stats" id="stats"></div>
+    <div class="hud-center">
+      <button type="button" class="plate hud-add-btn icon-only" id="hudAddGoal" title="Nowy cel lub zadanie" aria-label="Nowy cel lub zadanie"><svg class="ico add-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.5v15M4.5 12h15" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/></svg></button>
+    </div>
+    <div class="controls">
+      <div class="hud-pop-wrap">
+        <button type="button" class="plate icon-only" id="toggleView" aria-haspopup="true" aria-expanded="false" aria-controls="viewMenu" aria-label="Widok" title="Widok: wygląd mapy, dźwięk, źródło danych i język"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" fill="none" stroke="currentColor" stroke-width="1.8"/></svg><span class="lbl">Widok</span></button>
+        <div class="hud-pop view-menu parchment" id="viewMenu" role="group" aria-label="Widok" hidden>
+          <p class="vm-h" data-i18n-en="Map">Mapa</p>
+          <div class="vm-row vm-theme"><!-- #themePick przenoszony tu przy starcie (app.js) --></div>
+          <div class="vm-row"><button type="button" class="plate vm-switch" id="toggleNames" aria-pressed="true" title="Nazwy zadań nad budowami">Nazwy zadań nad budowami</button></div>
+          <div class="vm-row"><button type="button" class="plate vm-switch" id="toggleLabels" aria-pressed="false" title="Nazwy miejsc i opisy nad wojownikami">Opisy miejsc i postaci</button></div>
+          <div class="vm-row"><button type="button" class="plate vm-switch" id="toggleSound" aria-pressed="true" title="Gong, gdy ktoś czeka w pałacu na Twoją decyzję; trzask ogniska, gdy ktoś przychodzi do obozu"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor"/><path class="waves" d="M15.54 8.46a5 5 0 0 1 0 7.07 M19.07 4.93a10 10 0 0 1 0 14.14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path class="mute" d="M23 9l-6 6 M17 9l6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span class="lbl">Dźwięki</span></button></div>
+          <p class="vm-h" data-i18n-en="Data">Dane</p>
+          <div class="vm-row"><span class="vm-l" data-i18n-en="Source">Źródło</span><select id="modeSelect" class="plate mode-select" aria-label="Źródło danych" title="Źródło danych: Na żywo lub Pokaz (Demo)">
+        <option value="live" selected>● Na żywo</option>
+        <option value="demo">◎ Pokaz</option>
+      </select></div>
+          <div class="vm-row"><span class="vm-l" data-i18n-en="Language">Język</span><button type="button" class="plate" id="toggleLang" aria-label="Język / Language" title="Przełącz język (PL / EN)">PL</button></div>
+          <hr>
+          <div class="vm-row"><button type="button" class="plate vm-link" id="toggleSettings" aria-haspopup="dialog" aria-expanded="false" aria-pressed="false" aria-controls="settingsPanel" aria-label="Ustawienia" title="Ustawienia krainy, projektów i skilli"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" fill="none" stroke="currentColor" stroke-width="1.8"/></svg><span class="lbl">Wszystkie ustawienia…</span></button></div>
+          <span class="conn" id="conn" hidden><i></i><span>łączenie…</span></span>
+        </div>
+      </div>
+      <button type="button" class="plate icon-only" id="toggleLegend" aria-haspopup="dialog" aria-expanded="false" aria-pressed="false" aria-controls="legendPanel" aria-label="Legenda" title="Legenda: kto jest jakim modelem i co oznacza każda postać"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" fill="none" stroke="currentColor" stroke-width="1.8"/><line x1="9" y1="7" x2="15" y2="7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><line x1="9" y1="11" x2="13" y2="11" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span class="lbl">Legenda</span></button>
+      <div class="hud-pop-wrap">
+        <button type="button" class="plate hud-help-btn" id="toggleHelp" aria-haspopup="true" aria-expanded="false" aria-controls="helpMenu" aria-label="Pomoc: co jest czym" title="Pomoc: co jest czym">?</button>
+        <div class="hud-pop help-menu parchment" id="helpMenu" role="note" hidden></div>
+      </div>
+    </div>
+    <div class="hud-banner" id="hudBanner" role="status" hidden></div>
+  </header>
+  <!-- Legenda postaci (core/legend.js) oraz Ustawienia krainy (core/settings.js): rozwijają się spod paska. -->
+  <section class="legend parchment" id="legendPanel" role="dialog" aria-labelledby="legendHead" hidden></section>
+  <section class="legend settings-panel parchment" id="settingsPanel" role="dialog" aria-labelledby="settingsHead" hidden></section>
+
+  <main class="stage">
+    <!-- Panel „Tematy” (core/topics.js): na czym stoisz w każdym projekcie — tematy z rejestru, gałęzie, worktree
+         i żywe sesje. Lewa kolumna sceny, domyślnie zwinięta (widać sam uchwyt z licznikiem); węziej blok pod Budowami. -->
+    <button type="button" class="side-tab topics-tab" id="toggleTopics" aria-controls="topicsPanel" aria-expanded="false" title="Rozwiń panel Tematy" aria-label="Rozwiń panel Tematy"><svg viewBox="0 0 10 16" aria-hidden="true"><path d="M7 2L2 8l5 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="tt-text" aria-hidden="true"><span class="tt-lbl">Tematy</span><span class="tt-cnt" id="topicsCount"></span></span></button>
+    <!-- Brzeg otwartego panelu Tematy: przeciągnięcie zmienia jego szerokość (strzałki, Home/End, dwuklik albo Enter —
+         domyślna; uchwyt zwijania pociągnięty w bok robi to samo). Znak chwytu (kropki nad i pod uchwytem) widać zawsze,
+         linię brzegu po najechaniu; na wąskim ekranie brzegu nie ma. -->
+    <div class="tp-grip" id="topicsGrip" role="separator" aria-orientation="vertical" aria-controls="topicsPanel" aria-label="Szerokość panelu Tematy" aria-valuemin="280" aria-valuemax="760" aria-valuenow="340" aria-valuetext="340 px" tabindex="0" title="Przeciągnij, żeby poszerzyć albo zwęzić panel · strzałki: o 20 px (z Shift o 80 px) · dwuklik albo Enter: domyślna szerokość"></div>
+    <aside class="side topics parchment" id="topicsPanel" aria-labelledby="topicsHead">
+      <div class="tp-topbar">
+        <h2><button type="button" id="topicsHead" aria-controls="topicsBody" aria-expanded="false">Tematy</button></h2>
+        <div class="tp-search-wrap">
+          <span class="tp-search-ico" aria-hidden="true">🔍</span>
+          <input type="search" id="topicsSearch" class="tp-search" placeholder="Szukaj tematu, gałęzi, :portu…" aria-label="Szukaj tematu po nazwie lub fragmencie opisu" autocomplete="off" spellcheck="false" />
+          <button type="button" id="topicsSearchClear" class="tp-search-clear" title="Wyczyść wyszukiwanie (Esc)" aria-label="Wyczyść wyszukiwanie" hidden>×</button>
+        </div>
+      </div>
+      <div class="tp-pills-bar" id="topicsPills" role="toolbar" aria-label="Szybkie filtry tematów">
+        <button type="button" class="tp-pill active" data-filter="all">Wszystkie</button>
+        <button type="button" class="tp-pill" data-filter="active">🔥 Aktywne</button>
+        <button type="button" class="tp-pill" data-filter="port">🌐 Z portem</button>
+        <button type="button" class="tp-pill" data-filter="merge">⏳ Do merge</button>
+        <button type="button" class="tp-pill" data-filter="clickup">CU Taski</button>
+      </div>
+      <p class="tp-sum" id="topicsSum"></p>
+      <div class="tp-body" id="topicsBody"><p class="none">Wczytywanie tematów…</p></div>
+    </aside>
+
+    <div class="map-wrap" id="mapWrap">
+      <svg id="map" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Mapa agentów przy pracy">
+        <defs id="defs"></defs>
+        <g id="terrain"></g>
+        <g id="ground"></g>
+        <g id="objects"></g>
+        <g id="labels"></g>
+      </svg>
+      <button type="button" class="plate map-fit" id="fitView" aria-label="Cała mapa"><svg class="ico" viewBox="0 0 24 24" style="width:14px;height:14px;vertical-align:-2px;margin-right:4px;" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="full">Cała mapa</span><span class="short">Mapa</span></button>
+      <canvas class="minimap" id="minimap" width="252" height="150" aria-label="Minimapa — kliknij, żeby przenieść widok"></canvas>
+      <div class="theme-pick" id="themePick" role="group" aria-labelledby="themePickLbl" hidden><span class="seg-lbl" id="themePickLbl">Styl mapy</span><div class="seg" id="themeSeg"></div></div>
+      <section class="chronicle parchment" id="chronicle">
+        <h2><button type="button" id="toggleChronicle">Kronika</button></h2>
+        <ol id="log"></ol>
+      </section>
+      <div class="empty parchment" id="empty" hidden>
+        <h2>Cisza na polach Lakonii</h2>
+        <p>Żaden agent teraz nie pracuje. Uruchom sesję Claude Code albo włącz <button type="button" class="plate" data-mode="demo">Pokaz</button></p>
+      </div>
+      <div class="tip parchment" id="tip" hidden></div>
+      <p class="hint">kółko myszy: przybliżenie · przeciągnij: przesuń · najedź: szczegóły · klik w budowę: przybliż · dwuklik: cała mapa</p>
+    </div>
+
+    <!-- Plan budowy: plan.md sesji, lista zadań Claude Code i workflowy (otwiera przycisk „Plan” w panelu Budowy). -->
+    <section class="plan-drawer parchment" id="planDrawer" role="dialog" aria-modal="false" aria-labelledby="planTitle" hidden>
+      <header class="pd-head">
+        <button type="button" class="pd-close" id="planClose" aria-label="Zamknij plan (Esc)" title="Zamknij (Esc)"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2.5 2.5l9 9M11.5 2.5l-9 9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+        <p class="pd-kicker" id="planKicker">Plan budowy</p>
+        <h2 id="planTitle"></h2>
+        <p class="pd-meta" id="planMeta"></p>
+      </header>
+      <div class="pd-body" id="planBody" tabindex="0" aria-label="Treść planu">
+        <div id="planSummary"></div>
+        <div class="md" id="planDoc"></div>
+      </div>
+    </section>
+
+    <aside class="side parchment" id="sidePanel">
+      <h2>Budowy</h2>
+      <div id="siteList"></div>
+      <h3>Produkty</h3>
+      <div class="products" id="products"></div>
+    </aside>
+    <button type="button" class="side-tab" id="toggleSide" aria-controls="sidePanel" aria-expanded="true" title="Zwiń panel boczny" aria-label="Zwiń panel boczny"><svg viewBox="0 0 10 16" aria-hidden="true"><path d="M3 2l5 6-5 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  </main>
+
+  <!-- MODAL: Nowy Cel / Zadanie / Edycja -->
+  <div class="tp-modal-overlay" id="goalModal" hidden>
+    <div class="tp-modal-box" role="dialog" aria-modal="true" aria-labelledby="goalModalTitle">
+      <header class="tp-modal-head">
+        <h3 id="goalModalTitle">Nowy Cel / Zadanie</h3>
+        <button type="button" class="tp-modal-close" id="goalModalClose" aria-label="Zamknij (Esc)">✕</button>
+      </header>
+      <form id="goalModalForm" class="tp-modal-body">
+        <input type="hidden" name="topicId" value="" />
+        <label class="tp-flbl">
+          <span>Cel zadania (Goal — kiedy uznajemy za skończone):</span>
+          <input type="text" class="tp-finp" name="goal" placeholder="np. Gotowy moduł eksportu PDF i merge do mastera" required autofocus />
+        </label>
+        <div class="tp-frow">
+          <label class="tp-flbl">
+            <span>Projekt / Obszar:</span>
+            <input type="text" class="tp-finp" name="project" placeholder="np. ShopFlow, Design System" />
+          </label>
+          <label class="tp-flbl">
+            <span>Nazwa / Gałąź (opcjonalnie):</span>
+            <input type="text" class="tp-finp" name="branch" placeholder="np. feat/pdf-export" />
+          </label>
+        </div>
+        <div class="tp-flbl" id="goalModalCuRow">
+          <span>Task w ClickUpie (link lub kod CU-…):</span>
+          <input type="text" class="tp-finp" name="clickup" placeholder="np. CU-12345abc lub https://app.clickup.com/t/…" />
+        </div>
+        <label class="tp-flbl">
+          <span>Następny krok (co robimy w pierwszej kolejności):</span>
+          <input type="text" class="tp-finp" name="next" placeholder="np. Napisać test jednostkowy i przygotować schemat" />
+        </label>
+        <div id="goalModalErr" class="tp-form-err" hidden></div>
+        <footer class="tp-modal-foot">
+          <button type="button" class="tp-btn-secondary" id="goalModalCancel">Anuluj</button>
+          <button type="submit" class="tp-btn-primary" id="goalModalSubmit">Zapisz cel</button>
+        </footer>
+      </form>
+    </div>
+  </div>
+</body>
+</html>

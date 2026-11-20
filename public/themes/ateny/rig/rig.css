@@ -1,0 +1,34 @@
+/* Ateny: lalka ze stawami (docs/RIG.md; silnik: core/rig.js). Tu jest tylko to, co stałe; @keyframes i przypisanie
+   klipów do czynności wstawia AtRig.compile() (KISRig). Żadnych filtrów CSS na obrazach: cień to wektor na ziemi. */
+
+/* Każda kość obraca się wokół swojego (0,0): staw stoi w zewnętrznym <g transform>, wewnętrzny dostaje animację. */
+.rig g { transform-box: view-box; transform-origin: 0 0; }
+
+/* Rekwizyty i dodatki stroju są w znacznikach od początku, a pokazuje je reguła klipu ich czynności. */
+.rig .rp, .rig .rs { display: none; }
+
+/* Napisy na fladze nie mogą być lustrzane, gdy silnik odbija postać. */
+.w[transform*="scale(-"] .rig-flip { transform: scaleX(-1); }
+
+/* Obóz: sztandar znika (jak dotąd), śpiącego poznać po barwie stroju. */
+.w.act-camp .rig-banner { display: none; }
+
+/* Rejs: fala kołysze łodzią razem z wioślarzem. To jedyne kołysanie całą postacią i dotyczy samej łodzi na wodzie. */
+@media (prefers-reduced-motion: no-preference) {
+  .w.act-sail .rig { animation: rig-boat-wave 2.4s ease-in-out infinite alternate; transform-origin: 0 4px; }
+  @keyframes rig-boat-wave {
+    0% { transform: translateY(-0.8px) rotate(-1.5deg); }
+    100% { transform: translateY(0.8px) rotate(1.8deg); }
+  }
+}
+
+/* Wydajność. Chrome robi z każdej animowanej kości osobną warstwę kompozytora. will-change: contents wyłącza to promowanie
+   w poddrzewie lalki: zmierzone 31.10 przy 30 do 35 lalkach ok. 1170 warstw bez reguły, ok. 500 z regułą i 4,1 → 5,4 kl./s
+   przy tym samym obciążeniu (Chrome bez GPU, out/perf-start/m.cjs). Reguła zostaje. */
+.w .rig { will-change: contents; }
+
+/* Postać poza ekranem nie liczy animacji (klasę daje scanView w rig.js). */
+.w.rig-off .rig g { animation-play-state: paused !important; }
+
+/* Rzadsze kroki i stojące dłonie przy k < 1 sprawdzone 31.10 parami: 10,8 wobec 10,9 kl./s, więc bez zysku i bez reguły.
+   Główny wątek jest zajęty w ok. 100 % także bez nich; styl to ok. 200 ms na sekundę, skrypt ok. 60 ms. */

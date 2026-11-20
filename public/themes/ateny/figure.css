@@ -1,0 +1,360 @@
+/* Ateny: postacie (architekt i rzemieślnik) na szkielecie sk7, kanon 7 głów — .ai/postacie/SPEC.md §2.2 i §7.2,
+   .ai/ateny/BIBLIA.md §3.9. Reguły zaczynają się od html[data-theme="ateny"]: arkusz postaci Antyku dotyczy tylko
+   Antyku, więc pozy specjalne (klęk, sen), kąty póz bez ruchu i gradienty postaci Aten są tutaj. Nowych @keyframes dla
+   części postaci nie ma; własne animacje to barwy farby na pędzlu malarza (zastępuje palette ze style.css) i znaki
+   dostawców postaci zastępczej (na końcu pliku). */
+
+/* Gradienty materiałów jako zmienne: postać odbita w lewo (silnik: scale(-k,k)) dostaje bliźniaki -m, więc światło
+   zostaje z prawej. Odcień skóry i chitonu wybiera klasa at-k* / at-c* na .fig (warianty z seed). */
+html[data-theme="ateny"] .w {
+  --ask0: url(#at-w-sk0); --ask1: url(#at-w-sk1); --ask2: url(#at-w-sk2); --ask3: url(#at-w-sk3); --ask4: url(#at-w-sk4);
+  --ach0: url(#at-w-ch0); --ach1: url(#at-w-ch1); --ach2: url(#at-w-ch2);
+  --afd: url(#at-w-fd); --afe: url(#at-w-fe); --ahr: url(#at-w-hr);
+}
+html[data-theme="ateny"] .w[transform*="scale(-"] {
+  --ask0: url(#at-w-sk0-m); --ask1: url(#at-w-sk1-m); --ask2: url(#at-w-sk2-m); --ask3: url(#at-w-sk3-m); --ask4: url(#at-w-sk4-m);
+  --ach0: url(#at-w-ch0-m); --ach1: url(#at-w-ch1-m); --ach2: url(#at-w-ch2-m);
+  --afd: url(#at-w-fd-m); --afe: url(#at-w-fe-m); --ahr: url(#at-w-hr-m);
+}
+html[data-theme="ateny"] .w .at-k0 { --ask: var(--ask0); --askl: #6a4128; }
+html[data-theme="ateny"] .w .at-k1 { --ask: var(--ask1); --askl: #5f3b22; }
+html[data-theme="ateny"] .w .at-k2 { --ask: var(--ask2); --askl: #6e4a2e; }
+html[data-theme="ateny"] .w .at-k3 { --ask: var(--ask3); --askl: #573a22; }
+html[data-theme="ateny"] .w .at-k4 { --ask: var(--ask4); --askl: #50341d; }
+html[data-theme="ateny"] .w .at-c0 { --ach: var(--ach0); }
+html[data-theme="ateny"] .w .at-c1 { --ach: var(--ach1); }
+html[data-theme="ateny"] .w .at-c2 { --ach: var(--ach2); }
+html[data-theme="ateny"] .w .ask { fill: var(--ask); stroke: var(--askl); }
+html[data-theme="ateny"] .w .askn { fill: var(--ask); }
+html[data-theme="ateny"] .w .ach { fill: var(--ach); }
+html[data-theme="ateny"] .w .afd { fill: var(--afd); }
+html[data-theme="ateny"] .w .ahr { fill: var(--ahr); }
+html[data-theme="ateny"] .w .afe { fill: var(--afe); }
+
+/* Szkielet sk7: pozy specjalne jako przełączane rysunki (bez nowych animacji). */
+html[data-theme="ateny"] .w .fig.sk7 .kneel,
+html[data-theme="ateny"] .w .fig.sk7 .hm-off,
+html[data-theme="ateny"] .w .fig.sk7 .helmoff { display: none; }
+/* Klęk przed Buleuterionem: ciało opada o 8,5 (prawdziwe biodro −15,8 → 7,3 nad ziemią), nogi klęczącego zamiast
+   zwykłych, dolny pas himationu schowany (himation leży na kolanie w .kneel). */
+html[data-theme="ateny"] .w.act-palace .fig.sk7 { transform: translateY(8.5px); }
+html[data-theme="ateny"] .w.act-palace .fig.sk7 .leg,
+html[data-theme="ateny"] .w.act-palace .fig.sk7 .at-hem { display: none; }
+html[data-theme="ateny"] .w.act-palace .fig.sk7 .kneel { display: inline; }
+/* Sen po sympozjonie: nakrycie leży przy głowie, oczy zamknięte. */
+html[data-theme="ateny"] .w.act-camp .fig.sk7 .hm-on { display: none; }
+html[data-theme="ateny"] .w.act-camp .fig.sk7 .hm-off,
+html[data-theme="ateny"] .w.act-camp .fig.sk7 .helmoff { display: inline; }
+
+/* Kąty póz. Statyczny transform ramienia jest kątem bazowym pozy: działająca animacja silnika i tak go przykrywa,
+   a przy prefers-reduced-motion zostaje sam (każda czynność czytelna bez ruchu). */
+html[data-theme="ateny"] .w.act-forge .fig.sk7 .arm { transform: rotate(-120deg); }
+html[data-theme="ateny"] .w.act-scribe .fig.sk7 .arm { transform: rotate(-65deg); }
+html[data-theme="ateny"] .w.act-painter .fig.sk7 .arm { transform: rotate(-90deg); }
+html[data-theme="ateny"] .w.act-treasury .fig.sk7 .arm { transform: rotate(-50deg); }
+html[data-theme="ateny"] .w.act-site .fig.sk7 .arm { transform: rotate(-110deg); }
+html[data-theme="ateny"] .w.act-palace .fig.sk7 .arm { transform: rotate(-158deg); }
+/* Klęczący trzyma gałązkę uniesioną w przód: stały kąt na grupie at-arm dodaje się do błagania silnika (−150…−165°),
+   więc ramię chodzi w zakresie −123…−138° i nie zasłania twarzy. */
+html[data-theme="ateny"] .w.act-palace .fig.sk7 .at-arm { transform: rotate(27deg); }
+html[data-theme="ateny"] .w.act-sail .fig.sk7 .arm { transform: rotate(-78deg); }
+/* Czytanie zwoju na wysokości piersi, tuż nad blatem stołu w Metroonie (BIBLIA §2.2, §3.7). */
+html[data-theme="ateny"] .w.act-archive .fig.sk7 .arm { transform: rotate(-78deg); }
+/* Cios w worek (korykos): ramię bez animacji, kąt na rodzaj postaci, tak żeby pięść w szczycie pchnięcia (+7)
+   dotykała przedniej części worka i nie przechodziła przez niego. */
+html[data-theme="ateny"] .w.hero.act-drill .fig.sk7 .arm { transform: rotate(-62deg); }
+html[data-theme="ateny"] .w.peltast.act-drill .fig.sk7 .arm { transform: rotate(-88deg); }
+/* Noszenie amfory i worka: ramię uniesione nad głowę i lekko w tył (nie zasłania twarzy), naczynie na plecach za głową. */
+html[data-theme="ateny"] .w.act-carry .fig.sk7 .arm,
+html[data-theme="ateny"] .w.act-harbor .fig.sk7 .arm { transform: rotate(-196deg); }
+/* Worek z Mennicy przy noszeniu zwisa z uniesionej dłoni za głowę (w samej Mennicy wisi z dłoni w lift). */
+html[data-theme="ateny"] .w.act-carry .fig.sk7 .tool .t7s { transform: rotate(-146deg); transform-origin: 0 11.2px; }
+/* Młot rzemieślnika (mniejsza skala, kowadło dalej w jednostkach postaci): obrót narzędzia wokół dłoni, żeby obuch
+   w klatce 55% trafiał w robotę na kowadle, a nie w jego przednią ścianę (SPEC §7.2 R5). */
+html[data-theme="ateny"] .w.peltast.act-forge .fig.sk7 .tool .t7 { transform: rotate(-27deg); transform-origin: 0 11.2px; }
+
+/* Farba na pędzlu malarza waz: czarny połysk, miltos, biała angoba (zamiast barw płótna z palette w style.css). */
+html[data-theme="ateny"] .w.act-painter .paint { fill: #1e1712; }
+@media (prefers-reduced-motion: no-preference) {
+  html[data-theme="ateny"] .w.act-painter .paint { animation-name: atPalette; }
+  @keyframes atPalette { 0% { fill: #1e1712; } 33% { fill: #a5482a; } 66% { fill: #e9dfc8; } }
+}
+
+/* Rejs łodzią gońca: łódź rzemieślnika jest powiększona do wielkości przycumowanej (art.js), więc wiosło w jego dłoni
+   jest o 1/5 dłuższe, żeby pióro sięgało wody pod dnem większego kadłuba. */
+html[data-theme="ateny"] .w.peltast.act-sail .fig.sk7 .tool .t7o { transform: scale(1.2); transform-origin: 0 11.2px; }
+
+/* ============================================================
+   OPCJA C (HYBRYDA): Dynamiczne role ateńskie i żywy chód nóg
+   ============================================================ */
+/* ============================================================
+   OPCJA C (HYBRYDA): Dynamiczne role ateńskie i żywy chód nóg
+   ============================================================ */
+/* Domyślnie ukrywamy duszki roli i walk-cycle */
+:is(html[data-theme="ateny"], [data-theme="ateny"]) .hybrid-citizen .role-sprite { display: none; }
+:is(html[data-theme="ateny"], [data-theme="ateny"]) .hybrid-citizen .walk-cycle { display: none; }
+
+/* 1. Domyślnie (spoczynek, czytelnia, archiwum, skarbiec): Mędrzec ze zwojem */
+:is(html[data-theme="ateny"], [data-theme="ateny"]) .w:not(.act-forge):not(.act-drill):not(.act-painter):not(.act-sail):not(.act-harbor):not(.act-boats):not(.act-walk):not(.act-carry):not(.act-palace) .hybrid-citizen .role-archive {
+  display: inline;
+}
+
+/* 2. Kowal w kuźni (.act-forge): Kowal z młotem i kowadłem */
+:is(html[data-theme="ateny"], [data-theme="ateny"]) .w.act-forge .hybrid-citizen .role-forge {
+  display: inline;
+}
+
+/* 3. Palestra / ćwiczenia (.act-drill): Atletyczny bokser w ciosie */
+:is(html[data-theme="ateny"], [data-theme="ateny"]) .w.act-drill .hybrid-citizen .role-boxer {
+  display: inline;
+}
+
+/* 4. Malarz (pracownia waz, projekty): Malarz w geście malowania */
+:is(html[data-theme="ateny"], [data-theme="ateny"]) .w.act-painter .hybrid-citizen .role-painter {
+  display: inline;
+}
+
+/* 5. Pałac / Buleuterion (.act-palace): Klęczący błagalnik z gałązką oliwną */
+:is(html[data-theme="ateny"], [data-theme="ateny"]) .w.act-palace .hybrid-citizen .role-kneel {
+  display: inline;
+}
+
+/* 6. Żeglarz w porcie i w łodzi (.act-sail, .act-harbor, .act-boats) */
+:is(html[data-theme="ateny"], [data-theme="ateny"]) .w:is(.act-sail, .act-harbor, .act-boats) .hybrid-citizen .role-sail {
+  display: inline;
+}
+
+/* Obóz (drzemka): sztandar znika */
+:is(html[data-theme="ateny"], [data-theme="ateny"]) .w.act-camp .hybrid-citizen .std,
+:is(html[data-theme="ateny"], [data-theme="ateny"]) .w.act-camp .hybrid-citizen .standard {
+  display: none !important;
+}
+
+/* ============================================================
+   RUCHY I ANIMACJE AKTYWNOŚCI
+   ============================================================ */
+
+/* A. Boks i ćwiczenia w palestrze (.act-drill): dynamiczne ciosy bokserskie */
+:is(html[data-theme="ateny"], [data-theme="ateny"]) .w.act-drill .hybrid-citizen .role-boxer {
+  animation: athletePunch 0.92s ease-in-out infinite;
+  transform-origin: 0px 0px;
+}
+@keyframes athletePunch {
+  0%, 100% { transform: translateX(0) scaleX(1); }
+  25% { transform: translateX(3px) scaleX(1.05) rotate(1.5deg); }
+  40% { transform: translateX(1px) scaleX(1); }
+  60% { transform: translateX(5px) scaleX(1.07) rotate(-1.5deg); }
+  75% { transform: translateX(1.5px) scaleX(1.01); }
+}
+
+/* B. Malarz pędzlem (.act-painter): płynne pociągnięcia pędzla */
+:is(html[data-theme="ateny"], [data-theme="ateny"]) .w.act-painter .hybrid-citizen .role-painter {
+  animation: artistBrushStroke 1.35s ease-in-out infinite;
+  transform-origin: -4px 0px;
+}
+@keyframes artistBrushStroke {
+  0%, 100% { transform: translate(0, 0) rotate(0deg); }
+  25% { transform: translate(2.5px, -2px) rotate(3deg); }
+  50% { transform: translate(4px, -0.8px) rotate(4.5deg); }
+  75% { transform: translate(1px, -2.5px) rotate(1.5deg); }
+}
+
+/* C. Klęk błagalny przed Pałacem (.act-palace): uroczysty pokłon z gałązką oliwną */
+:is(html[data-theme="ateny"], [data-theme="ateny"]) .w.act-palace .hybrid-citizen .role-kneel {
+  animation: suppliantPlead 3.0s ease-in-out infinite alternate;
+  transform-origin: 0px 1px;
+}
+@keyframes suppliantPlead {
+  0% { transform: translateY(0) rotate(0deg); }
+  100% { transform: translateY(-0.9px) rotate(-2deg); }
+}
+
+/* D. Kowal w kuźni (.act-forge): uderzenia młota kowalskiego w kowadło */
+:is(html[data-theme="ateny"], [data-theme="ateny"]) .w.act-forge .hybrid-citizen .role-forge {
+  animation: blacksmithHammer 1.15s cubic-bezier(.4, 0, .2, 1) infinite;
+  transform-origin: 10px 0px;
+}
+@keyframes blacksmithHammer {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  35% { transform: translateY(-2.5px) rotate(-5deg); }
+  48% { transform: translateY(2.2px) rotate(3.5deg); }
+  65% { transform: translateY(0.5px) rotate(0.5deg); }
+}
+
+/* E. Wiosłowanie w łodzi na morzu (.act-sail): obrót wiosła i pochylenie żeglarza */
+:is(html[data-theme="ateny"], [data-theme="ateny"]) .w.act-sail .hybrid-citizen .role-sail {
+  animation: athensSailorRow 1.4s ease-in-out infinite;
+  transform-origin: 0px 0px;
+  clip-path: inset(0 0 6px 0);
+}
+@keyframes athensSailorRow {
+  0%, 100% { transform: rotate(-5deg) translate(-1.5px, 0.5px); }
+  35% { transform: rotate(6deg) translate(2.5px, -0.5px); }
+  50% { transform: rotate(7.5deg) translate(3px, 0px); }
+  85% { transform: rotate(-3deg) translate(-0.5px, 1px); }
+}
+:is(html[data-theme="ateny"], [data-theme="ateny"]) .w.act-sail .boatf .oar {
+  animation: athensRowOar 1.4s ease-in-out infinite;
+  transform-origin: 0px 0px;
+}
+@keyframes athensRowOar {
+  0%, 100% { transform: rotate(-24deg); }
+  35% { transform: rotate(18deg) translateY(-1px); }
+  50% { transform: rotate(25deg) translateY(0px); }
+  85% { transform: rotate(-16deg) translateY(1.5px); }
+}
+
+/* F. Archiwa / badania (.act-archive, .act-scribe, .act-treasury): skupienie nad zwojem */
+:is(html[data-theme="ateny"], [data-theme="ateny"]) .w:is(.act-archive, .act-scribe, .act-treasury) .hybrid-citizen .role-archive {
+  animation: scholarStudy 3.4s ease-in-out infinite;
+  transform-origin: 0px 0px;
+}
+@keyframes scholarStudy {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  35% { transform: translateY(0.7px) rotate(1.4deg); }
+  70% { transform: translateY(-0.4px) rotate(-1deg); }
+}
+
+/* ============================================================
+   CHÓD: Prawdziwy, 4-klatkowy marsz nóg (bez unoszenia się / pływania)
+   ============================================================ */
+:is(html[data-theme="ateny"], [data-theme="ateny"]) .w:is(.act-walk, .act-carry) .hybrid-citizen .role-sprite {
+  display: none !important;
+}
+:is(html[data-theme="ateny"], [data-theme="ateny"]) .w:is(.act-walk, .act-carry) .hybrid-citizen .walk-cycle {
+  display: inline !important;
+}
+:is(html[data-theme="ateny"], [data-theme="ateny"]) .w:is(.act-walk, .act-carry) .fig.hybrid-citizen {
+  animation: none !important;
+}
+
+/* Klatki marszu (przełączanie klatek w cyklu 0.56s przy użyciu visibility) */
+:is(html[data-theme="ateny"], [data-theme="ateny"]) .hybrid-citizen .wf {
+  visibility: hidden;
+}
+:is(html[data-theme="ateny"], [data-theme="ateny"]) .w:is(.act-walk, .act-carry) .hybrid-citizen .wf0 {
+  animation: walkStep0 0.56s steps(1) infinite;
+}
+:is(html[data-theme="ateny"], [data-theme="ateny"]) .w:is(.act-walk, .act-carry) .hybrid-citizen .wf1 {
+  animation: walkStep1 0.56s steps(1) infinite;
+}
+:is(html[data-theme="ateny"], [data-theme="ateny"]) .w:is(.act-walk, .act-carry) .hybrid-citizen .wf2 {
+  animation: walkStep2 0.56s steps(1) infinite;
+}
+:is(html[data-theme="ateny"], [data-theme="ateny"]) .w:is(.act-walk, .act-carry) .hybrid-citizen .wf3 {
+  animation: walkStep3 0.56s steps(1) infinite;
+}
+
+@keyframes walkStep0 {
+  0%, 100% { visibility: visible; }
+  25%, 50%, 75% { visibility: hidden; }
+}
+@keyframes walkStep1 {
+  0%, 50%, 75%, 100% { visibility: hidden; }
+  25% { visibility: visible; }
+}
+@keyframes walkStep2 {
+  0%, 25%, 75%, 100% { visibility: hidden; }
+  50% { visibility: visible; }
+}
+@keyframes walkStep3 {
+  0%, 25%, 50%, 100% { visibility: hidden; }
+  75% { visibility: visible; }
+}
+
+/* Lekki, zsynchronizowany łopot flagi na drzewcu */
+:is(html[data-theme="ateny"], [data-theme="ateny"]) .w:is(.act-walk, .act-carry) .hybrid-citizen .banner-cloth {
+  animation: flag-walk-flutter 0.28s ease-in-out infinite alternate;
+  transform-origin: 0 0;
+}
+@keyframes flag-walk-flutter {
+  0% { transform: translate(0.5px, -45px) skewY(-2.5deg) scaleX(0.95); }
+  100% { transform: translate(0.5px, -45px) skewY(3deg) scaleX(1.03); }
+}
+
+/* Cień pod stopami reagujący na uderzenie kroku w podłoże */
+:is(html[data-theme="ateny"], [data-theme="ateny"]) .w:is(.act-walk, .act-carry) .hybrid-citizen .shadow {
+  animation: shadow-step-pulse 0.28s ease-in-out infinite alternate;
+  transform-origin: 2px 0.5px;
+}
+@keyframes shadow-step-pulse {
+  0% { transform: scale(1.05, 1.05); opacity: 0.52; }
+  100% { transform: scale(0.9, 0.9); opacity: 0.38; }
+}
+
+/* Rejs łodzią gońca po morzu (.act-sail): kołysanie kadłuba */
+:is(html[data-theme="ateny"], [data-theme="ateny"]) .w.act-sail .hybrid-citizen {
+  animation: boat-wave-bob 2.4s ease-in-out infinite alternate !important;
+  transform-origin: 0px 4px;
+}
+@keyframes boat-wave-bob {
+  0% { transform: translateY(6.2px) rotate(-1.5deg); }
+  100% { transform: translateY(7.8px) rotate(1.8deg); }
+}
+:is(html[data-theme="ateny"], [data-theme="ateny"]) .w.act-sail .hybrid-citizen .banner-cloth {
+  animation: flag-sail-flutter 1.6s ease-in-out infinite alternate;
+  transform-origin: 0 0;
+}
+@keyframes flag-sail-flutter {
+  0% { transform: translate(0.5px, -45px) skewY(-3.5deg) scaleX(1.06); }
+  100% { transform: translate(0.5px, -45px) skewY(2.8deg) scaleX(0.95); }
+}
+
+/* W spoczynku na lądzie: subtelny oddech i powiewanie flagi */
+:is(html[data-theme="ateny"], [data-theme="ateny"]) .w:not(.act-walk):not(.act-carry):not(.act-camp):not(.act-sail):not(.act-drill):not(.act-painter):not(.act-palace):not(.act-forge):not(.act-archive) .hybrid-citizen {
+  animation: hybrid-idle 3.2s ease-in-out infinite alternate;
+  transform-origin: 2px 0.5px;
+}
+@keyframes hybrid-idle {
+  0% { transform: translateY(0); }
+  100% { transform: translateY(-0.6px); }
+}
+:is(html[data-theme="ateny"], [data-theme="ateny"]) .w:not(.act-walk):not(.act-carry):not(.act-camp):not(.act-sail):not(.act-drill):not(.act-painter):not(.act-palace):not(.act-forge):not(.act-archive) .hybrid-citizen .banner-cloth {
+  animation: flag-idle-wave 2.8s ease-in-out infinite alternate;
+  transform-origin: 0 0;
+}
+@keyframes flag-idle-wave {
+  0% { transform: translate(0.5px, -45px) skewY(-1deg); }
+  100% { transform: translate(0.5px, -45px) skewY(1.8deg); }
+}
+
+
+/* Znaki dostawców na postaci zastępczej (art.js, ?rig=0): gwiazda Antigravity/Gemini, portal pod stopami, dron
+   i pierścień Codexa. Tylko w Atenach (dawniej we wspólnym style.css). Antigravity i Gemini stoją i pracują na ziemi
+   jak wszyscy: wspólny arkusz nie ma już pływania agyFloat, więc nic tu nie trzeba wyłączać. */
+html[data-theme="ateny"] .agy-halo {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: agyStarGlow 2.2s ease-in-out infinite alternate;
+}
+@keyframes agyStarGlow {
+  0% { transform: scale(0.92); opacity: 0.85; }
+  100% { transform: scale(1.15); opacity: 1; filter: drop-shadow(0 0 5px #38bdf8); }
+}
+html[data-theme="ateny"] .agy-portal {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: agyPortalPulse 4s linear infinite;
+}
+@keyframes agyPortalPulse {
+  0% { transform: rotate(0deg) scale(0.96); opacity: 0.6; }
+  50% { transform: rotate(180deg) scale(1.06); opacity: 0.95; }
+  100% { transform: rotate(360deg) scale(0.96); opacity: 0.6; }
+}
+html[data-theme="ateny"] .codex-drone {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: droneHover 2.6s ease-in-out infinite alternate;
+}
+@keyframes droneHover {
+  0% { transform: translateY(0px) rotate(0deg); }
+  100% { transform: translateY(-4.5px) rotate(10deg); filter: drop-shadow(0 0 4px #10a37f); }
+}
+html[data-theme="ateny"] .codex-ring {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: codexSpin 18s linear infinite;
+}
+@keyframes codexSpin {
+  to { transform: rotate(360deg); }
+}
