@@ -3711,6 +3711,9 @@
   const claudeStale = (c) => c?.at && Date.now() - c.at > 3600_000;
   // Ile zostało „na teraz”: szacunek między odczytami (leftNow), a bez niego ostatni odczyt.
   const leftOf = (w) => w.leftNow ?? w.left;
+  // Zużycie do pokazania. Odczyt sprzed odnowienia okna (afterReset) nie mówi, ile zużyto od odnowienia: „?”, nie 0%.
+  const usedTxt = (w) => (w.afterReset ? '?' : `${w.leftNow != null ? '≈ ' : ''}${tpct(100 - leftOf(w))}`);
+  const AFTER_RESET = () => tr('odczyt sprzed odnowienia okna, obecne zużycie nieznane', 'reading from before the window reset, current use unknown');
   // Dymek okna: ile zostało, z jakiego odczytu i kiedy się odnowi.
   function winTip(label, v, w) {
     const name = w.key === 'week' ? tr('tydzień', 'week') : w.key === '5h' ? tr('okno 5 h', '5 h window') : w.label || w.key;
@@ -3729,6 +3732,7 @@
       // Okno wyczerpane: zamiast paska godzina odnowienia (pozostałe okna tego dostawcy dalej widać).
       // Podpis okna tylko, gdy dostawca ma ich kilka (Claude 5 h i tydzień, rodziny Antigravity); pełny opis w dymku.
       const cap = w.label || (one ? '' : winName(w.key));
+      if (w.afterReset) return `<span class="tw" title="${esc(`${label}: ${AFTER_RESET()}`)}">${cap ? `<small>${esc(cap)}</small>` : ''}${usedBar(100)}<em>?</em></span>`;
       if (l <= 0) return `<span class="tw" title="${esc(winTip(label, v, w))}">${cap ? `<small>${esc(cap)}</small>` : ''}<span class="tz">${tr('do', 'until')} ${w.resetsAt ? whenRead(w.resetsAt) : '…'}</span></span>`;
       // Pasek się zapełnia, więc pokazuje zużycie (jak /usage); czerwony, gdy zostało mniej niż T_LOW.
       return `<span class="tw" title="${esc(winTip(label, v, w))}">${cap ? `<small>${esc(cap)}</small>` : ''}${usedBar(l)}<em class="${l < T_LOW ? 'low' : ''}">${w.leftNow != null ? '≈ ' : ''}${tpct(100 - l)}</em></span>`;
@@ -3755,7 +3759,7 @@
     const parts = [claudePart && `${claudePart}${age}`, t.codex && plateWins('Codex', t.codex), t.antigravity && plateWins('Antigravity', t.antigravity)].filter(Boolean);
     btn.innerHTML = `${HOARD}<span class="tcap">${tr('zużyte', 'used')}</span>${parts.join('<span class="tsep" aria-hidden="true"></span>')}`;
     const summary = [['Claude', c], ['Codex', t.codex], ['Antigravity', t.antigravity]].filter(([, v]) => v)
-      .map(([n, v]) => `${n} ${v.windows.map((w) => `${w.label || winName(w.key)} ${tpct(100 - leftOf(w))}`).join(', ')}`).join(' · ');
+      .map(([n, v]) => `${n} ${v.windows.map((w) => `${w.label || winName(w.key)} ${usedTxt(w)}`).join(', ')}`).join(' · ');
     btn.setAttribute('aria-label', `${tr('Skarbiec, zużyte', 'Treasury, used')}: ${summary || tr('brak danych', 'no data')}`);
     // Dymek całej tabliczki: każde okno z godziną odnowienia (najechanie na pasek pokazuje tylko jego okno).
     const tips = [['Claude', c], ['Codex', t.codex], ['Antigravity', t.antigravity]].filter(([, v]) => v)
@@ -3781,7 +3785,7 @@
   function vendorHtml(cls, label, v, extra) {
     const head = `<div class="tp-v"><span class="v-tag v-${cls}">${label}</span>${v?.plan ? `<span class="pl">plan ${esc(v.plan)}</span>` : ''}${extra || ''}</div>`;
     if (!v) return head;
-    return head + v.windows.map((w) => `<div class="tp-w">${coinStack(leftOf(w))}<div><div class="k">${winTitle(w.key, w)}</div><div class="big">${w.leftNow != null ? '≈ ' : ''}${tpct(100 - leftOf(w))} <small>${tr('zużyte', 'used')} · ${tr('zostało', 'left')} ${w.leftNow != null ? '≈ ' : ''}${tpct(leftOf(w))}</small></div>${w.leftNow != null ? `<div class="r">${tr('odczyt z', 'reading at')} ${whenRead(v.at)}: ${tr('zużyte', 'used')} ${tpct(100 - w.left)}, ${tr('potem szacunek z tokenów', 'then estimated from tokens')}</div>` : ''}${w.resetsAt ? `<div class="r">${esc(resetText(w.resetsAt))}</div>` : ''}</div></div>${paceHtml(w)}`).join('')
+    return head + v.windows.map((w) => `<div class="tp-w">${coinStack(leftOf(w))}<div><div class="k">${winTitle(w.key, w)}</div><div class="big">${usedTxt(w)} ${w.afterReset ? `<small>${AFTER_RESET()}</small>` : `<small>${tr('zużyte', 'used')} · ${tr('zostało', 'left')} ${w.leftNow != null ? '≈ ' : ''}${tpct(leftOf(w))}</small>`}</div>${w.leftNow != null ? `<div class="r">${tr('odczyt z', 'reading at')} ${whenRead(v.at)}: ${tr('zużyte', 'used')} ${tpct(100 - w.left)}, ${tr('potem szacunek z tokenów', 'then estimated from tokens')}</div>` : ''}${w.resetsAt ? `<div class="r">${esc(resetText(w.resetsAt))}</div>` : ''}</div></div>${paceHtml(w)}`).join('')
       + (v.credits ? `<div class="r">${tr('kredyty', 'credits')}: ${v.credits.unlimited ? tr('bez limitu', 'unlimited') : esc(String(v.credits.balance ?? '–'))}</div>` : '');
   }
   function treasuryMenuHtml() {
@@ -3793,6 +3797,13 @@
     let claudeBody = vendorHtml('claude', 'Claude', c, age);
     if (c && claudeStale(c) && !c.windows.some((w) => w.leftNow != null)) {
       claudeBody += `<p class="tp-note">${tr('Odczyt jest stary. Świeży dostaniesz, wpisując <b>/usage</b> w dowolnej sesji Claude Code (także w VS Code). Po dwóch odczytach skarbiec sam szacuje stan między nimi.', 'The reading is old. Type <b>/usage</b> in any Claude Code session (VS Code too) for a fresh one. After two readings the treasury estimates the state in between.')}</p>`;
+    }
+    // Odczyt na żywo (zapytanie jak /usage, lib/treasury.mjs): gdy nie działa, mówimy od kiedy i dlaczego.
+    const lv = t.claudeLive;
+    if (lv && !lv.ok) {
+      claudeBody += `<p class="tp-note">${lv.error === 'no-token'
+        ? tr('Odczyt na żywo nie działa: w <b>~/.claude/.credentials.json</b> nie ma ważnego tokenu Claude Code. Claude Code odnawia go sam przy pracy; do tego czasu zostaje ostatni zapisany stan.', 'The live reading is off: <b>~/.claude/.credentials.json</b> has no valid Claude Code token. Claude Code renews it while working; until then the last saved state stays.')
+        : `${tr('Odczyt na żywo nie działa od', 'The live reading has failed since')} ${whenRead(lv.since)} (${esc(lv.error)}). ${tr('Następna próba', 'Next try')} ${lv.next ? whenRead(lv.next) : '…'}.`}</p>`;
     }
     if (!c) {
       claudeBody += t.skarbnik
