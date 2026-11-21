@@ -914,7 +914,7 @@ window.KISRig = (() => {
         timer = setTimeout(scanView, 250);
       });
       setInterval(scanView, 700);
-      document.addEventListener('visibilitychange', () => { if (!document.hidden) scanView(); }); // powrót karty: od razu
+      document.addEventListener?.('visibilitychange', () => { if (!document.hidden) scanView(); }); // powrót karty: od razu
     }
 
     // ---------- pary (np. sparing) ----------
