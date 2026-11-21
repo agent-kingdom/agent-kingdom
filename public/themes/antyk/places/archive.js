@@ -187,7 +187,8 @@
     const pieces = [];
 
     // ---------- teren ----------
-    let g = A.shadowBox(x0 + 0.1, y0 + 0.1, 2.95, 5.8, 138, 0.18);
+    // Cień stoi: miękki cień bloków z płótna terenu (core) — twardy wielokąt SVG sięgał 2,8 pola z ostrą krawędzią.
+    let g = '';
     // płyty dziedzińca: jaśniejszy chodnik wzdłuż stoi i ścieżka do bramy
     for (let j = 0; j < 12; j++) {
       const gy = 0.1 + j * 0.483;

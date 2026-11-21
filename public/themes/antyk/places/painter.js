@@ -36,19 +36,10 @@
     const pieces = [];
     const add = (gx, gy, s) => pieces.push({ d: x0 + gx + y0 + gy, s });
 
-    // ---------- teren: cień domu, plamy farby, płyty przed domem ----------
-    let g = A.shadowBox(x0 + 0.3, y0 + 0.3, 2.6, 2.4, 60, 0.2);
-    // g-antyk-budowle: przed wejściem jeden malowany bruk (paveT z art.js) zamiast kremowych płyt z wektora
-    if (A.akHas?.('statue')) {
-      const q = [P(0.32, 2.78), P(2.88, 2.78), P(2.88, 3.62), P(0.32, 3.62)];
-      g += poly(q, '#a8987a') + poly(q, 'url(#paveT)') + seg(P(0.32, 3.62), P(2.88, 3.62), 'rgba(60,44,24,.3)', 1.2);
-    } else for (let i = 0; i < 5; i++) {
-      for (let j = 0; j < 2; j++) {
-        const gx = 0.35 + i * 0.5;
-        const gy = 2.78 + j * 0.42;
-        g += poly([P(gx + 0.03, gy + 0.03), P(gx + 0.47, gy + 0.03), P(gx + 0.47, gy + 0.39), P(gx + 0.03, gy + 0.39)], (i + j) % 2 ? '#d1c5ab' : '#c8bb9f');
-      }
-    }
+    // ---------- teren: plamy farby, odłamki, cień kontaktowy ----------
+    // Cień domu: miękki cień bloków z płótna terenu (core), bez twardego wielokąta SVG.
+    let g = '';
+    // Przed domem leży malowany bruk terenu (ground 'paved' w polach 0–3 × 2–4) — bez wektorowych płyt na wierzchu.
     for (const [gx, gy, c, r] of [[1.9, 5.15, '#a3241f', 1.6], [2.05, 5.3, '#3b6f9a', 1.1], [3.4, 4.2, '#d9a43a', 1.5], [3.55, 4.35, '#a3241f', 0.9], [4.85, 3.55, '#3b6f9a', 1.4], [5.0, 3.75, '#6d8a48', 1], [4.7, 3.4, '#d9a43a', 0.9]]) g += ell(P(gx, gy), r * 1.8, r * 0.9, c, ' opacity=".55"');
     // marmurowe odłamki pod blokiem rzeźbiarza
     for (const [gx, gy] of [[0.75, 5.62], [1.0, 5.75], [0.95, 5.45], [0.3, 5.82], [0.62, 5.88]]) g += poly([P(gx, gy), P(gx + 0.05, gy - 0.03), P(gx + 0.07, gy + 0.03)], '#efe9dc');

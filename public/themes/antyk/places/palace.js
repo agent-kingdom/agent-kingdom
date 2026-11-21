@@ -161,8 +161,7 @@
 
     // ---------- teren: cienie, posadzka dziedzińca, poświata ognia ----------
     let g = defs('Fire');
-    g += A.shadowBox(x0 + 0.06, y0 + 0.33, 4.36, 5.34, 150, 0.17);
-    g += A.shadowBox(x0, y0, 4.85, 6, PH, 0.22);
+    // Cień akropolu i hali: miękki cień bloków z płótna terenu (core); tu tylko niski cień schodów.
     g += A.shadowBox(x0 + 4.85, y0 + 0.2, 1.05, 5.6, 10, 0.16);
     // wielkie płyty dziedzińca i pas z ciemnego kamienia wzdłuż stóp schodów
     for (let i = 0; i < 2; i++) {

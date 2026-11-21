@@ -50,7 +50,6 @@
       const boxM = (x, y, w, d, h, c, z = 0, mat = 'stone', top = null) => A.boxM(x0 + x, y0 + y, w, d, h, c, z, mat, top);
       const fL = (Y, xa, xb, za, zb) => A.faceL(y0 + Y, x0 + xa, x0 + xb, za, zb);
       const fR = (X, ya, yb, za, zb) => A.faceR(x0 + X, y0 + ya, y0 + yb, za, zb);
-      const sh = (x, y, w, d, h, a) => A.shadowBox(x0 + x, y0 + y, w, d, h, a);
       const D = (x, y) => x0 + x + y0 + y;
       const ell = ([x, y], rx, ry, fill, extra = '') => `<ellipse cx="${n1(x)}" cy="${n1(y)}" rx="${n1(rx)}" ry="${n1(ry)}" fill="${fill}"${extra}/>`;
       // g-antyk-budowle: malowane lica z kafli bla-* (art.js). Wzór kafla k [szer., wys. pliku] położony skosem lica
@@ -115,9 +114,9 @@
       };
       const out = [];
 
-      // ---------- ziemia: cienie stoi, ślady na piasku ----------
+      // ---------- ziemia: ślady na piasku ----------
+      // Cienie stoi daje miękki cień bloków wypalony w płótnie terenu (core); twardy wielokąt SVG zostawiał ostrą krawędź na ulicy.
       let g = '';
-      g += sh(0, 0, 7, 1.12, 52, 0.16) + sh(0, 1.12, 1.12, 4.88, ZB, 0.2);
       // Linia startowa z kamiennych płyt (balbis) i zagrabione koło przed kukłami.
       g += poly([P(6.35, 1.6 + 0.6), P(6.55, 1.6 + 0.6), P(6.55, 5.4), P(6.35, 5.4)], '#cfc2a2') + seg(P(6.45, 2.2), P(6.45, 5.4), 'rgba(110,90,60,.4)', 0.7);
       for (let y = 2.5; y < 5.4; y += 0.45) g += seg(P(6.35, y), P(6.55, y), 'rgba(110,90,60,.45)', 0.6);
