@@ -3285,10 +3285,10 @@
     }
     const mx = st === 'down' ? 16.2 : 3.2;
     return `<div class="site-sign st-${st}" title="${esc(`${stWord} · ${title}`)}" aria-label="${esc(`${stWord} · ${title}`)}" role="img">
-      <svg class="pflag" viewBox="0 0 46 34" aria-hidden="true">
+      <div class="pflag-box"><svg class="pflag" viewBox="0 0 46 34" aria-hidden="true">
         <path d="M${mx} 1 V33" style="stroke:var(--flag-wood)" stroke-width="1.8" stroke-linecap="round"/><circle cx="${mx}" cy="1.3" r="1.5" style="fill:var(--flag-knob)"/>
         ${sign}
-      </svg>
+      </svg></div>
       ${pips ? `<span class="effort">${pips}</span>` : ''}
       <span class="crew">×${total}</span>
     </div>`;
