@@ -254,8 +254,21 @@
       }
     }
   }
+  // Mediana jasności maski rekwizytu (props.js, pimg): dokładna, z sortowania, bez kubełków histogramu części. Inna
+  // liczba niż lumMedian, więc rekwizyty mają własną: ten sam malunek co przed przeniesieniem barwienia do wątku.
+  function sortMedian(px, mask) {
+    let n = 0;
+    for (let i = 3; i < px.length; i += 4) if (mask[i] > 128) n++;
+    if (!n) return 0;
+    const L = new Float64Array(n);
+    n = 0;
+    for (let i = 0; i < px.length; i += 4) if (mask[i + 3] > 128) L[n++] = 0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2];
+    L.sort();
+    return Math.max(24, L[n >> 1]);
+  }
   // Jeden wypiek: ta sama funkcja w wątku roboczym i (zapas) na głównym. Bitmapy i mediana w pamięci podręcznej wątku.
-  async function tintFile(f, m, team, wool, memo) {
+  // prop: rekwizyt (props.js) — mediana sortMedian, bez wool (dawny tintPx rekwizytów, ten sam wynik co do piksela).
+  async function tintFile(f, m, team, wool, memo, prop = false) {
     const load = (u) => { if (!memo.has(u)) memo.set(u, fetch(u).then((r) => r.blob()).then((b) => createImageBitmap(b))); return memo.get(u); };
     const [a, b] = await Promise.all([load(f), load(m)]);
     const w = a.width;
@@ -267,9 +280,9 @@
     c2.clearRect(0, 0, w, h);
     c2.drawImage(a, 0, 0);
     const img = c2.getImageData(0, 0, w, h);
-    const mk = `med|${f}`;
-    if (!memo.has(mk)) memo.set(mk, lumMedian(img.data, mask));
-    tintPixels(img.data, mask, team, memo.get(mk), wool);
+    const mk = `${prop ? 'meds' : 'med'}|${f}`;
+    if (!memo.has(mk)) memo.set(mk, prop ? sortMedian(img.data, mask) : lumMedian(img.data, mask));
+    tintPixels(img.data, mask, team, memo.get(mk), prop ? false : wool);
     c2.putImageData(img, 0, 0);
     return cv.convertToBlob ? cv.convertToBlob({ type: 'image/webp', quality: 0.9 }) : new Promise((r) => cv.toBlob(r, 'image/webp', 0.9));
   }
@@ -283,8 +296,8 @@
     tintW = null;
     try {
       if (typeof Worker === 'undefined' || typeof OffscreenCanvas === 'undefined') return null;
-      const body = `const lumMedian = ${lumMedian};\nconst tintPixels = ${tintPixels};\nconst tintFile = ${tintFile};\nconst memo = new Map();\n`
-        + 'onmessage = async ({ data: { id, f, m, team, wool } }) => { try { postMessage({ id, blob: await tintFile(f, m, team, wool, memo) }); } catch (e) { postMessage({ id, error: String(e) }); } };';
+      const body = `const lumMedian = ${lumMedian};\nconst sortMedian = ${sortMedian};\nconst tintPixels = ${tintPixels};\nconst tintFile = ${tintFile};\nconst memo = new Map();\n`
+        + 'onmessage = async ({ data: { id, f, m, team, wool, prop } }) => { try { postMessage({ id, blob: await tintFile(f, m, team, wool, memo, prop) }); } catch (e) { postMessage({ id, error: String(e) }); } };';
       const w = new Worker(URL.createObjectURL(new Blob([body], { type: 'text/javascript' })));
       w.onmessage = ({ data }) => {
         const p = tintJobs.get(data.id);
@@ -301,12 +314,17 @@
     } catch (e) { /* zostaje główny wątek */ }
     return tintW;
   }
-  async function tintOne({ it, key, team, wool }) {
-    const f = new URL(paintUrl(it.f), location.href).href;
-    const m = new URL(paintUrl(it.m), location.href).href;
-    const onMain = () => tintFile(f, m, team, wool, mainMemo);
+  // Blob barwionego malunku: w wątku roboczym, a bez Worker/OffscreenCanvas albo po błędzie wątku ta sama funkcja na
+  // głównym. f, m: adresy malunku i maski (względne wobec strony albo pełne). Wspólne dla części lalki i rekwizytów.
+  function tintBlob(f0, m0, team, wool, prop = false) {
+    const f = new URL(f0, location.href).href;
+    const m = new URL(m0, location.href).href;
+    const onMain = () => tintFile(f, m, team, wool, mainMemo, prop);
     const w = tintWorker();
-    const blob = await (w ? new Promise((res, rej) => { const id = ++tintId; tintJobs.set(id, { res, rej }); w.postMessage({ id, f, m, team, wool }); }).catch(onMain) : onMain());
+    return w ? new Promise((res, rej) => { const id = ++tintId; tintJobs.set(id, { res, rej }); w.postMessage({ id, f, m, team, wool, prop }); }).catch(onMain) : onMain();
+  }
+  async function tintOne({ it, key, team, wool }) {
+    const blob = await tintBlob(paintUrl(it.f), paintUrl(it.m), team, wool);
     const url = URL.createObjectURL(blob);
     tintUrl.set(`${key}|${team}`, url);
     return [key, team, url];
@@ -326,6 +344,7 @@
           const u = want.get(`${el.dataset.akp}|${el.dataset.tc}`);
           if (u) el.setAttribute('href', u);
         }
+        for (const [k, t, u] of done) offDone('p', k, t, u);
         if (!tintWorker()) await new Promise((r) => setTimeout(r, 0)); // bez wątku: oddaj klatkę między paczkami
       }
       tintPump = null;
@@ -343,6 +362,36 @@
     return '';
   }
   const whenBaked = async () => { while (tintPump) await tintPump; }; // eslint-disable-line no-await-in-loop
+  // Stroje czynności poza DOM (cfg.lazySets, core/rig.js): pump szuka obrazów w dokumencie, więc barwa gotowa w czasie,
+  // gdy strój leży odpięty, trafia do jego obrazów tu (offDone), a przy przypięciu obraz dostaje gotowy blob. Dzięki
+  // temu strój nie wraca z szarym malunkiem. p: część lalki (data-akp, tintUrl), q: rekwizyt (data-akq, props.js).
+  const offImgs = new Map(); // `${p|q}|${klucz}|${barwa}` → Set(<image>)
+  const offKey = (im) => (im.dataset.akp ? `p|${im.dataset.akp}|${im.dataset.tc}` : im.dataset.akq ? `q|${im.dataset.akq}|${im.dataset.tc}` : '');
+  const readyHref = (im) => (im.dataset.akp ? tintUrl.get(`${im.dataset.akp}|${im.dataset.tc}`) : im.dataset.akq ? api.propHref?.(im.dataset.akq, im.dataset.tc) : '') || '';
+  function offDone(kind, key, team, url) {
+    const k = `${kind}|${key}|${team}`;
+    const set = offImgs.get(k);
+    if (!set) return;
+    for (const im of set) im.setAttribute('href', url);
+    offImgs.delete(k);
+  }
+  function setDetached(el) {
+    for (const im of el.querySelectorAll('image[data-tc]')) {
+      const k = offKey(im);
+      if (!k) continue;
+      const u = readyHref(im);
+      if (u) { if (im.getAttribute('href') !== u) im.setAttribute('href', u); continue; }
+      if (!offImgs.has(k)) offImgs.set(k, new Set());
+      offImgs.get(k).add(im);
+    }
+  }
+  function setAttached(el) {
+    for (const im of el.querySelectorAll('image[data-tc]')) {
+      const u = readyHref(im);
+      if (u && im.getAttribute('href') !== u) im.setAttribute('href', u);
+      offImgs.get(offKey(im))?.delete(im);
+    }
+  }
   // Strój czynności (ctx.set) tylko w lalkach, w które trafia któryś jego klip (jak propsFit); ubogi nosi tylko posłanie
   // (rig.css chowa mu resztę). Mniej ukrytych <image> w DOM; przy zbieraniu (bake) wszystko.
   const setMemo = new Map();
@@ -417,6 +466,11 @@
     // (plac ćwiczeń, sparing, straż króla), helmUp zsunięty na ciemię (reszta, twarz widać). rig.css przełącza je klasą kości.
     extraBones: [{ id: 'helm', parent: 'head' }, { id: 'helmUp', parent: 'head' }],
     skipProps: (c, ctx) => (ctx.escort ? !isEscClip(c) : isEscClip(c) || !propsFit(c, ctx)),
+    // Strój czynności w DOM tylko wtedy, gdy klip z nim pasuje do postaci (core/rig.js §leniwe stroje): ok. 40 ukrytych
+    // <image> mniej na postać od statusu modest wzwyż. Haki trzymają barwienie obrazów odpiętego stroju.
+    lazySets: !off,
+    onSetAttach: setAttached,
+    onSetDetach: setDetached,
     get css() { return CSS.join('') + roleHeadCss(); },
   };
   const R = K.create(cfg);
@@ -545,6 +599,9 @@
     paintUrl,
     paintOn: () => !noPaint && !K.collecting,
     tintHref: (it, key, team) => tinted(it, key, team),
+    // barwienie maski rekwizytu (props.js) w tym samym wątku roboczym co części: Promise<Blob>
+    tintProp: (f, m, team) => tintBlob(f, m, team, false, true),
+    tintOff: offDone,
   });
   window.AkRig = api;
 })();

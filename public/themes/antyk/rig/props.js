@@ -98,52 +98,15 @@
   try { root = new URL('../../../', document.currentScript.src).href; } catch (e) { /* ścieżki względne */ }
   const fileOf = (name, m = '') => `${root}themes/antyk/img/prop-${name}${m}.webp`;
   const n3 = (v) => Math.round(v * 1000) / 1000;
-  // Barwienie maski jak tintPixels w engine.js (odcień = jasność malunku względem mediany maski, fałdy zostają).
+  // Barwienie maski: R.tintProp (engine.js) — ten sam wątek roboczy co części lalki (OffscreenCanvas), a bez niego zapas
+  // na głównym wątku. Odcień = jasność malunku względem mediany maski (fałdy zostają); wynik co do piksela jak dawny
+  // tintPx tego pliku (mediana z sortowania, bez przygaszenia jasnej wełny części).
   const dyeUrl = new Map();
   const dyeSeen = new Set();
   const dyeQ = [];
   let dyePump = null;
-  const bmps = new Map();
-  const bmp = (u) => {
-    if (!bmps.has(u)) bmps.set(u, fetch(u).then((r) => r.blob()).then((b) => createImageBitmap(b)));
-    return bmps.get(u);
-  };
-  function tintPx(px, mask, team) {
-    const v = parseInt(team.slice(1), 16);
-    let T = [(v >> 16) / 255, ((v >> 8) & 255) / 255, (v & 255) / 255];
-    let g = 0.299 * T[0] + 0.587 * T[1] + 0.114 * T[2];
-    T = T.map((x) => x * 0.84 + g * 0.16);
-    if (g > 0.8) { T = T.map((x) => (x * 0.8) / g); g = 0.8; }
-    const lift = Math.max(0, 0.32 - g) * 0.5;
-    const L = [];
-    for (let i = 0; i < px.length; i += 4) if (mask[i + 3] > 128) L.push(0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2]);
-    if (!L.length) return;
-    L.sort((a, b) => a - b);
-    const med = Math.max(24, L[L.length >> 1]);
-    for (let i = 0; i < px.length; i += 4) {
-      const m = mask[i + 3] / 255;
-      if (!m) continue;
-      const s = (0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2]) / med;
-      for (let k = 0; k < 3; k++) {
-        let o = s <= 1 ? T[k] * s : T[k] + (1 - T[k]) * Math.min(1, (s - 1) * 0.55);
-        o += lift * (s - 0.6);
-        px[i + k] = px[i + k] * (1 - m) + Math.max(0, Math.min(1, o)) * 255 * m;
-      }
-    }
-  }
   async function dyeOne({ name, team }) {
-    const [a, b] = await Promise.all([bmp(fileOf(name)), bmp(fileOf(name, '-m'))]);
-    const { width: w, height: h } = a;
-    const cv = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(w, h) : Object.assign(document.createElement('canvas'), { width: w, height: h });
-    const g = cv.getContext('2d', { willReadFrequently: true });
-    g.drawImage(b, 0, 0, w, h);
-    const mask = g.getImageData(0, 0, w, h).data;
-    g.clearRect(0, 0, w, h);
-    g.drawImage(a, 0, 0);
-    const img = g.getImageData(0, 0, w, h);
-    tintPx(img.data, mask, team);
-    g.putImageData(img, 0, 0);
-    const blob = cv.convertToBlob ? await cv.convertToBlob({ type: 'image/webp', quality: 0.9 }) : await new Promise((r) => cv.toBlob(r, 'image/webp', 0.9));
+    const blob = await R.tintProp(fileOf(name), fileOf(name, '-m'), team);
     const u = URL.createObjectURL(blob);
     dyeUrl.set(`${name}|${team}`, u);
     return [name, team, u];
@@ -158,6 +121,7 @@
           const u = want.get(`${el.dataset.akq}|${el.dataset.tc}`);
           if (u) el.setAttribute('href', u);
         }
+        for (const [n, t, u] of done) R.tintOff?.('q', n, t, u); // obrazy w odpiętych strojach (engine.js)
       }
       dyePump = null;
     })();
@@ -184,6 +148,7 @@
     ? `<g class="${cls}">${pimg(name, null, c)}${typeof more === 'function' ? more(c) : more}</g>`
     : typeof vec === 'function' ? vec(c) : vec);
   R.kit.pimg = pimg;
+  R.propHref = (name, team) => dyeUrl.get(`${name}|${team}`) || '';
   R.kit.painted = painted;
   // dev/rig.html i bake czekają na whenBaked: także na barwienie rekwizytów
   const bakedParts = R.whenBaked;
