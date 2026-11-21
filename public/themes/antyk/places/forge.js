@@ -62,9 +62,9 @@
     const pieces = [];
     const add = (gx, gy, s) => pieces.push({ d: x0 + gx + y0 + gy, s });
 
-    // ---------- teren: cienie, wydeptana ziemia, bruk przy drzwiach ----------
-    let g = A.shadowBox(x0 + 0.25, y0 + 0.25, 3.5, 2.6, 62, 0.2);
-    g += A.shadowBox(x0 + 2.2, y0 + 2.72, 1.3, 0.88, 46, 0.18);
+    // ---------- teren: wydeptana ziemia, bruk przy drzwiach ----------
+    // Cienie budynków daje miękki cień bloków wypalony w płótnie terenu (core); twardy wielokąt SVG zostawiał ostrą krawędź.
+    let g = '';
     // wydeptane, okopcone placki wokół kowadeł
     for (const [gx, gy, r] of [[1.45, 4.95, 0.72], [2.95, 4.05, 0.7], [4.35, 3.2, 0.62]]) {
       const [x, y] = P(gx, gy);
