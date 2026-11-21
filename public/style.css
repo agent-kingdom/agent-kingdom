@@ -523,6 +523,11 @@ body.no-anim .stage, body.no-anim .side, body.no-anim .side-tab, body.no-anim .s
    flagi zamknięte w niej samej (contain), więc ruch płachty nie każe co klatkę układać całego panelu. */
 #siteList:not(.pf-live) .site-sign:not(.st-ask) .pflag *, .site-sign.pf-still .pflag * { animation-play-state: paused !important; }
 .site-sign .pflag { contain: size layout style; }
+/* Ramka HTML wokół flagi: Chrome nie robi z <svg> osadzonego w HTML granicy układu (contain na samym svg nie działa),
+   więc bijący zawsze gong „czeka” (pf-gong, pf-mallet, pf-ripple) kazał co klatkę układać cały dokument razem z mapą
+   (ok. 3 ms układu i 1 ms przed malowaniem na klatkę w Pokazie). Div z contain zatrzymuje układ na sobie. Wymiary
+   i położenie te same co flagi (58 × 43, na środku), bez contain: paint — gong i fala mogą wystawać poza ramkę. */
+.site-sign .pflag-box { display: block; flex: none; width: 58px; height: 43px; margin: 0 auto; contain: size layout style; }
 @keyframes pf-zz { 0% { opacity: 0; transform: translate(0, 2px); } 25%, 60% { opacity: .9; } 100% { opacity: 0; transform: translate(4px, -6px); } }
 .site-row.waiting:not(.on) { box-shadow: inset 3px 0 0 var(--alarm-stripe); }
 @media (prefers-reduced-motion: reduce) {
