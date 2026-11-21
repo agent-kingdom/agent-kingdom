@@ -85,15 +85,12 @@
 
     // ---------- teren ----------
     {
-      let g = A.shadowBox(x0 + KX0, y0 + KY0, KX1 - KX0, KY1 - KY0, 60, 0.14);
+      // Cień portyku: miękki cień bloków z płótna terenu (core), bez twardego wielokąta SVG.
+      let g = '';
       // cień kontaktowy u stóp krepidy
       g += seg(P(KX0, KY1), P(KX1, KY1), 'rgba(30,20,10,.32)', 3) + seg(P(KX1, KY0), P(KX1, KY1), 'rgba(30,20,10,.26)', 3);
-      // ścieżka z płyt od wejścia do schodów portyku
-      for (let i = 0; i < 6; i++) {
-        const gy = 5.62 - i * 0.5;
-        const gx = 3.42 - i * 0.1;
-        g += poly([P(gx - 0.24, gy - 0.22), P(gx + 0.24, gy - 0.22), P(gx + 0.24, gy + 0.22), P(gx - 0.24, gy + 0.22)], i % 2 ? '#d8ccb2' : '#cdbfa3', ' stroke="rgba(120,100,70,.35)" stroke-width=".6"');
-      }
+      // Od wejścia do schodów portyku: wydeptany szlak na malowanym bruku (bez wektorowych płyt, które gryzły się z kostką).
+      for (let i = 0; i < 6; i++) g += ell(P(3.42 - i * 0.1, 5.62 - i * 0.5), 15, 6.5, 'rgba(120,98,66,.09)');
       // wytarte płyty przy pulpitach i plamy atramentu
       for (const sp of SPOTS) {
         g += ell(P(sp.x + 0.12, sp.y - 0.1), 22, 9, 'rgba(120,98,66,.12)');

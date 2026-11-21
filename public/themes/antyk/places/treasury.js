@@ -210,19 +210,15 @@
 
     const pieces = [];
 
-    // ---------- teren: wszystkie duże cienie leżą tu, pod obiektami ----------
-    let g = sBox(1.25, 0.15, 3.5, 3.65, 120, 0.18);
+    // ---------- teren: cienie rekwizytów leżą tu, pod obiektami ----------
+    // Cień skarbca: miękki cień bloków z płótna terenu (core) — twardy wielokąt SVG sięgał 2,8 pola z ostrą krawędzią.
+    let g = '';
     // ubita ziemia przy stosach i ścieżki noszących
     for (const [gx, gy, rx, ry] of [[1.6, 4.75, 1.2, 0.45], [5.5, 2.0, 0.42, 1.1], [3.5, 4.75, 0.5, 0.35]]) {
       const [x, y] = P(gx, gy);
       g += `<ellipse cx="${n1(x)}" cy="${n1(y)}" rx="${n1((rx + ry) * 32)}" ry="${n1((rx + ry) * 14)}" fill="rgba(120,92,52,.09)"/>`;
     }
-    // płyty przed schodami
-    // g-antyk-budowle: płyty w malowanym kamieniu (paveT) z cieniem przy krawędzi zamiast kremowych równoległoboków
-    for (let i = 0; i < 4; i++) {
-      const q = [P(1.75 + i * 0.62, 3.82), P(2.33 + i * 0.62, 3.82), P(2.33 + i * 0.62, 4.32), P(1.75 + i * 0.62, 4.32)];
-      g += poly(q, i % 2 ? '#b5a383' : '#ab9878') + poly(q, 'url(#paveT)') + seg(q[3], q[2], 'rgba(50,34,16,.28)', 1);
-    }
+    // Przed schodami leży malowany bruk terenu (ground 'paved' w rzędach 3–6) — bez wektorowych płyt na wierzchu.
     g += sBox(CR_X - 0.02, CR_Y - 0.2, 0.84, 1.18, 34, 0.17);
     g += sBox(BED[0], BED[1], BED[2], BED[3], 22, 0.15);
     for (const [xa, xb, gy] of RACKS) g += sBox(xa - 0.05, gy - 0.12, xb - xa + 0.1, 0.24, 18, 0.16);
