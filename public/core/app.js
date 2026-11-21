@@ -17,15 +17,18 @@
   const N = 50;
   const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
   // Lekka grafika (słabszy komputer): bez orszaków statusu royal (lektyka, eskorta, palankin), ozdoby mapy i flagi
-  // panelu stoją, śpiący w obozie nie oddychają (html[data-lite] w style.css). Wybór: ?lite=1|0 → zapamiętany
-  // (localStorage 'kis-lite') → domyślnie włączona na słabym sprzęcie (≤ 4 rdzenie albo ≤ 4 GB pamięci).
+  // panelu stoją, śpiący w obozie nie oddychają (html[data-lite] w style.css). Wybór ręczny: ?lite=1|0 albo zapamiętany
+  // przełącznik (localStorage 'kis-lite'). Bez niego decyduje automat (liteUser null, applyLite niżej): słaby sprzęt
+  // (≤ 4 rdzenie albo ≤ 4 GB pamięci), mapa, która zwalnia, albo kilka minut bez ruchu myszy i klawiszy.
   const LITE_KEY = 'kis-lite';
-  let LITE = (() => {
+  let liteUser = (() => {
     const q = new URLSearchParams(location.search).get('lite');
     if (q === '1' || q === '0') return q === '1';
     try { const v = localStorage.getItem(LITE_KEY); if (v === '1' || v === '0') return v === '1'; } catch { /* bez pamięci */ }
-    return (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 4;
+    return null;
   })();
+  const liteHw = (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 4;
+  let LITE = liteUser ?? liteHw;
   document.documentElement.toggleAttribute('data-lite', LITE);
   // Stałe ruchu z core/themes.js (window.KISMotion, tylko do odczytu): te same liczby widzą motywy, żeby zgrać krok.
   const MOTION = window.KISMotion;
@@ -96,6 +99,28 @@
   }
   const svgSize = () => (svgBox.width ? svgBox : svg.getBoundingClientRect());
   const layers = { terrain: $('#terrain'), ground: $('#ground'), objects: $('#objects'), labels: $('#labels') };
+  // Ozdoby mapy w 30 kl./s: każda nieskończona pętla CSS w #map poza postaciami (.w) — błyski wody, dym, ogień,
+  // flagi i kurz budów, „zzz”, pieczęć na wstędze — dostaje przy animationstart schodkowy czas (easing steps(n)
+  // efektu, n = czas cyklu × 30): wartość zmienia się najwyżej 30 razy na sekundę, a łagodne wejścia i zejścia
+  // z klatek kluczowych zostają. Między schodkami styl się nie zmienia, więc przeglądarka nie przerysowuje ozdoby
+  // (o ok. 1/3 mniej zadań rastra przy spokojnej mapie). Animacja zostaje zwykłą animacją CSS: pauzy z lekkiej grafiki
+  // i karta w tle działają jak dotąd. Sprawdzony i odrzucony wariant: skrypt przesuwający wszystkie ozdoby naraz co
+  // 1/30 s (pause + currentTime) — w pomiarze dawał dwa razy więcej zadań rastra niż zwykłe animacje co klatkę.
+  // Częstość: --deco-fps w :root (style.css); do pomiaru ?deco= (0: co klatkę).
+  const DECO_FPS = (() => {
+    const q = new URLSearchParams(location.search).get('deco');
+    const v = q != null ? +q : parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--deco-fps'));
+    return v > 0 && v < 50 ? v : 0;
+  })();
+  if (DECO_FPS) {
+    svg.addEventListener('animationstart', (e) => {
+      if (e.target.closest('.w')) return;
+      const a = e.target.getAnimations().find((x) => x.animationName === e.animationName);
+      const tm = a?.effect?.getTiming();
+      if (!tm || tm.iterations !== Infinity || tm.easing !== 'linear') return;
+      a.effect.updateTiming({ easing: `steps(${Math.max(2, Math.round((tm.duration / 1000) * DECO_FPS))})` });
+    });
+  }
   const wrap = $('#mapWrap');
   const tip = $('#tip');
   $('#defs').innerHTML = A.DEFS + (A.NATURE_DEFS || '');
@@ -545,12 +570,12 @@
     const isLand = (x, y) => inside(x, y) && T[idx(x, y)] !== 'sea' && T[idx(x, y)] !== 'pier';
     for (let y = 0; y < N && LOOK.glints; y++) {
       for (let x = 0; x < N; x++) {
-        if (T[idx(x, y)] !== 'sea' || hash(x, y, 9) < 0.72 || DIRS.some(([dx, dy]) => isLand(x + dx, y + dy))) continue;
-        // Słońce odbija się w wodzie: drobne błyski, które pojawiają się i gasną.
-        for (let k = 0; k < 2; k++) {
-          const [cx, cy] = iso(x + hash(x, y, 10 + k), y + hash(x, y, 20 + k));
-          s += `<ellipse class="glint" style="animation-delay:-${(hash(x, y, 4 + k) * 6).toFixed(2)}s" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" rx="${(1.6 + hash(x, y, 30 + k) * 2.4).toFixed(1)}" ry=".7"/>`;
-        }
+        if (T[idx(x, y)] !== 'sea' || hash(x, y, 9) < 0.83 || DIRS.some(([dx, dy]) => isLand(x + dx, y + dy))) continue;
+        // Słońce odbija się w wodzie: drobne błyski, które pojawiają się i gasną. Jeden na pole w co szóstym polu
+        // otwartej wody (ok. 35 na mapę, dawniej 116): każdy błysk to przerysowanie kawałka morza, a rzadsze, nieco
+        // dłuższe błyski dalej ożywiają wodę.
+        const [cx, cy] = iso(x + hash(x, y, 10), y + hash(x, y, 20));
+        s += `<ellipse class="glint" style="animation-delay:-${(hash(x, y, 4) * 6).toFixed(2)}s" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" rx="${(2.2 + hash(x, y, 30) * 2.8).toFixed(1)}" ry=".8"/>`;
       }
     }
     // Tło za tylnymi krawędziami mapy (antyk: góry Tajgetu) — Landscape.mountains motywu.
@@ -903,8 +928,10 @@
     siteQueue.add(site);
     pumpSites();
   }
+  // Karta w tle nie wypieka (rasteryzacja i toBlob to większość pracy ukrytej karty w Pokazie): kolejka czeka,
+  // a każda budowa i tak ma w niej tylko swój najnowszy stan.
   function pumpSites() {
-    if (sitePumping || !siteQueue.size) return;
+    if (sitePumping || !siteQueue.size || document.hidden) return;
     sitePumping = true;
     // Nowa budowa (jeszcze jej nie widać) idzie od razu, przerysowanie widocznej czeka na wolną chwilę.
     const fresh = [...siteQueue].find((s) => !s.shownVer);
@@ -917,6 +944,7 @@
       pumpSites();
     });
   }
+  document.addEventListener('visibilitychange', pumpSites);
   async function bakeSite(site) {
     const want = site.want;
     if (site.dead || !want || want.ver === site.shownVer) return;
@@ -1826,6 +1854,7 @@
     let tier = '';
     try { tier = window.modelInfo?.(vendor, sp.model)?.tier || ''; } catch (e) { /* bez modelInfo: pusty tier */ }
     try { fig = FIG.render({ color, hero: sp.hero, toolKey: sp.toolKey, seed: hashStr(sp.id), vendor, model: sp.model, effort: sp.effort, tier, lite: LITE }) || ''; } catch (e) { console.error('[sparta] postać', e); }
+    sp.tier = tier; // repaintSprites: królewskie (orszak) przerysowuje najpierw
     sp.g.innerHTML = `<ellipse class="ring" rx="${FIG.ring[0]}" ry="${FIG.ring[1]}"/>${fig}`;
     sp.tool = sp.g.querySelector('.tool');
     // Lektyka nie hamuje za idącymi (tragarze dreptaliby w miejscu); inni czekają za nią jak zwykle.
@@ -2263,6 +2292,7 @@
     } catch (e) {
       oops('układ postaci i opisów', e);
     }
+    liteFps(t);
   }
 
   // Warsztaty, w których ktoś pracuje, ożywają (dym, iskry, żar); łodzie w rejsie znikają z przystani.
@@ -3086,7 +3116,7 @@
         <linearGradient id="${uid}-b" gradientUnits="userSpaceOnUse" x1="4.4" x2="55.6" y1="0" y2="0" spreadMethod="repeat">
           <stop offset="0" stop-color="#fff8e8" stop-opacity=".28"/><stop offset=".25" stop-color="#fff8e8" stop-opacity="0"/><stop offset=".25" stop-color="#1a0f06" stop-opacity="0"/>
           <stop offset=".5" stop-color="#1a0f06" stop-opacity=".34"/><stop offset=".75" stop-color="#1a0f06" stop-opacity="0"/><stop offset=".75" stop-color="#fff8e8" stop-opacity="0"/><stop offset="1" stop-color="#fff8e8" stop-opacity=".28"/>
-          ${REDUCED || LITE ? '' : '<animateTransform attributeName="gradientTransform" type="translate" from="0 0" to="51.2 0" dur="${D1}s" repeatCount="indefinite"/>'}</linearGradient>
+          ${REDUCED ? '' : `<animateTransform attributeName="gradientTransform" type="translate" from="0 0" to="51.2 0" dur="${D1}s" repeatCount="indefinite"/>`}</linearGradient>
         <linearGradient id="${uid}-f" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity=".3"/><stop offset=".5" stop-color="#fff"/></linearGradient>
         <mask id="${uid}-fm"><rect x="4" y="0" width="42" height="24" fill="url(#${uid}-f)"/></mask></defs>${slices}
         <g clip-path="url(#${uid}-m)" mask="url(#${uid}-fm)"><rect class="pf-bands" x="4" y="-2" width="42" height="26" fill="url(#${uid}-b)"/></g>
@@ -3286,15 +3316,28 @@
     t.innerHTML = html.trim();
     return t.content.firstElementChild;
   };
-  // Flaga w panelu animuje się tylko wtedy, gdy jej wiersz widać (przewijana lista, zwinięty panel): animacja w SVG
-  // osadzonym w HTML kosztuje co klatkę przeliczenie stylu i układ panelu. W lekkiej grafice flagi stoją zawsze.
+  // Flaga w panelu animuje się tylko pod kursorem nad panelem (#siteList.pf-live) i tylko wtedy, gdy jej wiersz widać
+  // (przewijana lista, zwinięty panel): animacja w SVG osadzonym w HTML kosztuje co klatkę przeliczenie stylu, układ
+  // panelu i przerysowanie, a ok. 40 pasków na flagę to większość ruchu na ekranie. Bez kursora flaga stoi w pozie
+  // z fali (opóźnienia pasków), więc dalej wygląda jak na wietrze. Gong „czeka” bije zawsze (sygnał stanu).
+  // W lekkiej grafice flagi stoją zawsze.
+  let panelHot = false;
+  function flagRun(svgF) {
+    const still = LITE || !panelHot || svgF.closest('.pf-still');
+    try { if (still) svgF.pauseAnimations(); else svgF.unpauseAnimations(); } catch { /* bez SMIL */ }
+  }
+  function flagsRun() {
+    $('#siteList').classList.toggle('pf-live', panelHot && !LITE);
+    for (const f of document.querySelectorAll('#siteList svg.pflag')) flagRun(f);
+  }
+  $('#sidePanel')?.addEventListener('pointerenter', (e) => { if (e.pointerType !== 'touch') { panelHot = true; flagsRun(); } });
+  $('#sidePanel')?.addEventListener('pointerleave', () => { if (panelHot) { panelHot = false; flagsRun(); } });
   const flagSeen = typeof IntersectionObserver === 'function'
     ? new IntersectionObserver((entries) => {
       for (const e of entries) {
-        const off = !e.isIntersecting;
-        e.target.classList.toggle('pf-still', off);
+        e.target.classList.toggle('pf-still', !e.isIntersecting);
         const svgF = e.target.querySelector('svg.pflag');
-        try { if (off || LITE) svgF?.pauseAnimations(); else svgF?.unpauseAnimations(); } catch { /* bez SMIL */ }
+        if (svgF) flagRun(svgF);
       }
     })
     : { observe() {}, unobserve() {} };
@@ -3407,19 +3450,122 @@
     e.currentTarget.setAttribute('aria-pressed', String(!off));
   });
   // Lekka grafika: postacie rysują się od nowa (bez orszaków royal), resztę przełącza html[data-lite] w style.css.
-  $('#toggleLite').setAttribute('aria-pressed', String(LITE));
-  $('#toggleLite').addEventListener('click', (e) => {
-    LITE = !LITE;
-    try { localStorage.setItem(LITE_KEY, LITE ? '1' : '0'); } catch { /* wybór tylko do przeładowania */ }
-    document.documentElement.toggleAttribute('data-lite', LITE);
-    e.currentTarget.setAttribute('aria-pressed', String(LITE));
-    for (const sp of sprites.values()) paintSprite(sp);
-    // Gradient flagi panelu (SMIL) stoi w lekkiej grafice i w wierszu poza widokiem listy (flagSeen).
-    for (const f of document.querySelectorAll('svg.pflag')) {
-      const still = LITE || f.closest('.pf-still');
-      try { if (still) f.pauseAnimations(); else f.unpauseAnimations(); } catch { /* bez SMIL */ }
+  // Ręczny wybór (przełącznik, ?lite=) wygrywa zawsze; „auto” obok przełącznika oddaje decyzję automatowi.
+  // Automat (liteUser null) włącza ją, gdy: słaby sprzęt (liteHw), mapa zwalnia (liteFps: mediana klatki z dwóch
+  // kolejnych okien 5 s poniżej 24 kl./s, liczona dopiero 10 s po starcie i 3 s po powrocie karty; zostaje do
+  // przeładowania, bo w lekkiej grafice mapa i tak przyspiesza) albo przez 3 min nie było ruchu myszy, kółka ani
+  // klawisza (liteIdle; pierwszy ruch ją zdejmuje). Postacie przerysowują się po kilka na klatkę (repaintStep),
+  // królewskie najpierw, więc przełączenie w trakcie pracy nie przycina mapy.
+  const SLOW_FPS = 24;
+  const IDLE_MS = 3 * 60 * 1000;
+  let liteSlow = 0; // kl./s, przy których automat włączył lekką grafikę (0: nie włączył)
+  let liteIdle = false;
+  let repaintQ = [];
+  function repaintStep() {
+    const t0 = performance.now();
+    while (repaintQ.length && performance.now() - t0 < 6) {
+      const sp = repaintQ.shift();
+      if (sprites.get(sp.id) === sp) paintSprite(sp);
     }
+    if (repaintQ.length) requestAnimationFrame(repaintStep);
+  }
+  function repaintSprites() {
+    const idle = !repaintQ.length;
+    repaintQ = [...sprites.values()].sort((a, b) => (b.tier === 'royal') - (a.tier === 'royal'));
+    if (idle && repaintQ.length) requestAnimationFrame(repaintStep);
+  }
+  function applyLite() {
+    const on = liteUser ?? (liteHw || !!liteSlow || liteIdle);
+    if (on !== LITE) {
+      LITE = on;
+      document.documentElement.toggleAttribute('data-lite', LITE);
+      flagsRun();
+      repaintSprites();
+      if (!LITE) fpsSettle = performance.now() + 5000; // przerysowanie postaci to nie zwolnienie mapy
+    }
+    liteUi();
+  }
+  function liteUi() {
+    const b = $('#toggleLite');
+    if (!b) return;
+    const en = window.KISI18n?.lang === 'en';
+    const auto = liteUser == null;
+    b.setAttribute('aria-pressed', String(LITE));
+    b.textContent = (en ? 'Light graphics' : 'Lekka grafika') + (auto ? ' (auto)' : '');
+    const base = en
+      ? 'Lighter map for a slower computer: Fable without its retinue (litter, escort, palanquin), map decorations and panel flags stand still, sleepers in camp do not move'
+      : 'Lżejsza mapa dla słabszego komputera: Fable bez orszaku (lektyka, eskorta, palankin), ozdoby mapy i flagi w panelu stoją, śpiący w obozie się nie ruszają';
+    const why = !auto ? (en ? 'Your choice (remembered). “auto” hands it back to the automatic switch.' : 'Twój wybór (zapamiętany). „auto” oddaje decyzję automatowi.')
+      : liteSlow ? (en ? `Switched on by itself: the map was slow (about ${liteSlow} fps). Stays on until the page reloads.` : `Włączona sama: mapa zwalniała (ok. ${liteSlow} kl./s). Zostaje do przeładowania strony.`)
+        : liteIdle ? (en ? 'Switched on by itself: nobody has used the map for 3 min. Moving the mouse or a key turns it off.' : 'Włączona sama: od 3 min nikt nie używa mapy. Ruch myszy albo klawisz ją wyłącza.')
+          : liteHw ? (en ? 'Switched on by itself: slower computer (≤ 4 cores or ≤ 4 GB memory).' : 'Włączona sama: słabszy komputer (≤ 4 rdzenie albo ≤ 4 GB pamięci).')
+            : (en ? 'Turns on by itself when the map gets slow (under 24 fps) or nobody uses it for 3 min.' : 'Włącza się sama, gdy mapa zwalnia (poniżej 24 kl./s) albo przez 3 min nikt jej nie używa.');
+    b.title = `${base}. ${why}`;
+    const ab = $('#liteAuto');
+    if (ab) {
+      ab.hidden = auto;
+      ab.title = en ? 'Let the map decide: light graphics turn on when it gets slow or nobody uses it' : 'Niech decyduje mapa: lekka grafika włączy się, gdy mapa zwalnia albo nikt jej nie używa';
+    }
+  }
+  $('#toggleLite').addEventListener('click', () => {
+    liteUser = !LITE;
+    try { localStorage.setItem(LITE_KEY, liteUser ? '1' : '0'); } catch { /* wybór tylko do przeładowania */ }
+    applyLite();
   });
+  $('#liteAuto')?.addEventListener('click', () => {
+    liteUser = null;
+    try { localStorage.removeItem(LITE_KEY); } catch { /* bez pamięci */ }
+    applyLite();
+  });
+  // Mapa zwalnia: odstępy klatek z pętli frame (bez własnej pętli). Karta w tle nie ma klatek (odstęp > 1 s zeruje okno).
+  let fpsBuf = [];
+  let fpsFrom = 0;
+  let fpsLastT = 0;
+  let fpsSettle = 0; // do tej chwili nie liczymy (start mapy, powrót karty)
+  let fpsSlowWins = 0;
+  function liteFps(t) {
+    const dt = t - fpsLastT;
+    fpsLastT = t;
+    if (!fpsSettle) fpsSettle = t + 10000;
+    if (LITE || liteUser != null || liteSlow) return;
+    if (t < fpsSettle || dt > 1000) {
+      fpsBuf = [];
+      fpsFrom = t;
+      return;
+    }
+    fpsBuf.push(dt);
+    if (t - fpsFrom < 5000) return;
+    const med = fpsBuf.sort((x, y) => x - y)[fpsBuf.length >> 1];
+    fpsBuf = [];
+    fpsFrom = t;
+    fpsSlowWins = med > 1000 / SLOW_FPS ? fpsSlowWins + 1 : 0;
+    if (fpsSlowWins >= 2) {
+      liteSlow = Math.max(1, Math.round(1000 / med));
+      applyLite();
+    }
+  }
+  // Bezczynność: ruch myszy, kółko, dotyk albo klawisz w ciągu IDLE_MS; powrót do karty liczy się jak ruch.
+  let lastInput = performance.now();
+  function liteWake() {
+    lastInput = performance.now();
+    if (liteIdle) {
+      liteIdle = false;
+      applyLite();
+    }
+  }
+  for (const ev of ['pointerdown', 'pointermove', 'wheel', 'keydown']) window.addEventListener(ev, liteWake, { capture: true, passive: true });
+  setInterval(() => {
+    if (!liteIdle && !document.hidden && performance.now() - lastInput > IDLE_MS) {
+      liteIdle = true;
+      applyLite();
+    }
+  }, 10000);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) return;
+    fpsSettle = performance.now() + 3000;
+    liteWake();
+  });
+  liteUi();
   // Ozdoby w lekkiej grafice (błyski wody, dym, iskry, kurz, flagi budów i flagi panelu) zatrzymuje sam CSS
   // (style.css, html[data-lite]): zostają postacie i sygnały stanu (wyrastanie i znikanie budowy, pieczęć „czeka”, „zzz”).
   // Dawniej robił to co sekundę document.getAnimations() na ok. 3000 animacjach: samo wywołanie przeliczało styl
@@ -3437,7 +3583,6 @@
     $('#toggleView')?.setAttribute('title', 'Map look, sound, data source and language');
     $('#toggleHelp')?.setAttribute('aria-label', 'Help: what is what');
     $('#toggleHelp')?.setAttribute('title', 'Help: what is what');
-    $('#toggleLite')?.setAttribute('title', 'Lighter map for a slower computer: Fable without its retinue (litter, escort, palanquin), map decorations and panel flags stand still, sleepers in camp do not move');
   }
   // Wybór stylu mapy z rogu mapy do menu (pickBox() zwraca wtedy null: wstęgi nie muszą go omijać).
   $('#viewMenu .vm-theme')?.append($('#themePick'));
