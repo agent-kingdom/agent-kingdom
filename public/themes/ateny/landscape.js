@@ -2133,9 +2133,11 @@
   const IMG = window.AT_IMG;
   if (!A || !IMG || typeof A.iso !== 'function') return;
   const KINDS = {
-    olive: { h: 50, v: [['tr-olive1', 1], ['tr-olive2', 0.9], ['tr-olive3', 1], ['tr-olive4', 1], ['tr-olive5', 0.82], ['tr-olive6', 1.05], ['tr-olive7', 0.8]] },
+    // oliwki: bez cienkich sadzonek (tr-olive6/7 ginęły na widoku całej mapy), trochę większe
+    olive: { h: 54, v: [['tr-olive1', 1], ['tr-olive2', 0.9], ['tr-olive3', 1], ['tr-olive4', 1], ['tr-olive5', 0.82]] },
     oak: { h: 79, v: [['tr-plane', 1]] },
-    pine: { h: 91, v: [['tr-pine', 1.12]] },
+    // sosna alepska: wyższa i szersza (wk), żeby korona czytała się jak parasol przy całej mapie
+    pine: { h: 91, wk: 1.15, v: [['tr-pine', 1.35]] },
     cypress: { h: 85, v: [['tr-cyp1', 1], ['tr-cyp2', 0.95]] },
     bush: { h: 21.5, v: [['tr-bush1', 1], ['tr-bush2', 1], ['tr-bush3', 0.95], ['tr-bush4', 1.1], ['tr-bush5', 0.9]] },
     // skały: w (szerokość w px mapy przy k = 1) zamiast wysokości, z cieniem kontaktowym pod spodem
@@ -2158,11 +2160,12 @@
       const [key, mul] = list[Math.floor(hash(ix, iy, 7) * list.length) % list.length];
       const [w, h, href, foot] = IMG[key];
       const s = (SCALE[kind] || 1) * k * mul * (0.92 + hash(ix, iy, 11) * 0.16);
-      const W = K.w ? K.w * s : (K.h * s * w) / h;
-      const H = (W * h) / w;
+      const W0 = K.w ? K.w * s : (K.h * s * w) / h;
+      const H = (W0 * h) / w;
+      const W = W0 * (K.wk || 1);
       const [x, y] = A.iso(gx, gy);
       const x0 = x - W * (foot ?? 0.5);
-      const sh = K.w ? `<ellipse cx="${f(x - W * 0.08)}" cy="${f(y + 0.4)}" rx="${f(W * 0.55)}" ry="${f(W * 0.16)}" fill="rgba(29,23,11,.3)"/>` : '';
+      const sh = K.w ? `<ellipse cx="${f(x - W * 0.08)}" cy="${f(y + 0.4)}" rx="${f(W * 0.55)}" ry="${f(W * 0.16)}" fill="rgba(29,23,11,.42)"/>` : '';
       return `${sh}<image x="${f(x0)}" y="${f(y + (K.w ? H * 0.12 : 1.2) - H)}" width="${f(W)}" height="${f(H)}" preserveAspectRatio="none" href="${href}"/>`;
     };
     A[kind].vector = old; // rysunek Antyku (podgląd porównawczy)

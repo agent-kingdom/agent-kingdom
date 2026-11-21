@@ -59,14 +59,16 @@
     + (c.far ? '' : c.ak7.line7('M-.75,3.5 L.85,3.45', '#7a4a24', 0.16, 0.8)));
   R.part('role.smith', 'shin', workShin);
   // Status widać też przy kowadle: lochagos nosi na ramieniu obręcz z brązu, a król złotą (ubogi pracuje we własnym
-  // stroju, modest bez ozdób). Obręcz w układzie ramienia, tuż nad bicepsem.
-  const ARMLET = { rich: ['#c99a45', '#5a3c12', '#f0d48a'], royal: ['#e8b93a', '#6a4a0c', '#fff0a8'] };
+  // stroju, modest bez ozdób). Wąski pas na bicepsie bez obrysu, metal z gradientu (nie płaska naklejka na malunku).
+  const ARMLET = { rich: ['w7br', 'w7-br', '#f0d48a'], royal: ['ak-gild', 'ak-gild', '#fff0a8'] };
   R.part('role.smith', 'ua', (c) => {
     const m = ARMLET[c.tier];
     const arm = K.baseOf('ua', c);
     if (!m) return arm;
-    const d = K.tube([[-0.14, 1.9], [-0.15, 2.75]], [2.86, 2.82]);
-    return arm + `<path d="${d}" fill="${m[0]}" stroke="${m[1]}" stroke-width=".2"/>${c.far ? K.farShade(d) : `<path d="M-1.05,2.05 L1.1,2.0" stroke="${m[2]}" stroke-width=".18" stroke-linecap="round" opacity=".9"/>`}`;
+    // pas wygięty jak na walcu (nie kapsuła z okrągłymi końcami, która z boku czytała się jak krążek)
+    const d = 'M-1.22,2.6 Q-.12,2.84 1.0,2.6 L1.0,3.08 Q-.12,3.32 -1.22,3.08 Z';
+    return arm + `<path d="${d}" class="${m[0]}" fill="url(#${m[1]})"/>`
+      + (c.far ? K.farShade(d) : `<path d="M-1.0,2.7 Q-.12,2.92 .85,2.7" fill="none" stroke="${m[2]}" stroke-width=".12" stroke-linecap="round" opacity=".75"/>`);
   });
   R.part('role.smith', 'hat', (c) => (hop(c) ? fillet(c, false) : workHat(c)));
 
@@ -120,10 +122,14 @@
   // ---------- sleeper: obóz ----------
   // Sam chiton (u ubogiego spłowiały), bez zbroi, płaszcza i tarczy (hełm i tarcza leżą obok jako rekwizyty klipu camp),
   // z gołą głową i bosymi stopami.
+  // Góra chitonu nawisa nad przepaską (kolpos) ~0,6 u na spódnicę: jedna szata, bez płaskiego cięcia i szczeliny w pasie.
+  const BLOUSE = 'M-2.8,-24.9 C-1,-25.4 2.1,-25.5 3.6,-24.8 C4.5,-24.1 4.8,-22.8 4.6,-21.5 C4.4,-20.2 4.1,-19 4.25,-17.2'
+    + ' C4.45,-16.8 4.35,-16.45 4.0,-16.3 Q.3,-15.95 -3.45,-16.35 C-3.8,-16.6 -3.75,-16.9 -3.65,-17.2 C-3.9,-20 -3.9,-22.6 -2.8,-24.9 Z';
   R.part('role.sleeper', 'torso', (c) => {
     const w = K.woolOf(c);
-    return K.neck(c) + K.at(P.waist, `<path d="${K.EXO.CHITON_UP}"${w.tm}/>` + c.ak7.line7('M-1.6,-23.8 L-2.0,-17.6 M.8,-23.6 L1.0,-17.6 M2.9,-22.6 L3.1,-17.6', w.fold, 0.3, 0.5)
-      + c.ak7.line7('M-3.6,-17.3 L4.2,-17.3', w.fold, 0.36, 0.7));
+    return K.neck(c) + K.at(P.waist, `<path d="${BLOUSE}"${w.tm}/>` + c.ak7.line7('M-1.6,-23.8 L-2.0,-17.4 M.8,-23.6 L1.0,-17.4 M2.9,-22.6 L3.1,-17.4', w.fold, 0.3, 0.5)
+      + c.ak7.line7('M-3.6,-17.25 Q.3,-17.55 4.2,-17.2', w.fold, 0.36, 0.7)
+      + c.ak7.line7('M-2.7,-16.55 Q-1.7,-16.85 -.7,-16.45 M.9,-16.4 Q2,-16.75 3.2,-16.5', w.fold, 0.26, 0.45));
   });
   R.part('role.sleeper', 'skirt', (c) => {
     const w = K.woolOf(c);

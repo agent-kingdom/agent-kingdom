@@ -81,6 +81,7 @@
     inkpot: [-0.904, -1.95, 1.808, 2.0], pot: [-2.3, -0.007, 4.6, 2.357], ropeCoil: [-1.3, 0.2, 2.6, 4.0],
     weight: [-0.487, -1.4, 1.323, 1.45], discus: [-0.15, -0.65, 2.1, 4.1], halteres: [-1.75, -0.75, 3.7, 1.75],
     coin: [-0.6, -0.55, 1.2, 1.1], coinS: [-0.6, -0.55, 1.2, 1.1], // coinS: srebrna drachma (skarbiec)
+    hotbar: [-0.66, -0.4, 1.32, 1.3], // rozżarzona sztaba w szczypcach (clips/forge.js), środek szczęk w (0, 0)
     // tarcze, łódź i koc: ramkę podaje wołający (lico w środku [−1, 1])
     aspisFace: [-1, -1, 2, 2, 1], aspisSide: [-2.6, -12.1, 7.8, 17.4, 1], peltaFace: [-1, -1, 2, 2, 1],
     aspisFaceR: [-1, -1, 2, 2, 1], aspisSideR: [-2.6, -12.1, 7.8, 17.4, 1], // król: złocona obręcz

@@ -799,8 +799,9 @@
       fieldEdge: null,
       // Drogi maluje plansza (centymetry krawieckie); drogi silnika niewidoczne.
       road: { texture: null, fill: 'rgba(0,0,0,0)', shoulder: 'rgba(0,0,0,0)', apron: 'rgba(0,0,0,0)', edge: 0, width: 0, ruts: null, strip: null },
-      shallows: [[96, 'rgba(188,214,204,.2)'], [56, 'rgba(196,221,211,.24)'], [26, 'rgba(208,229,220,.3)']],
-      wetEdge: [[15, 'rgba(204,190,160,.42)'], [5, 'rgba(184,170,140,.3)']],
+      // v5: węższe pasy przy brzegu misy (dawniej 96 i 15 px: mleczna mgła na kilka pól nad deskami)
+      shallows: [[44, 'rgba(188,214,204,.16)'], [24, 'rgba(196,221,211,.22)'], [11, 'rgba(208,229,220,.3)']],
+      wetEdge: [[6, 'rgba(204,190,160,.38)'], [2.5, 'rgba(184,170,140,.32)']],
       foam: null,
       shadowRGB: '80,62,92', // cienie budynków i drzew: szaro-fioletowe, nigdy czarne
       band: { scree: false, forest: false, haze: true, relief: false }, // płaska podłoga: bez piargu, lasów i pagórków

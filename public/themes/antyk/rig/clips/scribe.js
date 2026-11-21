@@ -415,11 +415,11 @@
       contacts.push({ t: 0, hand: 'F', prop: 'grip', tip: [0, 0], k, target: [r2((b.hold[0] + T.rx) * k), r2(-b.hold[1] * k)], note: 'dalsza dłoń na blacie' });
       R.clip(`${name}-${role}`, {
         act: 'scribe', // dla podglądu i legendy; trasę wyznacza selector
-        set: 'sleeper', // pisarz bez zbroi i tarczy: chiton, goła głowa
+        set: 'desk', // pisarz bez zbroi i tarczy: chiton, status w oznakach (archive.js)
         selector: wax ? `${sel} .ak-rig:not(.ak-esc)` : `${sel}[data-role="papyrus"] .ak-rig:not(.ak-esc)`,
         dur: b.dur,
         props,
-        keys,
+        keys: R.loco?.up ? R.loco.up(keys, 0.35) : keys, // miednica wyżej: proste kolana przy pulpicie
         contacts,
       });
     }

@@ -459,7 +459,7 @@
   }
 
   // Faktura malowana dla strefy ściany: [materiał, krycie].
-  const MAT_TEX = { ash: ['stone', 0.85], ortho: ['stone', 0.42], poly: ['stone', 0.8], rubble: ['stone', 0.8], plain: ['stone', 0.45], cope: ['stone', 0.6], stucco: ['plaster', 0.6], plaster: ['plaster', 0.6], dado: ['plaster', 0.5] };
+  const MAT_TEX = { ash: ['stone', 0.5], ortho: ['stone', 0.42], poly: ['stone', 0.8], rubble: ['stone', 0.8], plain: ['stone', 0.45], cope: ['stone', 0.6], stucco: ['plaster', 0.6], plaster: ['plaster', 0.6], dado: ['plaster', 0.5] };
   function wall(K, x, y, w, d, h, kind = 'ashlar', o = {}) {
     const z0 = o.z || 0;
     const X = x + w;
@@ -574,7 +574,7 @@
       }
     }
     // malowana faktura kamienia na całej posadzce (Art.AT_TEX z art.js), pod spoinami
-    const tx = ART.AT_TEX?.stone && !o.joints ? K.poly(q(0, 0, len, span), 'url(#at-tx-stoneT)', ' opacity=".7"') : '';
+    const tx = ART.AT_TEX?.stone && !o.joints ? K.poly(q(0, 0, len, span), 'url(#at-tx-stoneT)', ' opacity=".4"') : '';
     return fills + tx + (hl ? `<path d="${hl}"${st('rgba(255,250,234,.3)', 0.6)}/>` : '') + (jn ? `<path d="${jn}"${st('rgba(60,44,24,.32)', 0.75)}/>` : '');
   }
 
@@ -1527,18 +1527,21 @@
 
   // Malowany marmur (AT_IMG mb-*, jeden arkusz w rzucie mapy): obraz stoi stopą w punkcie (gx, gy, z), wysokość jak
   // wektor; cień jak w wektorze. Wariant bez obrazu (inna strona lica, własna barwa, inne zwieńczenie) zostaje wektorem.
-  function marbleImg(K, key, gx, gy, z, H, sh) {
+  // flip: lustrzane odbicie względem stopy (stela licem ku x — płaska płyta, światło zniesie odbicie)
+  function marbleImg(K, key, gx, gy, z, H, sh, flip = false) {
     const im = window.AT_IMG?.[key];
     if (!im) return '';
     const [x, y] = K.P(gx, gy, z);
     const W = (H * im[0]) / im[1];
-    return sh + `<image href="${im[2]}" x="${n1(x - W * (im[3] ?? 0.5))}" y="${n1(y + H * 0.04 - H)}" width="${n1(W)}" height="${n1(H)}" preserveAspectRatio="none"/>`;
+    const tf = flip ? ` transform="matrix(-1,0,0,1,${n1(2 * x)},0)"` : '';
+    return sh + `<image href="${im[2]}" x="${n1(x - W * (im[3] ?? 0.5))}" y="${n1(y + H * 0.04 - H)}" width="${n1(W)}" height="${n1(H)}" preserveAspectRatio="none"${tf}/>`;
   }
   function stele(K, gx, gy, h = 34, o = {}) {
     const face = o.face === 'x' ? 'x' : 'y';
-    if (face === 'y' && !o.c && (o.crown || 'palmette') === 'palmette' && o.base !== false && o.relief !== false) {
-      const sh = o.shadow === false ? '' : K.sh(gx - 0.1, gy - 0.04, 0.2, 0.08, h, 0.16);
-      const r = marbleImg(K, 'mb-stele', gx, gy, o.z || 0, h * 1.12, sh);
+    // malowana stela także licem ku x (odbicie), z frontonem i bez bazy (w kadrze nie mieszamy stylistyk)
+    if (!o.c && o.relief !== false) {
+      const sh = o.shadow === false ? '' : face === 'y' ? K.sh(gx - 0.1, gy - 0.04, 0.2, 0.08, h, 0.16) : K.sh(gx - 0.04, gy - 0.1, 0.08, 0.2, h, 0.16);
+      const r = marbleImg(K, 'mb-stele', gx, gy, o.z || 0, h * 1.12, sh, face === 'x');
       if (r) return r;
     }
     const z = o.z || 0;
@@ -1653,7 +1656,8 @@
   const VASE_H = { attic: 22.7, chian: 22.4, thasian: 24.4, panathenaic: 20.8, hydria: 16.9, krater: 16.6, pithos: 33, oinochoe: 10.3, lekythos: 9.4, kylix: 5.3 };
   function paintedVase(type, o) {
     const im = window.AT_IMG?.[`va-${type}`];
-    if (!im || o.c || (type === 'lekythos' && o.white === false)) return '';
+    // leżąca (o.lie): stojący obraz po obrocie czytał się jak marchew — amphora() bierze va-*-lie albo wektor
+    if (!im || o.c || o.lie || (type === 'lekythos' && o.white === false)) return '';
     const H = VASE_H[type] * (type === 'kylix' ? 1.25 : 1.04);
     const W = (H * im[0]) / im[1];
     let s = `<image href="${im[2]}" x="${n1(-W / 2)}" y="${n1(0.4 - H)}" width="${n1(W)}" height="${n1(H)}" preserveAspectRatio="none"/>`;
@@ -1698,6 +1702,16 @@
     const z = o.z || 0;
     const [x, y] = K.P(gx, gy, z);
     const kk = n1(k * 100) / 100;
+    if (o.lie && (type === 'attic' || type === 'chian' || type === 'thasian')) {
+      // malowana amfora leżąca (AT_IMG va-*-lie, szyjką w prawo): palec w punkcie, oś wzdłuż x albo y rzutu
+      const im = !o.c && window.AT_IMG?.[`va-${type}-lie`];
+      if (im) {
+        const L = VASE_H[type] * 1.04 * k;
+        const Hh = (L * im[1]) / im[0];
+        const t = o.lie === 'y' ? 'rotate(-26.57) scale(-1,1)' : 'rotate(26.57)';
+        return K.at([x, y], `<g transform="${t}"><image href="${im[2]}" x="0" y="${n1(-Hh * 0.62)}" width="${n1(L)}" height="${n1(Hh)}" preserveAspectRatio="none"/></g>`);
+      }
+    }
     const inner = vaseSVG(type, o);
     if (o.lie && (type === 'attic' || type === 'chian' || type === 'thasian')) {
       const t = o.lie === 'y' ? `rotate(-116.57) scale(${n1(k * 1.08 * 100) / 100},${kk})` : `rotate(116.57) scale(${n1(-k * 1.08 * 100) / 100},${kk})`;

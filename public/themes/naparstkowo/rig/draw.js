@@ -515,6 +515,19 @@ if (((h) => h.dataset.theme === 'naparstkowo' || (h.dataset.themeBase || '').spl
     b += '<path d="M-4,-34 l-1.5,-2.5 M-2,-28 l-1.5,-2.2 M3,-36 l1,-2.6" stroke="#6f6b63" stroke-width=".5"/><circle cx="-5.5" cy="-36.5" r=".9" fill="#f48270"/><circle cx="-3.5" cy="-30.2" r=".9" fill="#7f549e"/><circle cx="4" cy="-38.6" r=".9" fill="#f48270"/>';
     return b;
   }
+  // v5: malowany manekin (img/nsb-drill-form-<a|b|c>.webp, gpt-image-2): jeden obraz rastrowy zamiast ścieżek, cień jak w wektorze.
+  // Pudełko w px mapy przy skali 1 (stopa w 0,0, gałka na −50,5); litera wg barwy próbki albo roli form-<a|b|c>.
+  let FROOT = '';
+  try { FROOT = new URL('../../../', document.currentScript.src).href; } catch (e) { /* bez DOM */ }
+  const FORM_IMG = { a: [-7.02, 19.08], b: [-6.62, 18.55], c: [-6.72, 18.02] };
+  const FORM_FAB = { '#d9a9a0': 'a', '#a9b496': 'b', '#8c7a9a': 'c' };
+  function mannequinImg(fab = 'a', cls = '') {
+    const l = FORM_IMG[fab] ? fab : FORM_FAB[String(fab).toLowerCase()] || String(fab).replace('form-', '');
+    if (!FROOT || !FORM_IMG[l]) return '';
+    const [x, w] = FORM_IMG[l];
+    return `<image${cls ? ` class="${cls}"` : ''} href="${FROOT}themes/naparstkowo/img/nsb-drill-form-${l}.webp" x="${x}" y="-50.5" width="${w}" height="53" preserveAspectRatio="none"/>`;
+  }
+  const FORM_SHADOW = '<ellipse cx="-2" cy="1" rx="11" ry="3.6" fill="rgba(70,50,80,.28)"/>';
   // Belka wagi z szalkami jak w places/treasury.js (px mapy, oś w 0,0): mosiężna belka 24 px, szalki na sznurkach.
   // pans: [lewa, prawa] — zawartość szalek (np. bigButton) rysowana na ich dnie.
   function scaleBeam(pans = ['', '']) {
@@ -532,6 +545,6 @@ if (((h) => h.dataset.theme === 'naparstkowo' || (h.dataset.themeBase || '').spl
     SMOCK, torsoD, apronD, TORSO_LOW, APRON_TOP,
     SLEEVE, SLEEVE_PTS, CUFF, FOREARM, FOREARM_OL, HAND, THIGH, THIGH_PTS, SHIN, SHIN_OL, SHIN_PTS, KNEE, SHOE, SOLE, BOW, STOCK, FELT,
     CAPE_AT, capeD, capeFolds,
-    thimble, button, btnFig, pinShaft, GLOW, pencil, pinFlag, parcel, bigButton, spool, mannequin, scaleBeam,
+    thimble, button, btnFig, pinShaft, GLOW, pencil, pinFlag, parcel, bigButton, spool, mannequin, mannequinImg, FORM_SHADOW, scaleBeam,
   };
 })();

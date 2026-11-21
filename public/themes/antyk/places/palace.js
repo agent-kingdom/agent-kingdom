@@ -65,7 +65,8 @@
       let s = `<ellipse cx="${n1(x - 2)}" cy="${n1(y + 0.6)}" rx="${n1(r * 1.5)}" ry="${n1(r * 0.55)}" fill="rgba(60,45,25,.25)"/>`;
       // malowany trzon z kanelurami i kapitel z porosu (art.js, img/bla-*); bez obrazu wektor niżej
       const painted = A.blaShaft?.('D', x, y, yt, r, rt);
-      if (painted) return s + painted + A.blaCap('capD', x, yt + 0.6, ra * 2.15, h - hs + 0.6);
+      // g-antyk-budowle: kapitel szerszy (echinus z abakusem wyraźnie wystaje poza trzon)
+      if (painted) return s + painted + A.blaCap('capD', x, yt + 0.6, ra * 2.5, h - hs + 1.6);
       s += `<path d="M${n1(x - r)},${n1(y)} Q${n1(x - r * 1.05)},${n1(y - hs * 0.45)} ${n1(x - rt)},${n1(yt)} L${n1(x + rt)},${n1(yt)} Q${n1(x + r * 1.05)},${n1(y - hs * 0.45)} ${n1(x + r)},${n1(y)} A${n1(r)},${n1(r * 0.48)} 0 0 1 ${n1(x - r)},${n1(y)} Z" fill="url(#clsPalCol)"/>`;
       for (const f of [-0.66, -0.3, 0.06, 0.42, 0.76]) s += seg([x + f * r, y + r * 0.46 * Math.sqrt(1 - f * f)], [x + f * rt, yt], 'rgba(95,80,55,.26)', 0.55);
       s += seg([x - rt, yt + 2.4], [x + rt, yt + 2.4], 'rgba(95,80,55,.4)', 0.6);
@@ -331,8 +332,9 @@
       s += seg(P(c - TW / 6, EY1, ZF + 1), P(c - TW / 6, EY1, ZF + 9), '#30353c', 0.7) + seg(P(c + TW / 6, EY1, ZF + 1), P(c + TW / 6, EY1, ZF + 9), '#30353c', 0.7);
       s += poly(fL(EY1, c - TW / 2, c + TW / 2, ZF - 1.6, ZF - 0.4), '#6a6e76');
     }
-    // tarcze z brązu na architrawie boku
-    for (const gx of COLS_X) {
+    // tarcze z brązu na architrawie boku; g-antyk-budowle: przy malowanym fryzie (tarcze w metopach) bez nich —
+    // nad kapitelami czytały się jak złote kule
+    for (const gx of frieze ? [] : COLS_X) {
       const [x, y] = P(gx, EY1, CT + 4.2);
       s += shield(x, y, 3.5, 0, `<ellipse cx="${n1(x)}" cy="${n1(y)}" rx="3.4" ry="3.6" fill="url(#clsPalBrz)" stroke="#6e4a1c" stroke-width=".5"/>`);
     }

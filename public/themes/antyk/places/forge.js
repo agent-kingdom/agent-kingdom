@@ -90,11 +90,17 @@
     // ---------- budynek kuźni ----------
     let s = boxM(0.25, 0.25, 3.5, 2.6, 8, PLINTH, 0, 'stone');
     s += boxM(0.35, 0.35, 3.3, 2.4, 60, WALL, 8, 'stone');
+    // g-antyk-budowle: malowane ciosy porosu (bla-tAshlar) i sadza nad piecem; bez kafla dawne narożniki z wektora
+    const PW = A.blaHas?.('tAshlar');
+    if (PW) {
+      s += A.blaFace('tAshlar', fL(2.75, 0.35, 3.65, 8, 68), 'L', P(0, 2.75, 0), 32, 0.22) + A.blaFace('tAshlar', fR(3.65, 0.35, 2.75, 8, 68), 'R', P(3.65, 0, 0), 32, 0.03);
+      s += poly(fL(2.75, 2.1, 3.65, 8, 68), 'rgba(34,22,12,.16)') + poly(fL(2.75, 2.5, 3.65, 30, 68), 'rgba(34,22,12,.14)') + poly(fR(3.65, 2.35, 2.75, 40, 68), 'rgba(34,22,12,.12)');
+    }
     // zabrudzony dół ścian (błoto i sadza)
     s += poly(fL(2.75, 0.35, 3.65, 8, 14), 'rgba(60,42,26,.14)') + poly(fL(2.75, 0.35, 3.65, 14, 20), 'rgba(60,42,26,.07)');
     s += poly(fR(3.65, 0.35, 2.75, 8, 14), 'rgba(60,42,26,.12)') + poly(fR(3.65, 0.35, 2.75, 14, 20), 'rgba(60,42,26,.06)');
     // narożniki z ciosów
-    for (let k = 0; k < 9; k++) {
+    for (let k = 0; k < (PW ? 0 : 9); k++) {
       const z = 8 + k * (60 / 9);
       const z2 = z + 60 / 9;
       const q = k % 2 ? 0.2 : 0.32;
@@ -170,8 +176,14 @@
     s += seg(r1, r2, shade(ROOF, -0.22), 2.2);
     // antefiksy na okapie i akroterion na szczycie
     const palm = (p, k) => path(`M${n1(p[0] - 2.2 * k)},${n1(p[1] + 0.5)}Q${n1(p[0] - 2.6 * k)},${n1(p[1] - 4.5 * k)} ${n1(p[0])},${n1(p[1] - 5.5 * k)}Q${n1(p[0] + 2.6 * k)},${n1(p[1] - 4.5 * k)} ${n1(p[0] + 2.2 * k)},${n1(p[1] + 0.5)}Z`, '#d2b48a', ' stroke="#7a3b20" stroke-width=".5"');
-    for (let i = 0; i <= 12; i++) s += palm(P(0.12 + i * 0.313, 2.98, RZ), 1);
-    s += palm(r2, 1.9) + palm(gb, 1.2) + palm(gc, 1.2);
+    // g-antyk-budowle: terakotowe antefiksy i akroterion z arkusza bla-* zamiast kremowych „zębów”
+    if (A.blaHas?.('antefix')) {
+      for (let i = 0; i <= 12; i++) { const q = P(0.12 + i * 0.313, 2.98, RZ); s += A.blaSprite('antefix', [q[0], q[1] + 1], 7); }
+      s += A.blaSprite('acro', [r2[0], r2[1] + 1.5], 13) + A.blaSprite('antefix', [gb[0], gb[1] + 1], 8.5) + A.blaSprite('antefix', [gc[0], gc[1] + 1], 8.5);
+    } else {
+      for (let i = 0; i <= 12; i++) s += palm(P(0.12 + i * 0.313, 2.98, RZ), 1);
+      s += palm(r2, 1.9) + palm(gb, 1.2) + palm(gc, 1.2);
+    }
     // daszek nad drzwiami na dwóch zastrzałach
     for (const t of [1.0, 2.1]) s += seg(P(3.66, t, 50), P(3.98, t, 62), WOOD_D, 2) + seg(P(3.66, t, 62), P(3.98, t, 62), WOOD_D, 1.6);
     s += poly([P(3.66, 0.94, 68), P(4.02, 0.94, 61), P(4.02, 2.16, 61), P(3.66, 2.16, 68)], shade(ROOF, -0.04));
@@ -186,7 +198,7 @@
       s += poly(fR(vx + vw, 1.38, 1.72, RZ + RH - 4, RZ + RH + 2), '#2a1a10') + poly(fL(1.8, vx + 0.08, vx + vw - 0.08, RZ + RH - 4, RZ + RH + 2), '#2a1a10');
       s += A.gableX(x0 + vx, y0 + 1.3, vw, 0.5, RZ + RH + 4, 8, ROOF, WALL, 0.08);
     }
-    add(2.0, 1.55, s);
+    add(2.0, 1.55, A.blaWarm ? A.blaWarm([{ s }])[0].s : s); // g-antyk-budowle: ciepły poros zamiast szarości
 
     // ---------- palenisko z miechem ----------
     // Malowany niski piec kopułowy z gliny na kamiennej podstawie (jak w Atenach, bez cegły i bez wysokiego komina):

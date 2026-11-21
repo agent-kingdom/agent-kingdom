@@ -2367,6 +2367,7 @@
       rock: [[72,53,37.5,46.7],[71,52,27.0,45.8],[85,33,56.0,26.9],[67,56,34.5,49.4],[77,35,26.1,28.7],[85,55,43.7,48.5],[74,52,34.8,45.8],[75,37,46.5,31.4]],
     }
     : null;
+  const NAT_GROW = { bush: 1.25, rock: 1.2 };
   const NAT_RS = 2; // tyle, ile wypiek drzew (BAKE_RES w app.js): więcej tylko obciąża przed wypiekiem
   const NAT_URL = {};
   if (NAT_IMG) {
@@ -2402,7 +2403,8 @@
     if (!urls) return null;
     const i = hash32(Math.round(gx * 1000), Math.round(gy * 1000), 7) % urls.length;
     const [w, h, fx, fy] = NAT_IMG[kind][i];
-    const r = k / NAT_RS;
+    // [g-antyk-grunt] krzewy i głazy trochę większe: w pełnym widoku łąka czytała się jako pusta plama
+    const r = (k / NAT_RS) * (NAT_GROW[kind] || 1);
     const [x, y] = iso(gx, gy);
     return `<image x="${f(x - fx * r)}" y="${f(y - fy * r)}" width="${f(w * r)}" height="${f(h * r)}" preserveAspectRatio="none" href="${urls[i]}"/>`;
   };

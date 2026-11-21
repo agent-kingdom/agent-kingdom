@@ -14,6 +14,7 @@
   const ZR = ZE + 15; // góra belkowania (okap dachu)
   const ZB = ZR + 14; // góra tylnej ściany (kalenica dachu pulpitowego)
   // Kukły: { stopa kukły } — robotnik patrzący w prawo stoi ok. (−0.36, +0.38) od kukły, w lewo (+0.38, −0.36).
+  let pfN = 0; // g-antyk-budowle: licznik id wzorów lic (unikalne między rysowaniami)
   const DUMMIES = [[2.235, 4.31], [2.7, 2.59], [4.89, 2.28]];
   // Trzon kolumny oświetlony z prawej u góry (gCol z art.js ma światło z lewej). Każdy kawałek z kolumnami
   // niesie własną kopię, bo silnik wypieka kawałki osobno, tylko z globalnymi defs.
@@ -52,8 +53,35 @@
       const sh = (x, y, w, d, h, a) => A.shadowBox(x0 + x, y0 + y, w, d, h, a);
       const D = (x, y) => x0 + x + y0 + y;
       const ell = ([x, y], rx, ry, fill, extra = '') => `<ellipse cx="${n1(x)}" cy="${n1(y)}" rx="${n1(rx)}" ry="${n1(ry)}" fill="${fill}"${extra}/>`;
+      // g-antyk-budowle: malowane lica z kafli bla-* (art.js). Wzór kafla k [szer., wys. pliku] położony skosem lica
+      // ('L' — ściana wzdłuż x, 'R' — wzdłuż y), lewy górny róg kafla w punkcie o, wysokość kafla t px. '' bez pliku.
+      const PH = A.blaHas?.('tAshlar') && A.blaHas('tDoric');
+      const pface = (k, kh, pts, side, o, t, dark = 0) => {
+        if (!A.blaHas?.(k)) return '';
+        const q = t / kh;
+        const r4 = (v) => Math.round(v * 1e4) / 1e4;
+        const m = `${r4(0.894 * q)},${r4((side === 'L' ? 0.447 : -0.447) * q)}`;
+        const id = `drlP${++pfN}`;
+        return `<defs><pattern id="${id}" href="#blm-${k}" patternTransform="matrix(${m},0,${Math.round(q * 1e4) / 1e4},${n1(o[0])},${n1(o[1])})"/></defs>${poly(pts, `url(#${id})`)}`
+          + (dark ? poly(pts, `rgba(36,22,8,${dark})`) : '');
+      };
+      // ciosy porosu od ziemi: L na ścianie y = Y, R na ścianie x = X
+      const ashL = (Y, xa, xb, za, zb, dark = 0.2, pts) => pface('tAshlar', 96, pts || fL(Y, xa, xb, za, zb), 'L', P(0, Y, 0), 34, dark);
+      const ashR = (X, ya, yb, za, zb, dark = 0, pts) => pface('tAshlar', 96, pts || fR(X, ya, yb, za, zb), 'R', P(X, 7, 0), 34, dark);
+      // ciepły poros zamiast bieli (Art.blaWarm) dla kawałków stoi
+      const warm = (str) => (A.blaWarm ? A.blaWarm([{ s: str }])[0].s : str);
+      // Kolumna dorycka: malowany trzon z kanelurami i kapitel (echinus z abakusem, img/bla-shaftD, capD)
+      const doricP = (x, y) => {
+        const b = P(x, y, Z0);
+        const yt = b[1] - (COLH - 4);
+        const sh = A.blaShaft?.('D', b[0], b[1], yt, 4.6, 3.8);
+        if (!sh) return '';
+        return `<ellipse cx="${n1(b[0] - 1.5)}" cy="${n1(b[1] + 0.5)}" rx="6.5" ry="2.6" fill="rgba(60,45,25,.25)"/>${sh}${A.blaCap('capD', b[0], yt + 0.6, 15, 9.2)}`;
+      };
       // Kolumna dorycka: trzon z art.js, poduszka (echinus) i płyta (abakus).
       const doric = (x, y) => {
+        const pc = doricP(x, y);
+        if (pc) return pc;
         let s = A.column(x0 + x, y0 + y, Z0, COLH, 0.1).replace('url(#gCol)', 'url(#seaDrlCol)');
         const t = P(x, y, Z0 + COLH);
         s += `<path d="M${n1(t[0] - 4.6)},${n1(t[1] + 0.5)} Q${n1(t[0] - 6.6)},${n1(t[1] - 2)} ${n1(t[0] - 6.4)},${n1(t[1] - 3)} L${n1(t[0] + 6.4)},${n1(t[1] - 3)} Q${n1(t[0] + 6.6)},${n1(t[1] - 2)} ${n1(t[0] + 4.6)},${n1(t[1] + 0.5)} Z" fill="#ddd3bf"/>`;
@@ -63,7 +91,12 @@
       // Tarcza z brązu powieszona na ścianie (elipsa w płaszczyźnie ściany).
       // Malowana aspis (art.js, img/bld-shield*.webp) w płaszczyźnie ściany; bez obrazu wektor.
       const AV = ['aspis1', 'aspis3', 'aspis5', 'aspis2', 'aspis4'];
-      const shieldImg = (c, skew, i) => (A.blbHas?.('aspis1') ? A.blbWall(AV[i % 5], [c[0], c[1] - 1.5], 16, skew > 0 ? 'L' : 'R')
+      // g-antyk-budowle: na ciemniejszym murze z ciosów na zmianę jasny brąz, czerwone lico i aspis z lambdą
+      const SH3 = ['shieldB', 'aspis1', 'shieldR'];
+      const shieldImg = (c, skew, i) => (A.akHas?.('shieldB') && A.blbHas?.('aspis1')
+        ? (i % 3 === 1 ? A.blbWall('aspis1', [c[0], c[1] - 1.5], 16, skew > 0 ? 'L' : 'R')
+          : `<g transform="translate(${n1(c[0])},${n1(c[1])}) skewY(${skew})">${A.akSprite('' + SH3[i % 3], [0, 0], 14, { ay: 0.5 })}</g>`)
+        : A.blbHas?.('aspis1') ? A.blbWall(AV[i % 5], [c[0], c[1] - 1.5], 16, skew > 0 ? 'L' : 'R')
         : A.akHas?.('shieldB') ? `<g transform="translate(${n1(c[0])},${n1(c[1])}) skewY(${skew})">${A.akSprite?.(i % 4 === 2 ? 'shieldR' : 'shieldB', [0, 0], 12.5, { ay: 0.5 })}</g>` : '');
       // malowane tarcze wiszą rzadziej (co drugie przęsło), żeby ściana nie wyglądała jak choinka
       const sparse = (a) => (A.blbHas?.('aspis1') ? a.filter((_, i) => i % 2 === 0) : a);
@@ -104,7 +137,7 @@
         // Stylobat z dwoma stopniami ku arenie.
         s += boxM(0, 0, 1.12, 6, 3, STEP, 0, 'stone') + boxM(0, 0, 1.0, 6, 4, LIME, 3, 'stone', 'pave');
         // Tylna ściana (od wewnątrz widać jej prawą ścianę), z otworem bramy.
-        for (const [ya, yb] of [[0, 3.0], [4.0, 6]]) s += boxM(0, ya, 0.2, yb - ya, ZB - Z0, '#cdbf9f', Z0, 'stone');
+        for (const [ya, yb] of [[0, 3.0], [4.0, 6]]) s += boxM(0, ya, 0.2, yb - ya, ZB - Z0, '#cdbf9f', Z0, 'stone') + ashR(0.2, ya, yb, Z0, ZB, 0.14);
         // Tarcze, włócznie i ławka przy ścianie, widoczne między kolumnami.
         for (const y of sparse([1.6, 2.4, 4.6, 5.4])) s += shieldR(0.2, y, 27);
         for (const y of [1.25, 5.05]) s += seg(P(0.25, y, Z0), P(0.22, y - 0.12, 46), '#7a5532', 1.3) + poly([P(0.22, y - 0.12, 50), P(0.22, y - 0.08, 45), P(0.22, y - 0.17, 45)], '#c99a45');
@@ -113,13 +146,19 @@
         const cols = [1.4, 2.2, 4.8, 5.6];
         for (const y of cols) s += doric(0.82, y);
         // Brama: dwa filary i nadproże z małym frontonem.
-        for (const y of [3.0, 3.88]) s += boxM(0.02, y, 0.18, 0.12, ZB - Z0, '#d6c9a8', Z0, 'stone');
+        for (const y of [3.0, 3.88]) s += boxM(0.02, y, 0.18, 0.12, ZB - Z0, '#d6c9a8', Z0, 'stone') + ashR(0.2, y, y + 0.12, Z0, ZB, 0.05);
         // Belkowanie: architraw, fryz z tryglifami, gzyms (na całej długości, nad bramą też).
         s += box(0.6, 0, 0.45, 6, 6, '#e2d8c2', ZE);
         s += box(0.6, 0, 0.45, 6, 6, '#d8ccb2', ZE + 6);
-        for (let y = 0.12; y < 6; y += 0.4) s += poly(fR(1.05, y, y + 0.12, ZE + 6.5, ZE + 11.5), '#6f6650');
-        s += seg(P(1.05, 0, ZE + 6), P(1.05, 6, ZE + 6), '#4f6f8a', 1.6);
-        s += box(0.55, -0.04, 0.58, 6.04, 3, '#efe8da', ZR - 3);
+        if (PH) {
+          // malowany fryz: tryglify i tarcze w metopach (bla-tDoric), pod nim architraw z ciosów, gzyms z kostkami
+          s += pface('tDoric', 40, fR(1.05, 0, 6, ZE + 4, ZE + 12), 'R', P(1.05, 6, ZE + 12), 8.4) + ashR(1.05, 0, 6, ZE, ZE + 4, 0.05);
+          s += box(0.55, -0.04, 0.58, 6.04, 3, '#efe8da', ZR - 3) + pface('tCornice', 28, fR(1.13, -0.04, 6, ZR - 3, ZR), 'R', P(1.13, 6, ZR), 5.2);
+        } else {
+          for (let y = 0.12; y < 6; y += 0.4) s += poly(fR(1.05, y, y + 0.12, ZE + 6.5, ZE + 11.5), '#6f6650');
+          s += seg(P(1.05, 0, ZE + 6), P(1.05, 6, ZE + 6), '#4f6f8a', 1.6);
+          s += box(0.55, -0.04, 0.58, 6.04, 3, '#efe8da', ZR - 3);
+        }
         // Dach pulpitowy opadający ku arenie, z dachówką.
         // Narożnik: oba dachy schodzą się w koszu wzdłuż przekątnej (0,0)–(1.14,1.14).
         // Połać zwrócona ku +x (na prawo w dół ekranu) — jak w A.gableY: −0.1 i cieniowanie roofV.
@@ -127,11 +166,12 @@
         s += poly(roofL, shade(ROOF, -0.1)) + poly(roofL, 'url(#tileR)') + poly(roofL, 'url(#roofV)');
         s += seg(P(1.14, 1.14, ZR), P(1.14, 6.05, ZR), shade(ROOF, -0.35), 1.2);
         // Zamknięta ściana szczytowa na końcu (y = 6), z ciosami.
-        s += boxM(0.2, 5.82, 0.82, 0.18, ZE - Z0, '#d6c9a8', Z0, 'stone');
+        s += boxM(0.2, 5.82, 0.82, 0.18, ZE - Z0, '#d6c9a8', Z0, 'stone') + ashL(6.0, 0.2, 1.02, Z0, ZE, 0.2) + ashR(1.02, 5.82, 6.0, Z0, ZE, 0);
         s += poly([P(0.2, 6.0, ZE), P(1.05, 6.0, ZE), P(1.05, 6.0, ZR), P(0.2, 6.0, ZB - 3)], '#e2d8c2');
         s += poly(fL(6.0, 0.36, 0.86, Z0 + 14, Z0 + 40), 'rgba(90,70,40,.12)');
         // szczyt z ciosów i tarcza na kołku (malowana) zamiast gołej kremowej płaszczyzny
         s += poly([P(0.2, 6.0, ZE), P(1.05, 6.0, ZE), P(1.05, 6.0, ZR), P(0.2, 6.0, ZB - 3)], 'url(#stoneL)');
+        s += ashL(6.0, 0, 0, 0, 0, 0.2, [P(0.2, 6.0, ZE), P(1.05, 6.0, ZE), P(1.05, 6.0, ZR), P(0.2, 6.0, ZB - 3)]);
         s += seg(P(0.2, 6.0, ZE), P(1.05, 6.0, ZE), 'rgba(70,52,30,.35)', 1.2);
         if (A.blbHas?.('aspis2')) s += A.blbWall('aspis2', P(0.62, 6.01, Z0 + 33), 17, 'L');
         // Czoło dachu od strony areny (koniec y = 6) i antefiksy wzdłuż okapu.
@@ -149,7 +189,7 @@
           s += ell(P(1.1, 3.45, ZR + 5), 2.4, 2.4, '#c99a45');
           s += A.poly([P(1.1, 2.95, ZR), P(1.1, 3.95, ZR), P(1.1, 3.95, ZR - 2), P(1.1, 2.95, ZR - 2)], '#cfc5b0');
         }
-        out.push({ d: D(0.5, 3.0), s });
+        out.push({ d: D(0.5, 3.0), s: warm(s) });
       }
 
       // ---------- tylna stoja (wzdłuż y = 0) ----------
@@ -157,8 +197,8 @@
         let s = COLDEF;
         s += boxM(1.12, 0, 5.88, 1.12, 3, STEP, 0, 'stone') + boxM(1.0, 0, 6, 1.0, 4, LIME, 3, 'stone', 'pave');
         // Tylna ściana i zamknięty koniec (od prawej).
-        s += boxM(0.2, 0, 6.8, 0.2, ZB - Z0, '#cdbf9f', Z0, 'stone');
-        s += boxM(6.82, 0.2, 0.18, 0.82, ZE - Z0, '#d6c9a8', Z0, 'stone');
+        s += boxM(0.2, 0, 6.8, 0.2, ZB - Z0, '#cdbf9f', Z0, 'stone') + ashL(0.2, 0.2, 7, Z0, ZB, 0.2);
+        s += boxM(6.82, 0.2, 0.18, 0.82, ZE - Z0, '#d6c9a8', Z0, 'stone') + ashR(7, 0.2, 1.02, Z0, ZE, 0);
         for (const x of sparse([1.9, 2.7, 3.5, 4.3, 5.1, 5.9])) s += shieldL(0.2, x, 27);
         for (const x of [2.3, 4.7]) s += seg(P(x, 0.25, Z0), P(x - 0.12, 0.22, 46), '#7a5532', 1.3) + poly([P(x - 0.12, 0.22, 50), P(x - 0.08, 0.22, 45), P(x - 0.17, 0.22, 45)], '#c99a45');
         s += box(3.1, 0.22, 0.95, 0.22, 8, '#b5a888', Z0) + box(5.3, 0.22, 0.95, 0.22, 8, '#b5a888', Z0);
@@ -168,10 +208,17 @@
         // Belkowanie z tryglifami.
         s += box(1.05, 0.6, 5.95, 0.45, 6, '#e2d8c2', ZE);
         s += box(1.05, 0.6, 5.95, 0.45, 6, '#d8ccb2', ZE + 6);
-        for (let x = 1.15; x < 7; x += 0.4) s += poly(fL(1.05, x, x + 0.12, ZE + 6.5, ZE + 11.5), '#6f6650');
-        for (let y = 0.65; y < 1.05; y += 0.4) s += poly(fR(7, y, y + 0.12, ZE + 6.5, ZE + 11.5), '#6f6650');
-        s += seg(P(1.05, 1.05, ZE + 6), P(7, 1.05, ZE + 6), '#4f6f8a', 1.6) + seg(P(7, 0.6, ZE + 6), P(7, 1.05, ZE + 6), '#4f6f8a', 1.6);
-        s += box(1.0, 0.55, 6.04, 0.58, 3, '#efe8da', ZR - 3);
+        if (PH) {
+          // malowany fryz (bla-tDoric) na obu licach, architraw z ciosów, gzyms z kostkami (bla-tCornice)
+          s += pface('tDoric', 40, fL(1.05, 1.05, 7, ZE + 4, ZE + 12), 'L', P(1.05, 1.05, ZE + 12), 8.4, 0.12) + ashL(1.05, 1.05, 7, ZE, ZE + 4, 0.16);
+          s += pface('tDoric', 40, fR(7, 0.6, 1.05, ZE + 4, ZE + 12), 'R', P(7, 1.05, ZE + 12), 8.4) + ashR(7, 0.6, 1.05, ZE, ZE + 4, 0.04);
+          s += box(1.0, 0.55, 6.04, 0.58, 3, '#efe8da', ZR - 3) + pface('tCornice', 28, fL(1.13, 1.0, 7.04, ZR - 3, ZR), 'L', P(1.0, 1.13, ZR), 5.2, 0.1);
+        } else {
+          for (let x = 1.15; x < 7; x += 0.4) s += poly(fL(1.05, x, x + 0.12, ZE + 6.5, ZE + 11.5), '#6f6650');
+          for (let y = 0.65; y < 1.05; y += 0.4) s += poly(fR(7, y, y + 0.12, ZE + 6.5, ZE + 11.5), '#6f6650');
+          s += seg(P(1.05, 1.05, ZE + 6), P(7, 1.05, ZE + 6), '#4f6f8a', 1.6) + seg(P(7, 0.6, ZE + 6), P(7, 1.05, ZE + 6), '#4f6f8a', 1.6);
+          s += box(1.0, 0.55, 6.04, 0.58, 3, '#efe8da', ZR - 3);
+        }
         // Dach pulpitowy.
         // Połać zwrócona ku +y (na lewo w dół ekranu) — jak w A.gableX: −0.16 i cieniowanie roofV.
         const roofB = [P(-0.06, -0.06, ZB), P(7.05, -0.06, ZB), P(7.05, 1.14, ZR), P(1.14, 1.14, ZR)];
@@ -182,6 +229,7 @@
         // Czoło dachu od prawej (koniec x = 7) i antefiksy.
         s += poly([P(7.05, -0.06, ZB), P(7.05, 1.14, ZR), P(7.05, 1.14, ZR - 3), P(7.05, -0.06, ZB - 3)], shade(ROOF, -0.18));
         s += poly([P(7.0, 0.2, ZE), P(7.0, 1.05, ZE), P(7.0, 1.05, ZR), P(7.0, 0.2, ZB - 3)], '#e2d8c2');
+        s += ashR(7, 0, 0, 0, 0, 0, [P(7.0, 0.2, ZE), P(7.0, 1.05, ZE), P(7.0, 1.05, ZR), P(7.0, 0.2, ZB - 3)]);
         for (let x = 1.15; x < 7; x += 0.3) {
           const q = P(x, 1.14, ZR);
           s += poly([[q[0] - 1.8, q[1]], [q[0] + 1.8, q[1]], [q[0], q[1] - 3.6]], '#8c3c20');
@@ -189,7 +237,7 @@
         // Akroterion na narożu.
         const r = P(7.05, -0.06, ZB);
         s += `<path d="M${n1(r[0] - 4)},${n1(r[1])} Q${n1(r[0] - 4)},${n1(r[1] - 7)} ${n1(r[0])},${n1(r[1] - 9)} Q${n1(r[0] + 4)},${n1(r[1] - 7)} ${n1(r[0] + 4)},${n1(r[1])} Z" fill="#e2d6bb" stroke="#a8987a" stroke-width=".6"/>`;
-        out.push({ d: D(4.0, 0.5), s });
+        out.push({ d: D(4.0, 0.5), s: warm(s) });
       }
 
       // ---------- posąg z brązu (doryforos) na cokole, w prawym tylnym rogu areny ----------

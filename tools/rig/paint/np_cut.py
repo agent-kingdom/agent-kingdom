@@ -336,7 +336,7 @@ for bake in bakes:
             cut2 = (slice(r0, r1), slice(c0, c1))
             if not dry:
                 img = np.dstack([rgb, a * 255])[cut2].clip(0, 255).astype(np.uint8)
-                Image.fromarray(img, 'RGBA').resize((ow, oh), Image.LANCZOS).save(os.path.join(out_dir, f'{key}.webp'), quality=86, method=6)
+                Image.fromarray(img, 'RGBA').resize((ow, oh), Image.LANCZOS).save(os.path.join(out_dir, f'{key}.webp'), quality=75, method=6)  # q75: waga motywu (v5)
             for nm, mm, fld in (('t', mt, 't'), ('s', ms, 's'), ('h', mh, 'hr')):
                 mm = mm * inside
                 if mm.sum() < 20:

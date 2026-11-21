@@ -114,16 +114,16 @@
   const kHel = 1.25 * GEO.SCALE.helot;
   const F = G.M.factor || {};
   // Hippeis: lekki bieg (dromos) jak król w marszu (spec §C.walk), ciężka dory — mały wymach bliższej ręki.
-  const RUN = { stride: 38, duty: 0.4, hipX: 0.6, hipY: -14.6, bob: 0.35, heelA: 12, toeA: 42, heelEnd: 0.06, heelOff: 0.24, lift: 2.8, cx: 0.3, lean: 9, nod: -0.6, head: 2, headKeep: 0.85, tilt: 0.7, armBase: -6, armSwing: 12, elbow: 72, elbowSwing: 8, farBase: 2, farSwing: 22, farElbow: 26 };
+  const RUN = { stride: 36, duty: 0.4, hipX: 0.6, hipY: -15.7, bob: 0.3, heelA: 12, toeA: 42, heelEnd: 0.06, heelOff: 0.24, lift: 2.2, cx: 0.3, lean: 9, nod: -0.6, head: 2, headKeep: 0.85, tilt: 0.7, armBase: -6, armSwing: 12, elbow: 72, elbowSwing: 8, farBase: 2, farSwing: 22, farElbow: 26 };
   // Przy tragarzu: zwykły marsz krokiem (wolniej o KISMotion.factor.carry), dłuższy podpór, niższy wymach.
-  const STEP = { stride: 26, duty: 0.6, hipX: 0.4, hipY: -14.95, bob: 0.3, heelA: 18, toeA: 38, heelEnd: 0.08, heelOff: 0.32, lift: 2.2, cx: 0.35, lean: 4, nod: -0.4, head: 1, headKeep: 0.9, tilt: 0.6, armBase: -4, armSwing: 8, elbow: 70, elbowSwing: 6, farBase: 2, farSwing: 16, farElbow: 22 };
+  const STEP = { stride: 26, duty: 0.6, hipX: 0.4, hipY: -15.6, bob: 0.3, heelA: 18, toeA: 38, heelEnd: 0.08, heelOff: 0.32, lift: 2.2, cx: 0.35, lean: 4, nod: -0.4, head: 1, headKeep: 0.9, tilt: 0.6, armBase: -4, armSwing: 8, elbow: 70, elbowSwing: 6, farBase: 2, farSwing: 16, farElbow: 22 };
   const MARCH = (act, s, who) => `${H}.act-${act} ${SLOT(s)}${who}`;
   for (const [act, base, mul] of [['walk', RUN, 1], ['carry', STEP, F.carry || 0.7]]) {
     march(`esc-${act}-a`, MARCH(act, 'a', HIP), { ...base, act, mul, k: kHip, far: 'std', props: { dory: doryHand } });
     march(`esc-${act}-b`, MARCH(act, 'b', HIP), { ...base, act, mul, k: kHip, far: 'free', props: { dory: doryHand } });
   }
   // Helota: trucht pomocnika (spec §C.walk, kolumna Helper), dalsza dłoń trzyma rzemień tarczy księcia nad barkiem.
-  const TROT = { stride: 42, duty: 0.34, hipX: 0.8, hipY: -14.4, bob: -0.3, heelA: 8, toeA: 44, heelEnd: 0.05, heelOff: 0.2, lift: 3.6, cx: 0.6, lean: 11, nod: 0.8, head: 2, headKeep: 0.9, tilt: 0.6, armBase: -10, armSwing: 28, elbow: 62, elbowSwing: 20 };
+  const TROT = { stride: 39, duty: 0.34, hipX: 0.8, hipY: -15.6, bob: 0.2, heelA: 8, toeA: 44, heelEnd: 0.05, heelOff: 0.2, lift: 2.3, cx: 0.6, lean: 11, nod: 0.8, head: 2, headKeep: 0.9, tilt: 0.6, armBase: -10, armSwing: 28, elbow: 62, elbowSwing: 20 };
   const HSTEP = { ...STEP, lean: 7, head: 2, armBase: -8, armSwing: 20, elbow: 50, elbowSwing: 14 };
   const shield = { slot: 'toolF', rot: -STRAP_A, svg: slung };
   for (const [act, base, mul] of [['walk', TROT, F.helper || 1.15], ['carry', HSTEP, (F.helper || 1.15) * (F.carry || 0.7)]]) {

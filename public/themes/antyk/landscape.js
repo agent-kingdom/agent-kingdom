@@ -130,5 +130,36 @@
     return s;
   }
 
-  L.mountains = mountains;
+  // [g-antyk-grunt] Detal gruntu przy dużym przybliżeniu: płótno terenu ma 1 px na px świata, więc przy z3–z4
+  // malowana łąka i bruk są rozmyte. Nad płótnem kładziemy jedną ścieżkę lądu (do linii brzegu) z wzorem
+  // img/gr-detail.webp (ziarno pędzla RGBA, 4 px obrazu na px świata). Bez filtrów i animacji; ukryta (display:none)
+  // poniżej k ≈ 1,9 i w trybie lekkim. Przezroczystość rośnie z przybliżeniem, zmieniana tylko co 0,1.
+  if (document.documentElement.dataset.theme === 'antyk') {
+    const root = window.KISBoot?.root || document.baseURI;
+    const href = new URL('themes/antyk/img/gr-detail.webp', root).href;
+    const detail = ({ iso }) => {
+      if (document.documentElement.hasAttribute('data-lite')) return '';
+      const E = 30;
+      const G = 220;
+      const pts = [iso(-E, -E)];
+      for (let gy = -E; gy <= G; gy += 0.5) pts.push(iso(L.coastX(gy) + 0.1, gy));
+      pts.push(iso(-E, G));
+      const d = 'M' + pts.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join('L') + 'Z';
+      return `<pattern id="akDetail" patternUnits="userSpaceOnUse" width="128" height="64"><image href="${href}" width="128" height="64"/></pattern>` +
+        `<path class="ak-detail" d="${d}" fill="url(#akDetail)" style="display:none" pointer-events="none"/>`;
+    };
+    const base = mountains;
+    L.mountains = (h) => detail(h) + base(h);
+    let lastOp = -1;
+    window.addEventListener('kis-view', (e) => {
+      const el = e.detail?.svg?.querySelector('.ak-detail');
+      if (!el) return;
+      const lite = document.documentElement.hasAttribute('data-lite');
+      const op = lite ? 0 : Math.round(ss(1.9, 3.2, e.detail.k) * 10) / 10;
+      if (op === lastOp) return;
+      lastOp = op;
+      el.style.display = op > 0 ? '' : 'none';
+      el.style.opacity = op;
+    });
+  } else L.mountains = mountains;
 })();

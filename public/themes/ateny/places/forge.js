@@ -460,9 +460,9 @@
     // ===================== pryzma węgla drzewnego i kosz =====================
     if (window.AT_IMG?.['pr-coal'] && window.AT_IMG?.['pr-basket']) {
       const [x, y] = P(0.95, 3.35);
-      let c = ell([x - 4, y + 1], 19, 6.5, `rgba(${SH},.26)`) + prop('pr-coal', x - 1, y + 7.5, 34);
+      let c = ell([x - 4, y + 1], 19, 6.5, `rgba(${SH},.26)`) + prop('pr-coal', x - 1, y + 7.5, 38);
       const [bx, bw] = P(0.3, 3.78);
-      c += ell([bx - 2, bw + 0.5], 8, 3.2, `rgba(${SH},.26)`) + prop('pr-basket', bx, bw + 3, 15);
+      c += ell([bx - 2, bw + 0.5], 8, 3.2, `rgba(${SH},.26)`) + prop('pr-basket', bx, bw + 3, 17);
       add(0.95, 3.35, c);
     } else {
       const [x, y] = P(0.95, 3.35);

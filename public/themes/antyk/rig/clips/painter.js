@@ -299,6 +299,6 @@
     for (let i = 0; i < 3; i++) props[`d${i + 1}`] = { z: 'propsB', svg: dabSvg(k, DABS[i * 2]) };
     // kontakty (metadane testów): czubek pędzla na desce w pociągnięciach i dotknięciach
     const contacts = b.P.filter((p) => p.c).map((p) => ({ t: p.t, hand: 'N', prop: 'brush', tip: BTIP, k, target: [r2((p.tip[0] + T.rx) * k), r2(-p.tip[1] * k)] }));
-    R.clip(name, { act: 'painter', set: 'sleeper', selector: `${sel} .ak-rig:not(.ak-esc)`, dur: b.dur, props, keys, contacts });
+    R.clip(name, { act: 'painter', set: 'desk', selector: `${sel} .ak-rig:not(.ak-esc)`, dur: b.dur, props, keys: R.loco?.up ? R.loco.up(keys, 0.35) : keys, contacts }); // up: proste kolana
   }
 })();
