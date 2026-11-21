@@ -438,6 +438,31 @@ test('statusy: każdy z czterech daje lalkę, royal ma palankin', () => {
   }
 });
 
+test('tłum: osiem twarzy i osiem fryzur z ziarna, twarz i grzywka bez animacji, bez naramiennika', () => {
+  const D = A.win.NpDraw;
+  const faces = new Set();
+  const styles = new Set();
+  for (let s = 0; s < 4096; s += 64) {
+    const l = D.look(s * 7 + 64, true);
+    faces.add(l.face);
+    styles.add(l.style);
+  }
+  assert.equal(faces.size, 8, `twarze: ${[...faces]}`);
+  assert.equal(styles.size, 8, `fryzury: ${[...styles]}`);
+  const html = R.render({ color: '#2563eb', hero: true, seed: 3 << 9, tier: 'modest', vendor: 'claude', model: '' });
+  assert.ok(/class="np-face"/.test(html) && /class="np-bangs"/.test(html), 'kości face i bangs w lalce');
+  assert.ok(!/np-capeS/.test(html), 'bez naramiennika');
+  const css = A.created.find((e) => e.id === 'np-rig-clips')?.textContent || '';
+  assert.ok(/@keyframes np-walk/.test(css), 'arkusz klipów jest');
+  // kości face i bangs (rekwizyt „face” guzika w carry-button ma własne klatki -a-face)
+  const kf = (css.match(/@keyframes np-[\w-]+-(face|bangs)\{/g) || []).filter((k) => !/-a-(face|bangs)\{$/.test(k));
+  assert.deepEqual(kf, [], 'face i bangs bez klatek');
+  const a = R.render({ color: '#2563eb', hero: true, seed: 0, tier: 'modest', vendor: 'claude', model: '' });
+  const b = R.render({ color: '#2563eb', hero: true, seed: 5 << 9, tier: 'modest', vendor: 'claude', model: '' });
+  const faceOf = (h) => h.slice(h.indexOf('class="np-face"'), h.indexOf('class="np-bangs"'));
+  assert.notEqual(faceOf(a), faceOf(b), 'różne ziarna, różne twarze');
+});
+
 test('izolacja: na stronie Aten i Antyku pliki lalki Naparstkowa nic nie definiują i nic nie wstawiają', () => {
   for (const theme of ['ateny', 'antyk']) {
     const O = load(theme, theme === 'ateny' ? 'antyk' : '');

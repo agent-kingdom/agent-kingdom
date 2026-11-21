@@ -16,6 +16,8 @@
 // root (układ stóp), klucze dłoni są w układzie root: odejmujemy przesunięcie korzenia.
 (() => {
   const NR = window.NapRig;
+  // rekwizyt malowany jak część (NapRig.paintProp; bez malunku wektor)
+  const PP = (n, svg) => (window.NapRig?.paintProp || ((m, s) => (c) => (typeof s === 'function' ? s(c) : s)))(n, svg);
   const B = window.NP_RIG_BONES;
   const D = window.NpDraw;
   if (!NR || typeof NR.clip !== 'function' || !B || !D) return;
@@ -47,8 +49,11 @@
     + `<path d="M${-FACE + 0.25},${HAM - 0.3} L1.3,${HAM - 0.22}" stroke="#f0cd86" stroke-width=".26" stroke-linecap="round"/>`
     + `<path d="M${-FACE},${HAM - 0.62} L${-FACE + 0.12},${HAM + 0.62}" stroke="#5d6066" stroke-width=".42"/>`
     + `${D.GLOW(-FACE - 0.1, HAM, 1.2)}</g>`;
+  // malowany młoteczek (bez świecącego czoła .nglow, które zostaje wektorem nad malunkiem)
+  const HAM_P = PP('forge-hammer', HAMMER.replace(/<circle class="nglow"[^>]*\/>/, ''));
+  const HAMMER_PAINT = (c) => `<g>${HAM_P(c)}${D.GLOW(-FACE - 0.1, HAM, 1.2)}</g>`;
   // Młoteczek odłożony na siedzisko (px mapy, w rzucie: trzonek wzdłuż krawędzi kozła, ku widzowi w prawo).
-  const HAMMER_DOWN = (k) => `<g transform="scale(${r2(1.1 / k)}) rotate(-116)">${HAMMER.replace(/<circle class="nglow"[^>]*\/>/, '')}</g>`;
+  const HAMMER_DOWN_PAINT = (k) => (c) => `<g transform="scale(${r2(1.1 / k)}) rotate(-116)">${HAM_P(c)}</g>`;
 
   // ---------- pinezki (mosiężny łebek, krótkie ostrze) ----------
   // Pinezka w dłoni albo na magnesie: oś w +y (ostrze w dół), łebek w 0,0.
@@ -266,8 +271,8 @@
 
     // Rekwizyty: młoteczek w bliższej dłoni, pinezki w dalszej i na magnesie, pinezki w rzędzie, iskierki, młoteczek na siedzisku.
     const props = {
-      ham: { slot: 'toolN', svg: HAMMER },
-      hamDown: { at: [r2(putPx[0] / k), r2(putPx[1] / k)], svg: HAMMER_DOWN(k) },
+      ham: { slot: 'toolN', svg: HAMMER_PAINT },
+      hamDown: { at: [r2(putPx[0] / k), r2(putPx[1] / k)], svg: HAMMER_DOWN_PAINT(k) },
     };
     // Pinezka w dalszej dłoni i na magnesie to ta sama pinezka przy każdej z trzech serii: jeden rekwizyt (jedna
     // animacja widoczności) zamiast trzech; iskierka też jedna na pinezkę w rzędzie, błyska przy każdym ciosie.

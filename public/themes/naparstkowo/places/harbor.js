@@ -16,6 +16,8 @@
     const k = K.kit(x0, y0, A);
     const { P, D, n1, shade, poly, seg, fR, ell, stroke } = k;
     const out = [];
+    // malowany przedmiot zamiast wektora (places/kit.js, blok nap-sceneria-b); bez pliku zostaje wektor
+    const spr = (id, vec, top = '') => (K.nsbSwap ? K.nsbSwap(id, A, x0, y0, vec, top) : vec + top);
 
     // ---------- ziemia: krawędź nabrzeża z teku, pomost z linijki na korkach, cienie ----------
     {
@@ -49,7 +51,7 @@
       g += poly([P(6.9, 4.7, WL), P(12.4, 4.5, WL), P(12.2, 5.0, WL), P(7.0, 5.2, WL)], 'rgba(60,70,90,.2)');
       g += ell(P(5.4, 2.1), 6.5, 2.8, 'none', stroke(C.twine, 1.8)) + ell(P(5.4, 2.1), 3.2, 1.4, 'none', stroke(C.twine, 1.4));
       g += k.plantShadow(0.5, 3.6, 0.8) + k.plantShadow(5.1, 4.0, 1.1);
-      out.push({ ground: true, s: g });
+      out.push({ ground: true, s: spr('harbor-pier', g) });
     }
 
     // ---------- trawertynowy stolik kawowy: hala wysyłek ----------
@@ -102,7 +104,7 @@
       // dwa pudła na kapelusze jedno na drugim
       s += hatbox(1.0, 0.75, 0.42, 14, C.boucle, C.coral) + hatbox(1.0, 0.75, 0.28, 9, C.blush, C.violet, ZT + 17);
       s += k.parcel(2.0, 0.5, 0.6, 0.55, 14, ZT, { seal: C.coral }) + k.parcel(2.1, 0.6, 0.4, 0.35, 10, ZT + 14) + k.parcel(2.9, 1.0, 0.55, 0.5, 12, ZT, { seal: C.rasp });
-      out.push({ d: D(2.0, 1.0), s });
+      out.push({ d: D(2.0, 1.0), s: spr('harbor-table', s) });
     }
     // ---------- żuraw: maszt z ołówka, wysięgnik z linijki, szpulka jako kołowrót ----------
     {
@@ -123,11 +125,17 @@
       let jib = `<g transform="rotate(${n1(ang)})"><rect x="-6" y="-3.5" width="${n1(len + 10)}" height="7" fill="${RULER}" stroke="${C.ink}" stroke-width=".9"/>`;
       for (let x = -3; x < len + 3; x += 3.2) jib += `<path d="M${n1(x)},-3.5 v${(Math.round((x + 3) / 3.2) % 5 === 0) ? 3 : 1.6}" stroke="#6b4a33" stroke-width=".5"/>`;
       jib += '</g>';
+      // malowana linijka wysięgnika i paczka (img/nsb-harbor-jib, nsb-harbor-load) w tych samych grupach turn/hoist
+      const jibP = K.nsb?.('harbor-jib', K.LOCAL, 0, 0);
+      if (jibP) jib = `<g transform="rotate(${n1(ang)})">${jibP}</g>`;
       const load = `<path d="M${n1(dx)},${n1(dy + 2)} V${n1(dy + 34)}" stroke="${C.twine}" stroke-width=".8"/><path d="M${n1(dx)},${n1(dy + 34)} q3,3 0,6 q-2,0 -2,-2" fill="none" stroke="${C.brass}" stroke-width="1.2"/>`
         + `<g transform="translate(${n1(dx - 9)},${n1(dy + 40)})"><path d="M0,4 L9,0 L18,4 L18,15 L9,19 L0,15 Z" fill="${C.kraft}" stroke="${C.ink}" stroke-width=".8"/><path d="M0,4 L9,8 L18,4 M9,8 V19" fill="none" stroke="${C.kraftS}" stroke-width=".7"/><path d="M4.5,2 L13.5,6 M4.5,6 V17" stroke="${C.twine}" stroke-width=".7"/><circle cx="13" cy="12" r="1.8" fill="${C.coral}"/></g>`;
-      s += `<g transform="translate(${n1(piv[0])},${n1(piv[1])})"><g class="turn">${jib}<g class="hoist">${load}</g></g></g>`;
-      s += `<path d="M${n1(piv[0])},${n1(piv[1] + 62)} L${n1(piv[0] + dx * 0.55)},${n1(piv[1] + dy * 0.55)}" stroke="${C.twine}" stroke-width=".7"/>`;
-      out.push({ d: D(mx, my), s });
+      // wysięgnik z ładunkiem i lina do niego zostają wektorem nad malowanym masztem
+      const loadP = K.nsb?.('harbor-load', K.LOCAL, 0, 0);
+      const load2 = loadP ? load.replace(/(<g transform="translate\([^)]*\)">)[\s\S]*<\/g>$/, `$1${loadP}</g>`) : load;
+      const arm = `<g transform="translate(${n1(piv[0])},${n1(piv[1])})"><g class="turn">${jib}<g class="hoist">${load2}</g></g></g>`
+        + `<path d="M${n1(piv[0])},${n1(piv[1] + 62)} L${n1(piv[0] + dx * 0.55)},${n1(piv[1] + dy * 0.55)}" stroke="${C.twine}" stroke-width=".7"/>`;
+      out.push({ d: D(mx, my), s: spr('harbor-crane', s, arm) });
     }
     // ---------- wieża ze szpulek z latarenką na końcu pomostu ----------
     {
@@ -138,9 +146,8 @@
       s += k.cyl(tx, ty, 0.12, 3, C.brass, zt, { lw: 0.5 });
       const [lx, ly] = P(tx, ty, zt + 3);
       s += `<path d="M${n1(lx - 5)},${n1(ly)} L${n1(lx - 5)},${n1(ly - 10)} Q${n1(lx)},${n1(ly - 14)} ${n1(lx + 5)},${n1(ly - 10)} L${n1(lx + 5)},${n1(ly)} Z" fill="rgba(240,248,243,.45)" stroke="${C.line}" stroke-width=".7"/>`;
-      s += ell([lx, ly - 7], 14, 12, 'url(#nap-kit-glow)', ' class="glow"') + A.fire([lx, ly - 2], 0.38);
       s += `<path d="M${n1(lx - 4)},${n1(ly - 12)} Q${n1(lx)},${n1(ly - 19)} ${n1(lx + 4)},${n1(ly - 12)}" fill="none" stroke="${C.brassS}" stroke-width=".8"/>`;
-      out.push({ d: D(tx, ty), s });
+      out.push({ d: D(tx, ty), s: spr('harbor-tower', s, ell([lx, ly - 7], 14, 12, 'url(#nap-kit-glow)', ' class="glow"') + A.fire([lx, ly - 2], 0.38)) });
     }
 
     // ---------- barka z tacy: kadłub z teku z uchwytami ze sznura, maszt z drutu do robótek, żagiel z serwetki ----------
@@ -182,7 +189,8 @@
       const h1 = P(XE + 0.02, (YA + YB) / 2 - 0.2, ZB + 7);
       const h2 = P(XE + 0.02, (YA + YB) / 2 + 0.2, ZB + 7);
       b += `<path d="M${n1(h1[0])},${n1(h1[1])} Q${n1((h1[0] + h2[0]) / 2 + 9)},${n1((h1[1] + h2[1]) / 2 - 2)} ${n1(h2[0])},${n1(h2[1])}" fill="none" stroke="${C.twine}" stroke-width="2"/>`;
-      const s = `<g class="bob">${b}</g>`;
+      // malowana barka kołysze się w tej samej grupie bob (bez nowej animacji)
+      const s = `<g class="bob">${K.nsb?.('harbor-barge', A, x0, y0) || b}</g>`;
       // cumy ze sznurka do pomostu (poza bob, stałe)
       const m = seg(P(XS + 0.5, YA + 0.04, ZB + 8), P(XS + 0.55, 2.96, 6), C.twine, 0.7) + seg(P(XE - 0.6, YA + 0.04, ZB + 8), P(XE - 0.7, 2.96, 6), C.twine, 0.7);
       out.push({ d: D((XS + XE) / 2, (YA + YB) / 2), s: m + s });
@@ -197,14 +205,14 @@
       const b = P(0.5, 4.02, 16);
       t += `<path d="M${n1(a[0])},${n1(a[1])} L${n1(b[0])},${n1(b[1])}" stroke="${C.ink}" stroke-width="14"/><path d="M${n1(a[0])},${n1(a[1])} L${n1(b[0])},${n1(b[1])}" stroke="${C.kraft}" stroke-width="12"/><path d="M${n1(a[0])},${n1(a[1] - 3)} L${n1(b[0])},${n1(b[1] - 3)}" stroke="${C.kraftL}" stroke-width="2"/>`;
       t += `<path d="M${n1(a[0] + 5)},${n1(a[1] + 4)} L${n1(b[0] + 5)},${n1(b[1] + 4)} L${n1(b[0] + 9)},${n1(b[1] + 16)} L${n1(a[0] + 9)},${n1(a[1] + 16)} Z" fill="${C.kraftL}" stroke="${C.line2}" stroke-width=".5"/>`;
-      out.push({ d: D(0.5, 3.6), s: t });
+      out.push({ d: D(0.5, 3.6), s: spr('harbor-roll', t) });
       let w = k.spool(1.3, 4.35, 1.3, C.twine) + k.ao(1.65, 4.6, 12, 4.5, 0.3);
       // waga pocztowa: mosiężna podstawa, tarcza bez cyfr, szalka z paczuszką
       w += k.box(1.48, 4.45, 0.36, 0.28, 5, C.brass, 0, { lw: 0.7, iw: 0.35, ink: C.ink });
       const [sx, sy] = P(1.66, 4.59, 5);
       w += `<path d="M${n1(sx)},${n1(sy)} V${n1(sy - 12)}" stroke="${C.brassS}" stroke-width="1.6"/><circle cx="${n1(sx)}" cy="${n1(sy - 8)}" r="4.2" fill="${C.paper}" stroke="${C.brassS}" stroke-width="1"/><path d="M${n1(sx)},${n1(sy - 8)} l2.4,-1.6" stroke="${C.coral}" stroke-width=".7"/>`;
       w += ell([sx, sy - 13], 6.5, 2, C.brassL, stroke(C.brassD, 0.5)) + k.parcel(1.58, 4.52, 0.18, 0.15, 5, 18);
-      out.push({ d: D(1.5, 4.5), s: w });
+      out.push({ d: D(1.5, 4.5), s: spr('harbor-scale', w) });
       // wózek z pudełka zapałek na guzikach i stos paczek
       let c = k.parcel(4.95, 3.15, 0.7, 0.55, 16, 0, { seal: C.coral }) + k.parcel(5.1, 3.25, 0.45, 0.4, 11, 16) + k.parcel(5.7, 3.2, 0.24, 0.3, 9, 0);
       const cx0 = 4.35;
@@ -214,7 +222,7 @@
       c += k.parcel(cx0 + 0.12, cy0 + 0.08, 0.38, 0.36, 9, 14, { seal: C.rasp }) + k.parcel(cx0 + 0.5, cy0 + 0.1, 0.32, 0.32, 7, 14);
       for (const [wx, wy] of [[cx0 + 0.18, cy0 + 0.55], [cx0 + 0.72, cy0 + 0.55]]) c += k.onL(wy + 0.01, wx - 0.12, 9, `<circle cx="4.5" cy="4.5" r="4.6" fill="${C.walnut}" stroke="${C.ink}" stroke-width=".6"/><circle cx="3.4" cy="3.6" r=".7" fill="${C.walnutS}"/><circle cx="5.6" cy="3.6" r=".7" fill="${C.walnutS}"/><circle cx="3.4" cy="5.6" r=".7" fill="${C.walnutS}"/><circle cx="5.6" cy="5.6" r=".7" fill="${C.walnutS}"/>`);
       c += seg(P(cx0, cy0 + 0.28, 12), P(cx0 - 0.35, cy0 + 0.28, 18), C.walnutS, 1.4);
-      out.push({ d: D(4.95, 3.9), s: c });
+      out.push({ d: D(4.95, 3.9), s: spr('harbor-cart', c) });
     }
     return out;
   }

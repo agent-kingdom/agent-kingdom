@@ -23,6 +23,9 @@
   const GRIP = [6.5, -24];
   const FOOT_Y = GRIP[1] + 22; // stopa drzewca w marszu, 2 u nad ziemią
   const SOCKET_Y = -1.7; // tu drzewce wchodzi w podstawkę
+  // W dłoni drzewce kończy się nad kolanem (11 u nad ziemią), a nie przy stopach: ciemna kreska sięgająca ziemi między
+  // nogami czytała się na mapie jak trzecia noga. Dolny odcinek (rfl-low) widać tylko w podstawce, okucie idzie w górę.
+  const LOW_Y = -9;
 
   // ---------- kolory ----------
   const HEX = /^#[0-9a-f]{6}$/i;
@@ -350,11 +353,15 @@ ${SEL} ${HELD} .rfl-foot { opacity: 0; transition: opacity .2s linear; }
 ${SEL} .w.act-sail .rfl-foot { display: none; }
 ${SEL} .rfl-butt { opacity: 0; transition: opacity .1s linear ${PLANT_DELAY + 0.4}s; }
 ${SEL} ${HELD} .rfl-butt { opacity: 1; transition: opacity .1s linear; }
+${SEL} ${HELD} .rfl .rfl-butt { transform: translate(0, ${n(LOW_Y - SOCKET_Y + 0.1)}px); }
+${SEL} .rfl-low { opacity: 1; transition: opacity .1s linear ${PLANT_DELAY + 0.4}s; }
+${SEL} ${HELD} .rfl-low { opacity: 0; transition: none; }
 
 /* Na lektyce drzewce jest przymocowane do ramy: stoi tam, gdzie postawiła je grupa .lit-flag, bez podstawki. */
 ${SEL} .lit-flag .rfl-mast, ${SEL} ${HELD} .lit-flag .rfl-mast { transform: none; transition: none; }
 ${SEL} .lit-flag .rfl-foot, ${SEL} ${HELD} .lit-flag .rfl-foot { display: none; }
-${SEL} .lit-flag .rfl-butt, ${SEL} ${HELD} .lit-flag .rfl-butt { opacity: 1; transition: none; }
+${SEL} .lit-flag .rfl-butt, ${SEL} ${HELD} .lit-flag .rfl-butt { opacity: 1; transition: none; transform: none; }
+${SEL} .lit-flag .rfl-low, ${SEL} ${HELD} .lit-flag .rfl-low { opacity: 1; transition: none; }
 
 /* Płat na wietrze odchyla się do tyłu, po zatrzymaniu wraca z wahnięciem. */
 ${SEL} .rfl-cloth {
@@ -397,11 +404,13 @@ ${SEL} ${WINDY} .rfl-panel { transform: skewY(3deg) skewX(-5deg) scaleY(.86); tr
     const fill = tier === 'poor' ? 'rfl-wood-p' : tier === 'modest' ? 'rfl-wood' : 'rfl-wood-r';
     if (tier === 'poor') {
       // Nieheblowany kij: lekko krzywy, z sękami.
-      return `<path d="M-.4,${SOCKET_Y} L-.34,-12 L-.46,-12.7 L-.33,-13.4 L-.36,-31 L-.3,-32 L-.42,-32.6 L-.27,-33.2 L-.26,${POLE_TOP} L.25,${POLE_TOP - 0.2} L.3,-30 L.44,-29.2 L.32,-28.5 L.36,-8 L.48,-7.4 L.37,-6.8 L.42,${SOCKET_Y} Z" fill="url(#${fill})"/>`
-        + `<path d="M-.12,-3 L-.05,-22 M.1,-16 L.06,-30 M-.1,-36 L-.04,-52" stroke="#2a2118" stroke-width=".07" opacity=".7" fill="none"/>`;
+      return `<path class="rfl-low" d="M-.4,${SOCKET_Y} L-.357,${LOW_Y - 0.05} L.358,${LOW_Y - 0.05} L.36,-8 L.48,-7.4 L.37,-6.8 L.42,${SOCKET_Y} Z" fill="url(#${fill})"/>`
+        + `<path d="M-.357,${LOW_Y} L-.34,-12 L-.46,-12.7 L-.33,-13.4 L-.36,-31 L-.3,-32 L-.42,-32.6 L-.27,-33.2 L-.26,${POLE_TOP} L.25,${POLE_TOP - 0.2} L.3,-30 L.44,-29.2 L.32,-28.5 L.358,${LOW_Y} Z" fill="url(#${fill})"/>`
+        + `<path d="M-.1,-10 L-.05,-22 M.1,-16 L.06,-30 M-.1,-36 L-.04,-52" stroke="#2a2118" stroke-width=".07" opacity=".7" fill="none"/>`;
     }
-    return `<path d="M-.37,${SOCKET_Y} L-.27,${POLE_TOP} Q0,${POLE_TOP - 0.32} .27,${POLE_TOP} L.37,${SOCKET_Y} Z" fill="url(#${fill})"/>`
-      + `<path d="M-.1,-4 L-.06,-30 M.12,-14 L.08,-44 M-.03,-34 L-.02,-54" stroke="#150c06" stroke-width=".06" opacity=".6" fill="none"/>`;
+    return `<path class="rfl-low" d="M-.37,${SOCKET_Y} L-.355,${LOW_Y - 0.05} L.355,${LOW_Y - 0.05} L.37,${SOCKET_Y} Z" fill="url(#${fill})"/>`
+      + `<path d="M-.355,${LOW_Y} L-.27,${POLE_TOP} Q0,${POLE_TOP - 0.32} .27,${POLE_TOP} L.355,${LOW_Y} Z" fill="url(#${fill})"/>`
+      + `<path d="M-.1,-10 L-.06,-30 M.12,-14 L.08,-44 M-.03,-34 L-.02,-54" stroke="#150c06" stroke-width=".06" opacity=".6" fill="none"/>`;
   }
   // Dolny kawałek drzewca widać tylko w dłoni; przy pracy siedzi w podstawce.
   function butt(tier) {

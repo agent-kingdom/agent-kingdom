@@ -116,6 +116,9 @@
 
   // ---------- kamień budów: ciosy, płyty, gruz (kopie z antyk/structures.js) ----------
   const CH = 9; // wysokość warstwy ciosów w px
+  // Malowane faktury materiałów (A.atMatTex z art.js: wapień ze śladami dłuta, cegła suszona, tynk) pod spoinami
+  // lic; bez nich lico zostaje gładkie jak dotąd.
+  const matTex = (...a) => (typeof window.Art.atMatTex === 'function' ? window.Art.atMatTex(...a) : '');
   // Lico ściany w układzie onL/onR (u w prawo wzdłuż ściany, y = −z). soft — marmur: spoiny cieńsze i jaśniejsze
   // (ciosy marmuru dopasowywano na styk, spoin prawie nie widać).
   function ashlarFace(len, z1, z2, seed, lit, soft = false) {
@@ -147,7 +150,7 @@
       }
     }
     const k = soft ? 0.55 : 1;
-    return (lt ? `<path d="${lt}" fill="rgba(255,248,228,${f2((0.1 + lit * 0.05) * k)})"/>` : '')
+    return matTex(len, z1, z2, 'stone', seed, soft ? 0.5 : 0.9) + (lt ? `<path d="${lt}" fill="rgba(255,248,228,${f2((0.1 + lit * 0.05) * k)})"/>` : '')
       + (dk ? `<path d="${dk}" fill="rgba(70,46,20,${f2(0.1 * k)})"/>` : '')
       + (hi ? `<path d="${hi}" stroke="rgba(255,248,228,${f2((0.12 + lit * 0.16) * k)})" stroke-width=".8" fill="none"/>` : '')
       + (bed ? `<path d="${bed}" stroke="rgba(66,44,20,${f2(0.36 * k)})" stroke-width="${soft ? 0.7 : 0.9}" fill="none"/>` : '')
@@ -318,6 +321,7 @@
       s += onL(y + d, x, ashlarFace(w * 32, z, z + h, seed, 0, soft)) + onR(x + w, y + d, ashlarFace(d * 32, z, z + h, seed + 31, 1, soft));
       if (top === 'pave' || top === 'core') s += slabTop(kitRef.K, x, y, w, d, z + h, seed, top === 'core' ? 'core' : 'slab');
       else if (top) s += A.poly(A.topQ(x0 + x, y0 + y, x0 + x + w, y0 + y + d, z + h), `url(#${top}T)`);
+      if (A.AT_TEX?.stone && top !== 'pave' && top !== 'core') s += A.poly(A.topQ(x0 + x, y0 + y, x0 + x + w, y0 + y + d, z + h), 'url(#at-tx-stoneT)', soft ? ' opacity=".5"' : ' opacity=".85"');
       return s;
     };
     const gX = (x, y, w, d, z, rh, roof, wall, o = 0.12, tiles = true) => A.gableX(x0 + x, y0 + y, w, d, z, rh, roof, wall, o, tiles);
@@ -1759,7 +1763,7 @@
         if (u > 1 && u < len - 1) head += `M${f1(u)},${f1(-z)}V${f1(-zt)}`;
       }
     }
-    return (lt ? `<path d="${lt}" fill="rgba(236,226,200,${f2(0.12 + lit * 0.05)})"/>` : '')
+    return matTex(len, z1, z2, 'mud', seed, 0.85) + (lt ? `<path d="${lt}" fill="rgba(236,226,200,${f2(0.12 + lit * 0.05)})"/>` : '')
       + (dk ? `<path d="${dk}" fill="rgba(60,44,24,.1)"/>` : '')
       + (bed ? `<path d="${bed}" stroke="rgba(74,56,34,.3)" stroke-width=".45" fill="none"/>` : '')
       + (head ? `<path d="${head}" stroke="rgba(74,56,34,.24)" stroke-width=".4" fill="none"/>` : '');
@@ -1778,7 +1782,7 @@
       const z = z1 + 6 + hash(i + 5, seed) * (z2 - z1 - 12);
       ck += `M${f1(u)},${f1(-z)}l${f1(1.2 + hash(i, 2) * 1.5)},${f1(-2.2)}l${f1(-0.6)},${f1(-1.8)}`;
     }
-    return `<rect x="0" y="${f1(-z1 - 5)}" width="${f1(len)}" height="5" fill="rgba(90,66,36,.14)"/>`
+    return matTex(len, z1, z2, 'plaster', seed, 0.8) + `<rect x="0" y="${f1(-z1 - 5)}" width="${f1(len)}" height="5" fill="rgba(90,66,36,.14)"/>`
       + `<path d="${st}" stroke="rgba(120,100,70,.16)" stroke-width="1.5" stroke-linecap="round" fill="none"/>`
       + `<path d="${ck}" stroke="rgba(90,70,44,.35)" stroke-width=".4" fill="none"/>`;
   }
@@ -2562,6 +2566,16 @@
 
   // Skład ciosów z guzami na prawym boku placu.
   function blockStack(D, x, y) {
+    // malowane ciosy z guzem (AT_IMG pr-blocks, arkusz rekwizytów w rzucie mapy); wektor to zapas
+    const im = window.AT_IMG?.['pr-blocks'];
+    if (im) {
+      const [cx] = D.I(x + 0.31, y + 0.26);
+      const [, by] = D.I(x + 0.62, y + 0.52);
+      const W = 34;
+      const H = (W * im[1]) / im[0];
+      return D.A.shadow(D.I(x + 0.3, y + 0.24), 20, 7)
+        + `<image href="${im[2]}" x="${f1(cx - W / 2)}" y="${f1(by + 2 - H)}" width="${W}" height="${f1(H)}" preserveAspectRatio="none"/>`;
+    }
     const c = ['#d6c39c', '#e2dbcc', '#c9b287', '#e8e2d4'];
     return D.A.shadow(D.I(x + 0.3, y + 0.24), 20, 7)
       + ancBlock(D, x, y, 0.3, 0.24, 8, c[0]) + ancBlock(D, x + 0.32, y, 0.3, 0.24, 8, c[1])
@@ -2573,6 +2587,15 @@
   function timberStack(D, x, y) {
     const { box, S2 } = D;
     let s = D.A.shadow(D.I(x + 0.45, y + 0.25), 26, 8);
+    // malowany sąg belek na podkładach (AT_IMG pr-timber, arkusz rekwizytów w rzucie mapy); wektor to zapas
+    const im = window.AT_IMG?.['pr-timber'];
+    if (im) {
+      const [cx] = D.I(x + 0.45, y + 0.25);
+      const [, by] = D.I(x + 0.9, y + 0.5);
+      const W = 40;
+      const H = (W * im[1]) / im[0];
+      return s + `<image href="${im[2]}" x="${f1(cx - W / 2)}" y="${f1(by + 3 - H)}" width="${W}" height="${f1(H)}" preserveAspectRatio="none"/>`;
+    }
     s += box(x + 0.1, y, 0.08, 0.5, 3, '#5f3c1d') + box(x + 0.72, y, 0.08, 0.5, 3, '#5f3c1d');
     for (let i = 0; i < 4; i++) s += box(x, y + 0.02 + i * 0.12, 0.9, 0.1, 5, i % 2 ? '#a77845' : '#b58650', 3);
     for (let i = 0; i < 3; i++) s += box(x + 0.05, y + 0.08 + i * 0.12, 0.85, 0.1, 5, i % 2 ? '#b58650' : '#9e703f', 8);

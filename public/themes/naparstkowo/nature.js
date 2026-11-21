@@ -957,8 +957,59 @@
   const VARIANTS = { olive: 10, cypress: 8, oak: 8, pine: 8, bush: 10, rock: 12, reeds: 6, flowers: 8 };
   // Skala rodzaju (k z silnika × skala) i tej samej skali używa silnik do miękkiego cienia na płótnie terenu.
   const SCALE = { olive: 1, cypress: 1, oak: 1, pine: 1, bush: 1, rock: 1, reeds: 1, flowers: 1 };
+  // Malowane rośliny i drobiazgi (img/ngr-plantsA, plantsB, plantsC, notions: atlasy gpt-image-2 wycięte z tła, 3 px
+  // atlasu na px mapy, światło z prawej u góry). Wpis: [atlas, x, y, w, h, stopa x, stopa y] w px atlasu. Odmiana
+  // silnika wybiera jeden z malowanych obrazów rodzaju (ten sam obraz = ten sam data URI); bez atlasu zostaje
+  // akwarela z kodu. Atlasy wczytuje textures.js (window.NapGrunt) przed rozstawieniem przyrody.
+  const PAINT_S = 3;
+  const PAINTED = {
+    olive: [['plantsA', 2, 2, 104, 186, 52.4, 179.5], ['plantsA', 108, 2, 135, 192, 68.8, 185.3], ['plantsC', 2, 2, 130, 192, 68, 185.3], ['plantsC', 134, 2, 83, 144, 39, 139]],
+    cypress: [['plantsA', 245, 2, 87, 186, 41.9, 179.5], ['plantsA', 334, 2, 99, 156, 51.2, 150.5], ['plantsC', 219, 2, 87, 168, 45.4, 162.1]],
+    oak: [['plantsA', 435, 2, 136, 210, 65, 202.6], ['plantsA', 573, 2, 180, 174, 93.6, 167.9], ['plantsC', 308, 2, 106, 138, 52.1, 133.2]],
+    pine: [['plantsA', 2, 214, 120, 252, 56, 243.2], ['plantsA', 124, 214, 160, 240, 78.2, 231.6], ['plantsC', 416, 2, 127, 234, 56.9, 225.8]],
+    bush: [['plantsB', 2, 2, 107, 102, 47.4, 98.4], ['plantsB', 111, 2, 64, 63, 32.5, 60.8], ['plantsB', 177, 2, 89, 93, 35.8, 89.7], ['plantsB', 268, 2, 56, 81, 26.1, 78.2], ['plantsB', 528, 2, 84, 90, 41.4, 86.8], ['plantsC', 545, 2, 71, 96, 36.5, 92.6]],
+    reeds: [['plantsB', 326, 2, 95, 132, 48.8, 127.4], ['plantsB', 423, 2, 49, 108, 24.7, 104.2]],
+    flowers: [['plantsB', 474, 2, 52, 84, 26.4, 81.1], ['plantsC', 618, 2, 41, 72, 18.4, 69.5], ['plantsC', 661, 2, 44, 57, 20.6, 55]],
+    rock: [['notions', 2, 2, 41, 66, 20.3, 63.7], ['notions', 45, 2, 50, 42, 13.4, 40.5], ['notions', 97, 2, 33, 27, 16.4, 26.1], ['notions', 132, 2, 34, 27, 17.2, 26.1], ['notions', 168, 2, 50, 54, 20.2, 52.1], ['notions', 220, 2, 39, 57, 19.9, 55], ['notions', 261, 2, 48, 57, 26.3, 55], ['notions', 311, 2, 50, 57, 24.2, 55], ['notions', 363, 2, 56, 66, 22.7, 63.7], ['notions', 421, 2, 42, 51, 17.4, 49.2]],
+  };
+
+  // miękki cień kontaktowy pod naczyniem (w px mapy: promień jako ułamek szerokości)
+  const FLAT = { rock: 1 };
+  function painted(kind, vi) {
+    const NG = window.NapGrunt;
+    if (!NG) return null;
+    const list = PAINTED[kind];
+    if (!list) return null;
+    const pi = vi % list.length;
+    const [sheet, sx, sy, sw, sh, fx, fy] = list[pi];
+    const b = NG.bmp[sheet];
+    if (b) {
+      const id = `${kind}:p${pi}`;
+      if (VAR.has(id)) return VAR.get(id);
+      const w = sw / PAINT_S;
+      const h = sh / PAINT_S;
+      const x0 = -fx / PAINT_S;
+      const y0 = -fy / PAINT_S;
+      const box = [Math.min(x0, -w * 0.7) - 2, y0 - 1, Math.max(x0 + w, w * 0.4) + 2, y0 + h + 3];
+      let v = null;
+      try {
+        v = paint(box, (g) => {
+          const rx = w * (FLAT[kind] ? 0.48 : 0.42);
+          floorShadow(g, -rx * 0.35, 0.5, rx * 1.1, rx * 0.42, 0.32);
+          g.drawImage(b, sx, sy, sw, sh, x0, y0, w, h);
+        });
+      } catch (e) {
+        console.warn('[naparstkowo] malowana przyroda', kind, e);
+      }
+      VAR.set(id, v);
+      return v;
+    }
+    return null;
+  }
   const VAR = new Map();
   function variant(kind, vi) {
+    const pv = painted(kind, vi);
+    if (pv) return pv;
     const id = `${kind}:${vi}`;
     let v = VAR.get(id);
     if (!v) {

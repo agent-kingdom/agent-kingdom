@@ -4,7 +4,9 @@
 Wypiek z np_bake.cjs (layout.json, sheet-i.png, -a, -tm/-tg, -sm/-sg, -hm/-hg) i obraz malarza sheet-i-p.png.
 Kolejne wypieki nadpisują części poprzednich (dopiek odrzuconych). Zapisuje <klucz>.webp (malunek w barwach
 wzorcowych), maski -t (drużyna), -s (skóra), -h (włosy) jako alfę i paint-data.js z norm: true.
-Zmienne: NP_FORCE=k1,k2 (malunek przyjęty mimo odchyłki od wektora), NP_KEEP=część,… (bez wycinania tła), NP_LIVE=klucze.json (tylko te), NP_MARGIN (zasięg
+Zmienne: NP_MERGE=1 (części z dotychczasowego paint-data.js zostają, wypiek dokłada i nadpisuje swoje; bez tego
+paint-data.js ma tylko części z podanych wypieków), NP_ONLY=k1,k2 (z wypieku tylko te klucze, np. lepsze ujęcia z drugiego
+malunku), NP_FORCE=k1,k2 (malunek przyjęty mimo odchyłki od wektora), NP_TONE=część,… (skóra i włosy w średniej barwie wektora), NP_TONE_ALL=część,… (cała część w średniej barwie wektora), NP_KEEP=część,… (bez wycinania tła), NP_LIVE=klucze.json (tylko te), NP_MARGIN (zasięg
 szukania przesunięcia), NP_DEBUG; <wypiek>/cut.json: { margin, keep, painted: [część…] (alfa z malunku, nie z wektora) }.
 
 Wycinek części: z masek części rysowanych osobno (np_bake.cjs --masks), a bez nich z alfy arkusza. Ramka getBBox nie liczy grubości obrysu (pół obrysu wychodzi do 12 px poza ramkę), więc okno ma
@@ -30,10 +32,19 @@ dry = '--dry' in sys.argv
 MARGIN = int(os.environ.get('NP_MARGIN', '20'))
 FORCE = set(os.environ.get('NP_FORCE', '').split(','))
 KEEP = set(os.environ.get('NP_KEEP', '').split(','))  # części (nazwy) z pełną alfą wektora
+TONE = set(k for k in os.environ.get('NP_TONE', '').split(',') if k)  # części z barwą skóry i włosów dociągniętą do wektora
+TONE_ALL = set(k for k in os.environ.get('NP_TONE_ALL', '').split(',') if k)  # części w całości dociągnięte do barwy wektora
 E = 14  # zapas okna = PAD wypieku
 out_dir = os.path.join(pub, 'themes', 'naparstkowo', 'rig', 'paint')
 os.makedirs(out_dir, exist_ok=True)
 items, report, rej = {}, [], []
+ONLY_K = set(k for k in os.environ.get('NP_ONLY', '').split(',') if k)
+PD = os.path.join(pub, 'themes', 'naparstkowo', 'rig', 'paint-data.js')
+if os.environ.get('NP_MERGE') and os.path.exists(PD):
+    # dotychczasowe malunki (format 2) zostają; ten wypiek nadpisuje tylko swoje klucze
+    txt = open(PD).read()
+    j = txt.index("window.KIS_PAINT['naparstkowo'] = ") + len("window.KIS_PAINT['naparstkowo'] = ")
+    items.update(json.loads(txt[j:txt.rindex(';')])['items'])
 stats = {'white': 0, 'islands': 0}
 
 
@@ -192,6 +203,8 @@ for bake in bakes:
         lab, inbox = owners(sh['items'], H, W)
         report.append((f'sheet-{i}', gl))
         for j, it in enumerate(sh['items']):
+            if ONLY_K and it['key'] not in ONLY_K:
+                continue
             X, Y, w, h = it['px']
             bx = (X - E, Y - E, w + 2 * E, h + 2 * E)
 
@@ -231,6 +244,20 @@ for bake in bakes:
                 mt, ms, mh = win(masks['t']) * own, win(masks['s']) * own, win(masks['h']) * own
             inside = a > 0.02
             mk = a > .5
+            if it['part'] in TONE:
+                # NP_TONE: średnia barwa skóry i włosów malunku dociągnięta do wektora (malarz rozjaśnia skórę i włosy,
+                # a sklejenie mnoży je przez stosunek do barwy wzorcowej; bez tego twarze wychodziły bledsze od dłoni)
+                for mm in (ms, mh):
+                    sel = (mm > .5) & mk
+                    if sel.sum() < 40:
+                        continue
+                    g = np.clip(v[sel].mean(axis=0) / np.maximum(1, rgb[sel].mean(axis=0)), 0.6, 1.6)
+                    rgb = rgb * (1 + (g - 1) * mm[..., None])
+                rgb = rgb.clip(0, 255)
+            if it['part'] in TONE_ALL and mk.sum() > 40:
+                # NP_TONE_ALL: cała część w średniej barwie wektora (np. len w odcieniach: malarz go ściemniał)
+                g = np.clip(v[mk].mean(axis=0) / np.maximum(1, rgb[mk].mean(axis=0)), 0.6, 1.8)
+                rgb = (rgb * g).clip(0, 255)
             # kontrola: malunek nie może odbiegać od wektora barwą (średnia różnica) ani zostawić białych plam
             # porównanie we wnętrzu (bez pasa grubego obrysu wektora, ok. 0,6 u), malarz celowo go wyszczupla
             mk = mk & np.logical_and.reduce([np.roll(np.roll(a > .5, dy_, 0), dx_, 1) for dy_ in (-8, 0, 8) for dx_ in (-8, 0, 8)])

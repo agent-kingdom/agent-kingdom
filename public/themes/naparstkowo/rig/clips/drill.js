@@ -16,6 +16,8 @@
 // tkaniny przewieszona przez dalsze przedramię, skrzat wpina w nią szpilki, mierzy ją centymetrem, ogląda.
 (() => {
   const NR = window.NapRig;
+  // rekwizyt malowany jak część (NapRig.paintProp; bez malunku wektor)
+  const PP = (n, svg) => (window.NapRig?.paintProp || ((m, s) => (c) => (typeof s === 'function' ? s(c) : s)))(n, svg);
   const KR = window.KISRig;
   const B = window.NP_RIG_BONES;
   const D = window.NpDraw;
@@ -303,7 +305,7 @@
     const wanim = solo ? null : wobbleAnim(ev, DUR);
     if (!solo) props.form = { z: 'propsB', at: [r2(F[0]), r2(F[1])], scale: r3(fs), anim: wanim, svg: FORM };
     else props.swatch = { slot: 'toolF', front: true, rot: 80, svg: '<g transform="translate(-.3,-.4)"><path d="M-1.2,-.4 L4.4,-.6 L4.6,4.6 L3.8,4.1 L3,4.7 L2.2,4.1 L1.4,4.7 L.6,4.1 L-.2,4.7 L-1,4.1 Z" fill="#d9a9a0" stroke="#8a5a52" stroke-width=".28" stroke-linejoin="round"/><path d="M-.6,.4 L3.8,.2" stroke="#f8eedb" stroke-width=".26" stroke-dasharray=".7 .5"/></g>' };
-    if (!solo) props.tin = { slot: 'toolF', front: true, svg: TIN };
+    if (!solo) props.tin = { slot: 'toolF', front: true, svg: PP('pin-tin', TIN) };
     props.held = { slot: 'toolN', front: true, svg: PIN(HEADS[0]) };
     // Szpilki wbite: grot w punkcie celu, kąt dłoni przy wpięciu. W układzie manekina (z jego kołysaniem) albo postaci (solo).
     const stuck = (c, color) => {

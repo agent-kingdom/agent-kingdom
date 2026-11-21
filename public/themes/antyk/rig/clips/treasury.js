@@ -54,7 +54,7 @@
 
   // ---------- rysunki rekwizytów (u, rysowane w układzie postaci; bez liter i cyfr) ----------
   // Ołowiany odważnik: środek podstawy w (0,0).
-  const WEIGHT = '<g transform="scale(2.2)"><path d="M-.62,0 L-.56,-.86 L.56,-.86 L.62,0 Z" fill="#6d6f78" stroke="#33353b" stroke-width=".1"/>'
+  const WEIGHT_V = '<g transform="scale(2.2)"><path d="M-.62,0 L-.56,-.86 L.56,-.86 L.62,0 Z" fill="#6d6f78" stroke="#33353b" stroke-width=".1"/>'
     + '<path d="M-.56,-.86 L-.4,-1.02 L.7,-1.02 L.56,-.86 Z" fill="#9a9ca5" stroke="#33353b" stroke-width=".08"/>'
     + '<path d="M.62,0 L.76,-.16 L.7,-1.02 L.56,-.86 Z" fill="#4e5058" stroke="#33353b" stroke-width=".08"/>'
     + '<path d="M-.36,-.7 L-.34,-.18" stroke="#b9bbc3" stroke-width=".14" stroke-linecap="round"/></g>';
@@ -62,18 +62,25 @@
   const COIN = '<g transform="scale(1.6)"><ellipse cy=".08" rx=".56" ry=".3" fill="#59626a"/><ellipse rx=".54" ry=".27" fill="#d9dee2"/><ellipse cx=".1" cy=".04" rx=".27" ry=".11" fill="#aeb6bd"/><ellipse cx="-.15" cy="-.08" rx=".2" ry=".07" fill="#fff"/></g>';
   const GLINT = '<g transform="scale(1.6)"><path d="M0,-1 L.14,-.14 L1,0 L.14,.14 L0,1 L-.14,.14 L-1,0 L-.14,-.14 Z" fill="#fff"/><circle r=".2" fill="#fff"/></g>';
   // Sakiewka ze skóry: szyjka w (0,0), worek w dół, rzemień pod frędzlami.
-  const POUCH = '<g transform="scale(1.45)"><path d="M-.62,-.1 C-1,.5 -2.05,1.2 -2.15,2.7 C-2.2,3.9 -1.1,4.25 0,4.25 C1.1,4.25 2.2,3.9 2.15,2.7 C2.05,1.2 1,.5 .62,-.1 Z" fill="#7a5230" stroke="#35200e" stroke-width=".16"/>'
+  const POUCH_V = '<g transform="scale(1.45)"><path d="M-.62,-.1 C-1,.5 -2.05,1.2 -2.15,2.7 C-2.2,3.9 -1.1,4.25 0,4.25 C1.1,4.25 2.2,3.9 2.15,2.7 C2.05,1.2 1,.5 .62,-.1 Z" fill="#7a5230" stroke="#35200e" stroke-width=".16"/>'
     + '<path d="M.9,.9 C1.7,1.6 1.9,3 1.3,4 L2.1,3.3 C2.3,2.1 1.8,1.2 .9,.9 Z" fill="rgba(36,20,8,.38)"/>'
     + '<path d="M-1.5,1.6 C-1.8,2.4 -1.7,3 -1.3,3.5" fill="none" stroke="rgba(255,226,186,.3)" stroke-width=".3" stroke-linecap="round"/>'
     + '<path d="M-.7,-.1 L-.95,-.95 L-.3,-.55 L0,-1.05 L.35,-.55 L.95,-.95 L.7,-.1 Z" fill="#8a6038" stroke="#35200e" stroke-width=".12"/>'
     + '<path d="M-.72,0 Q0,.32 .72,0" fill="none" stroke="#2c1a0a" stroke-width=".3"/></g>';
   const THONG = '<rect x="0" y="-.08" width="1" height=".16" fill="#3a2614"/>';
   // Woskowa tabliczka (pinaks): punkt zawieszenia w (0,0), deszczułka w dół; wosk ciemnozłoty, rama z drewna.
-  const TABLET = '<path d="M-.2,-.05 Q0,-.5 .2,-.05" fill="none" stroke="#3a2614" stroke-width=".14"/>'
+  const TABLET_V = '<path d="M-.2,-.05 Q0,-.5 .2,-.05" fill="none" stroke="#3a2614" stroke-width=".14"/>'
     + '<path d="M-1.35,0 L1.35,0 L1.35,2.05 L-1.35,2.05 Z" fill="#7a4e24" stroke="#3a2412" stroke-width=".12"/>'
     + '<path d="M-1.08,.26 L1.08,.26 L1.08,1.8 L-1.08,1.8 Z" fill="#b48a2e"/>'
     + '<path d="M-1.08,.26 L1.08,.26 L1.08,.5 L-1.08,.5 Z" fill="rgba(60,30,6,.3)"/>'
     + '<path d="M-.8,.8 L-.1,.8 M-.8,1.25 L.5,1.25" stroke="#6d4a14" stroke-width=".12" stroke-linecap="round"/>';
+  // Malowane odważnik, sakiewka i tabliczka (props.js, img/prop-*) w ramkach rysunków wyżej; bez malunku wektor.
+  const PK = R.kit || {};
+  const PNT = !!PK.painted?.();
+  const WEIGHT = PNT ? PK.pimg('weight', [-1.1, -2.35, 2.2, 2.4]) : WEIGHT_V;
+  const COIN_P = PNT ? PK.pimg('coinS', [-0.92, -0.5, 1.84, 1.0]) : null; // drachma z ukosa (spłaszczona)
+  const POUCH = PNT ? PK.pimg('pouch', [-3.35, -1.5, 6.7, 7.6]) : POUCH_V;
+  const TABLET = PNT ? `<path d="M-.2,-.05 Q0,-.5 .2,-.05" fill="none" stroke="#3a2614" stroke-width=".14"/>${PK.pimg('tablet', [-1.5, -0.05, 3.0, 2.03])}` : TABLET_V;
   // Kreska rylca paznokciem na wosku (w układzie tabliczki): jasna rysa z ciemnym brzegiem.
   const MARK = (y) => `<path d="M-.1,${y} L.75,${y - 0.06}" stroke="#5a3a0c" stroke-width=".16" stroke-linecap="round"/><path d="M-.1,${y - 0.07} L.75,${y - 0.13}" stroke="#e6c46a" stroke-width=".07" stroke-linecap="round"/>`;
 
@@ -328,6 +335,7 @@
     const prop = (svg, name) => ({ z: 'propsF', at: at[name], svg, anim: anim[name] });
     return {
       act: 'treasury',
+      set: 'sleeper', // przy wadze bez zbroi i tarczy: chiton, goła głowa
       dur: DUR,
       selector: `.w.${hero ? 'hero' : 'peltast'}.act-treasury[data-role="scale"] .ak-rig`,
       props: {
@@ -338,10 +346,10 @@
         thong: prop(THONG, 'thong'),
         w0: prop(WEIGHT, 'w0'),
         w1: prop(WEIGHT, 'w1'),
-        c0: prop(COIN, 'c0'),
-        c1: prop(COIN, 'c1'),
-        c2: prop(COIN, 'c2'),
-        c3: prop(COIN, 'c3'),
+        c0: prop(COIN_P || COIN, 'c0'),
+        c1: prop(COIN_P || COIN, 'c1'),
+        c2: prop(COIN_P || COIN, 'c2'),
+        c3: prop(COIN_P || COIN, 'c3'),
         glint: prop(GLINT, 'glint'),
       },
       // Metadane testów (kompilator pomija): podstawa odważnika w palcach (opuszki + PIN pod kątem handNa, TIP od

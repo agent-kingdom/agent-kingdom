@@ -13,7 +13,7 @@
 //   Stroje są nakładkami na część statusu (NP_RIG_PARTS.kit.tierPart z parts/poor.js), więc ubogi w rękawicy dalej ma
 //   len, a bogaty kamizelkę; czapka z gazety (paperhat) podmienia część thimble, osobny klucz hat nie jest potrzebny.
 //   klucze: torso, apron (dół fartucha; NIE skirt), head, thimble (naparstek z lampką/szpilką, grupa .hat), ua, fa, hand,
-//   thigh, shin, foot (strona z ctx.side; można też uaN/uaF itd.), cape, capeS, cargo, flagHeld, hat (tylko stroje:
+//   thigh, shin, foot (strona z ctx.side; można też uaN/uaF itd.), cape, face, bangs, cargo, flagHeld, hat (tylko stroje:
 //   nakrycie na głowie nad naparstkiem), torsoB/torsoF (warstwy tułowia rdzenia, opcjonalnie).
 //   ol:  napis d albo funkcja ctx → d (sam kształt; rig.js rysuje z niego obrys z daleka pod częścią, klasa np-olx); ctx → '<…>'
 //        (napis zaczynający się od '<') wstawia gotowy znacznik. Bez ol część nie ma obrysu sylwetki.
@@ -27,7 +27,7 @@
 //   kind ('hero'|'helper'), side ('N'|'F'|''), key, bone, set (strój czynności albo undefined), pass ('fill'; przebiegu 'ol' już nie ma),
 //   cls (klasa zewnętrzna: rig.js ją nakłada), later, look { skin, skinD, hair, hairD, style, freckles },
 //   toolKey, vendor, model, effort, mirrored }.
-//   Barwa drużyny tylko na pelerynie, naramienniku, próbce flagi, pasku naparstka (rich) i żaglu łódki.
+//   Barwa drużyny tylko na pelerynie, próbce flagi, pasku naparstka (rich) i żaglu łódki.
 //   Gradienty: url(#n-*) z art.js (A.DEFS); kierunkowe dostają klasę (nsh, nln, nbr, nrim, ncy, npn, nst, ntin, nag,
 //   nbr2, nmop…), a figure.css podmienia je na bliźniaki -m w postaci odbitej. Bez filtrów, bez liter i cyfr.
 //
@@ -114,7 +114,18 @@
   try { root = new URL('../../../', document.currentScript.src).href; } catch (e) { /* bez DOM */ }
   const url = (f) => (/^(data:|https?:|\/|blob:)/.test(f) ? f : root + f);
   const n3 = (v) => Math.round(v * 1000) / 1000;
-  const dyeCh = (team) => hexOf(team).map((v) => n3(Math.min(1.6, (v / 255) * 1.35)));
+  // Barwienie wełny jak farbowanie, nie jak ekran: kanał barwy × 1,05 (dawniej × 1,35 do 1,6 dawało czysty, świecący
+  // kobalt), jasność malunku z krzywą ^1,2 (fałdy ciemnieją) i 22 % ciepłej szarości filcu (FELT_G), żeby barwa drużyny
+  // leżała obok lnu i mosiądzu jak wełna. Tę samą farbę dostaje format 1 (dye, L = jasność warstwy d).
+  const dyeCh = (team) => hexOf(team).map((v) => n3((v / 255) * 1.05));
+  const FELT_G = [0x8a, 0x7f, 0x70].map((v) => (v / 255) * 1.12);
+  const DYE_MIX = 0.22;
+  // duże płaty wełny (kocyk w obozie, peleryna) dostają więcej szarości filcu: z daleka to najjaśniejsze plamy
+  const DYE_MORE = { cover: 0.16, cape: 0.06 };
+  const dye = (lum, ch, k, mix = DYE_MIX) => {
+    const L = 255 * Math.pow(Math.max(0, lum), 1.2);
+    return Math.min(255, L * ((1 - mix) * ch[k] + mix * FELT_G[k]));
+  };
   const merged = new Map(); // klucz sklejenia → blob URL albo null (w toku)
   const queue = [];
   const loadImg = (src) => new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = src; });
@@ -139,7 +150,7 @@
     return { cv, g, px: g.getImageData(0, 0, w, h) };
   };
   // Sklejenie: format 2 — skóra i włosy mnożone przez stosunek barwy do wzorcowej, wełna drużyny to jasność malunku
-  // (do tl) razy barwa drużyny (jak dawny filtr: × 1,35, najwyżej 1,6); format 1 — warstwa d w barwie pod malunkiem.
+  // (do tl) przefarbowana na barwę drużyny (dye wyżej); format 1 — warstwa d w barwie pod malunkiem.
   async function bakeOne([mk, it, o]) {
     const srcs = it.d ? [it.f, it.d] : [it.f, o.team && it.t, o.skin && it.s, o.hair && it.hr];
     const ims = await Promise.all(srcs.map((f) => (f ? loadImg(url(f)) : null)));
@@ -150,7 +161,7 @@
       const { cv, g, px } = pixels(ims[1], w, h);
       const ch = dyeCh(o.team);
       const p = px.data;
-      for (let i = 0; i < p.length; i += 4) for (let k = 0; k < 3; k++) p[i + k] = Math.min(255, p[i + k] * ch[k]);
+      for (let i = 0; i < p.length; i += 4) for (let k = 0; k < 3; k++) p[i + k] = dye(p[i + k] / 255, ch, k);
       g.putImageData(px, 0, 0);
       g.globalCompositeOperation = 'destination-over';
       g.drawImage(ims[0], 0, 0, w, h);
@@ -163,6 +174,7 @@
       const rh = o.hair ? hexOf(o.hair).map((v, k) => v / hexOf(REF.hair)[k]) : null;
       const ch = o.team ? dyeCh(o.team) : null;
       const tl = it.tl || 200;
+      const mix = DYE_MIX + (o.more || 0);
       for (let i = 0; i < p.length; i += 4) {
         if (!p[i + 3]) continue;
         for (const [mm, r] of [[m[1], rs], [m[2], rh]]) {
@@ -171,8 +183,8 @@
         }
         const a = m[0] ? m[0][i + 3] / 255 : 0;
         if (a > 0) {
-          const L = Math.min(255, ((p[i] * 0.299 + p[i + 1] * 0.587 + p[i + 2] * 0.114) / tl) * 255);
-          for (let k = 0; k < 3; k++) p[i + k] += (Math.min(255, L * ch[k]) - p[i + k]) * a;
+          const lum = (p[i] * 0.299 + p[i + 1] * 0.587 + p[i + 2] * 0.114) / tl;
+          for (let k = 0; k < 3; k++) p[i + k] += (dye(lum, ch, k, mix) - p[i + k]) * a;
         }
       }
       base.g.putImageData(base.px, 0, 0);
@@ -240,6 +252,7 @@
     const o = data.norm
       ? { team: it.t && team ? team : '', skin: it.s && look.skin !== REF.skin ? look.skin : '', hair: it.hr && look.hair !== REF.hair ? look.hair : '' }
       : { team: it.d && team ? team : '' };
+    if (o.team && DYE_MORE[ctx.key]) o.more = DYE_MORE[ctx.key];
     const extra = data.norm ? `${lampsOf(s)}${lidsOf(s, ctx)}` : '';
     if (!o.team && !o.skin && !o.hair) return `<image href="${url(it.f)}" ${box}/>${extra}`;
     const mk = `${key}|${o.team}|${o.skin}|${o.hair}`;
@@ -303,7 +316,9 @@
     button: '<g class="np-load-button"></g>',
     none: '',
   };
-  const tool = (key) => TOOLS[key] ?? '';
+  // paczka malowana jak rekwizyt (klucz formatu 2 z jej wektora); reszta ładunków bez zmian
+  const parcelP = paintProp('parcel', TOOLS.parcel);
+  const tool = (key) => (key === 'parcel' ? parcelP() : TOOLS[key] ?? '');
 
   // ---------- flaga zapasowa (do czasu rig/flag.js): dawna flaga-szpilka, wbita za postacią albo w dalszej dłoni ----------
   const plantedFlag = ({ color, hero }) => {
@@ -315,6 +330,14 @@
 
   const ZZZ = '<g class="zzz"><text x="-23" y="-17">z</text><text x="-16" y="-25">z</text><text x="-8" y="-34">Z</text></g>';
   const BOAT_K = Math.round((1.45 / 1.1) * 1000) / 1000; // łódź pomocnika w skali wyrównującej do łódki projektanta
+  // Papierowa łódka malowana jak rekwizyt (tył i przód burty z art.js; proporczyk w barwie drużyny przez maskę -t).
+  // Pomocnik dostaje ten sam malunek w skali BOAT_K.
+  // Malunek bez zmarszczki wody (.ripple, półprzezroczysta: zostaje wektorem pod łódką) i bez wiosła antyku (.oar,
+  // rig.css je chowa).
+  const RIPPLE = /<ellipse class="ripple"[^>]*\/>/;
+  const boatBackP = paintProp('boatBack', (c) => (window.Art?.boatBack?.(c.team) || '').replace(RIPPLE, ''));
+  const boatFrontP = paintProp('boatFront', (c) => (window.Art?.boatFront?.(c.team) || '').replace(/<g transform="translate\(5,-6\)"><g class="oar">.*?<\/g><\/g>/, ''));
+  const boatBack = (team) => `${(RIPPLE.exec(window.Art?.boatBack?.(team) || '') || [''])[0]}${boatBackP({ team })}`;
 
   const R = K.create({
     ns: 'np',
@@ -369,9 +392,10 @@
         const sc = o.hero ? '' : ` transform="scale(${BOAT_K})"`;
         const flagO = { color: o.team, vendor: o.vendor, model: o.model, effort: o.effort, tier: o.tier, hero: !!o.hero, seed: o.seed };
         return {
-          back: withBoat ? `<g class="np-boat"${sc}>${A.boatBack(o.team)}</g>` : '',
+          // klasy boatb/boatf na zewnątrz: style.css pokazuje łódź tylko w rejsie (malunek nie ma już wnętrza z art.js)
+          back: withBoat ? `<g class="np-boat boatb"${sc}>${boatBack(o.team)}</g>` : '',
           banner: (typeof api.banner === 'function' ? api.banner(flagO) : plantedFlag(flagO)) || '',
-          front: withBoat ? `<g class="np-boat np-boat-f"${sc}>${A.boatFront(o.team)}</g>` : '',
+          front: withBoat ? `<g class="np-boat np-boat-f boatf"${sc}>${boatFrontP({ team: o.team })}</g>` : '',
           over: o.zzz ? ZZZ : '',
         };
       },

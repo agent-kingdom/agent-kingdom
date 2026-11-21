@@ -29,12 +29,15 @@
   const BUCKLE = W('M.6,-15.9 h1.1 q.3,0 .3,.3 v1.3 q0,.3 -.3,.3 h-1.1 q-.3,0 -.3,-.3 v-1.3 q0,-.3 .3,-.3 Z');
   const CHIN = W(D.pathT('M-2.7,-22.95 Q1.3,-19.5 5.15,-22.7 Q1.3,-21.15 -2.7,-22.95 Z', D.HEAD_M));
   const SC = { true: tapeScarf(true), false: tapeScarf(false) };
+  // Kamizelka w jednym z czterech kolorów z ziarna (look.cloth): śliwkowa (dawny znacznik), morska, wiśniowa, oliwkowa.
+  const VEST_C = [['#5a3b5e', '#8a6a94'], ['#2f5658', '#6a9294'], ['#6a2f3a', '#a2646e'], ['#6e6230', '#a69a62']];
+  const vestOf = (c) => VEST_C[c.tier === 'rich' ? (c.look.cloth || 0) % VEST_C.length : 0];
   const torso = {
     ol: (c) => `${TORSO} ${SC[!!c.hero].ol}`,
     svg: (c) => `<path class="nln" d="${TORSO}" fill="url(#n-ln)" stroke="${INK}" stroke-width="1.15" stroke-linejoin="round" paint-order="stroke"/><path d="${TORSO}"${OV} fill-opacity=".6"/>`
       + `<path d="${TORSO_LINES}" fill="none" stroke="#b39b78" stroke-width=".38" stroke-opacity=".7" stroke-linecap="round"/>`
-      + `<path d="${VEST}" fill="#5a3b5e" stroke="#2e1c31" stroke-width=".42" stroke-linejoin="round"/><path d="${VEST}"${OV} fill-opacity=".85"/>`
-      + `<path d="${VEST_EDGE}" fill="none" stroke="#8a6a94" stroke-width=".3" stroke-linecap="round"/><path d="${VEST_POCKET}" stroke="#2e1c31" stroke-width=".36" stroke-linecap="round"/>`
+      + `<path d="${VEST}" fill="${vestOf(c)[0]}" stroke="#2e1c31" stroke-width=".42" stroke-linejoin="round"/><path d="${VEST}"${OV} fill-opacity=".85"/>`
+      + `<path d="${VEST_EDGE}" fill="none" stroke="${vestOf(c)[1]}" stroke-width=".3" stroke-linecap="round"/><path d="${VEST_POCKET}" stroke="#2e1c31" stroke-width=".36" stroke-linecap="round"/>`
       + BUTTONS
       + `<path d="${BELT}" fill="#7a5236" stroke="#4e321f" stroke-width=".3"/><path d="${BUCKLE}" fill="none" stroke="#f3cf6e" stroke-width=".5"/>`
       + `<path d="${CHIN}" fill="#3a2440" fill-opacity=".17"/>`

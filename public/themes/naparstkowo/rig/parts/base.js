@@ -15,7 +15,6 @@
   // Stawy w pozie stojącej (świat): z nich przenosimy dawne ścieżki do układów kości.
   const WAIST = [0.3, -15];
   const NECK = [1.2, -21.5];
-  const SH_N = [4, -21];
   const HM = mMul(mMove(-NECK[0], -NECK[1]), D.HEAD_M); // głowa: świat → układ szyi
   const TM = mMul(mMove(-NECK[0], -NECK[1]), D.HAT_M); // naparstek
   const W = (d) => toBone(d, WAIST);
@@ -24,6 +23,15 @@
   const skinOf = (c) => (far(c) ? shade(c.look.skin, -0.06) : c.look.skin);
   const DARK = '<path d="__D__" fill="rgba(58,36,64,.14)"/>'; // nakładka dalszej strony
   const dark = (c, d) => (far(c) ? DARK.replace('__D__', d) : '');
+
+  // Len fartucha skrzata modest w jednym z czterech odcieni z ziarna (look.cloth): kremowy (gradient n-ln, dawny
+  // znacznik bez zmian), szałwiowy, różany, szaroniebieski; tłum na mapie nie jest już rzędem identycznych fartuchów.
+  // Inne statusy (i ich części zbudowane na bazie) zostają przy kremowym lnie.
+  const CLOTH = [null, '#c3cca6', '#e8bfb2', '#bcc8d2'];
+  const linen = (c, d) => {
+    const k = c.tier === 'modest' ? (c.look.cloth || 0) % CLOTH.length : 0;
+    return k ? `<path d="${d}" fill="${CLOTH[k]}"` : `<path class="nln" d="${d}" fill="url(#n-ln)"`;
+  };
 
   // ---------- tułów: napierśnik, pasek, szalik albo kołnierzyk, cień pod brodą ----------
   const TORSO = W(D.torsoD);
@@ -46,7 +54,7 @@
   const COLLAR = W('M-2.8,-23.4 L-.4,-20.9 L1.1,-22.3 L2.6,-20.9 L4.9,-23.3 Q1,-24.4 -2.8,-23.4 Z');
   const torso = {
     ol: TORSO,
-    svg: (c) => `<path class="nln" d="${TORSO}" fill="url(#n-ln)" stroke="${INK}" stroke-width="1.15" stroke-linejoin="round" paint-order="stroke"/><path d="${TORSO}"${OV} fill-opacity=".6"/>`
+    svg: (c) => `${linen(c, TORSO)} stroke="${INK}" stroke-width="1.15" stroke-linejoin="round" paint-order="stroke"/><path d="${TORSO}"${OV} fill-opacity=".6"/>`
       + `<path d="${TORSO_LINES}" fill="none" stroke="#b39b78" stroke-width=".38" stroke-opacity=".7" stroke-linecap="round"/>`
       + `<path d="${BELT}" fill="#7a5236" stroke="#4e321f" stroke-width=".3"/>`
       + (c.hero
@@ -75,45 +83,117 @@
     + `<path d="${W(pen(-3.9, -13.6, 1.8))}" fill="#d7a148" stroke="#8a6526" stroke-width=".2"/><path d="${W(pen(-2.9, -13.6, 1.5))}" fill="#f17b65" stroke="#9c4a39" stroke-width=".2"/>`;
   const apron = {
     ol: APRON,
-    svg: (c) => `<path class="nln" d="${APRON}" fill="url(#n-ln)" stroke="${INK}" stroke-width="1.15" stroke-linejoin="round" paint-order="stroke"/><path d="${APRON}"${OV} fill-opacity=".6"/>`
+    svg: (c) => `${linen(c, APRON)} stroke="${INK}" stroke-width="1.15" stroke-linejoin="round" paint-order="stroke"/><path d="${APRON}"${OV} fill-opacity=".6"/>`
       + `<path d="${APRON_LINES}" fill="none" stroke="#b39b78" stroke-width=".38" stroke-opacity=".7" stroke-linecap="round"/>`
       + (c.hero ? POCKETS_H : POCKETS_P),
   };
 
-  // ---------- głowa: włosy, ucho, twarz, oczy (otwarte .neye, zamknięte .nzz), grzywka ----------
+  // ---------- głowa w trzech częściach tej samej kości: włosy z uchem i czaszką (head), twarz (face, kość stylu
+  // face), grzywka (bangs, kość bangs nad twarzą). Rysy są osobno od fryzury, więc osiem twarzy nie mnoży się przez
+  // cztery fryzury (malunek: 4 głowy, 8 twarzy, 4 grzywki); kości face i bangs nie mają kanału (0 animacji).
   const HEAD = Hd(D.HEAD);
   const EAR = Hd(D.EAR);
+  const EARIN = Hd(D.EARIN);
   const HAIR = {};
   const hairOf = (style) => (HAIR[style] ||= (() => {
     const h = D.hairOf(style);
     return { mass: Hd(h.mass), lines: Hd(h.lines), tie: h.tie ? Hd(h.tie) : '', bangs: Hd(D.BANGS[style]) };
   })());
-  const EYES = Hd(ell([[2.45, -26.3, 0.74, 0.94], [4.95, -26.2, 0.6, 0.84]]));
-  const GLINT = Hd(ell([[2.46, -26.78, 0.26, 0.24], [4.96, -26.64, 0.2, 0.19]]));
-  const SHUT = Hd('M1.75,-26.15 Q2.45,-25.45 3.15,-26.15 M4.4,-26.05 Q4.95,-25.5 5.5,-26.05');
-  const BROWS = Hd('M1.6,-28.15 Q2.45,-28.75 3.3,-28.3 M4.3,-28.4 Q4.95,-28.75 5.6,-28.2');
-  const CHEEKS = Hd(ell([[1.9, -24.6, 1.1], [5.3, -24.7, 0.75]]));
-  const FRECK = Hd(ell([[1.4, -25.2, 0.14], [2, -24.9, 0.13], [2.65, -25.25, 0.12], [4.5, -25.3, 0.12], [5.1, -25.05, 0.12]]));
-  const NOSE = Hd(`${ell([[5.85, -25.25, 0.8, 0.66]])} ${D.EARIN}`);
-  const MOUTH = Hd('M3.25,-23.55 Q3.95,-22.95 4.65,-23.55');
   const head = {
     ol: (c) => `${HEAD} ${EAR} ${hairOf(c.look.style).mass}`,
     svg: (c) => {
-      const { skin, skinD, hair, hairD, style, freckles } = c.look;
+      const { skin, skinD, hair, hairD, style } = c.look;
       const h = hairOf(style);
       return `<path d="${h.mass}" fill="${hair}" stroke="${hairD}" stroke-width="1" stroke-linejoin="round" paint-order="stroke"/><path d="${h.mass}"${OV}/>`
         + `<path d="${h.lines}" fill="none" stroke="${hairD}" stroke-width=".36" stroke-linecap="round" stroke-opacity=".7"/>`
         + (h.tie ? `<path d="${h.tie}" fill="none" stroke="#c3549d" stroke-width="1" stroke-linecap="round"/>` : '')
         + `<path d="${EAR}" fill="${skin}" stroke="${skinD}" stroke-width=".9" stroke-linejoin="round" paint-order="stroke"/>`
-        + `<path d="${HEAD}" fill="${skin}" stroke="${skinD}" stroke-width=".9" paint-order="stroke"/><path d="${HEAD}"${OV}/>`
-        + `<path class="neye" d="${EYES}" fill="#2a1a12"/><path class="neye" d="${GLINT}" fill="#fff"/>`
-        + `<path class="nzz" d="${SHUT}" fill="none" stroke="#2a1a12" stroke-width=".45" stroke-linecap="round"/>`
-        + `<path d="${BROWS}" fill="none" stroke="${hairD}" stroke-width=".42" stroke-linecap="round"/>`
-        + `<path d="${CHEEKS}" fill="#f08a74" fill-opacity=".42"/>`
-        + (freckles ? `<path d="${FRECK}" fill="#9c5636" fill-opacity=".55"/>` : '')
-        + `<path d="${NOSE}" fill="${shade(skin, -0.07)}" stroke="${skinD}" stroke-width=".3"/>`
-        + `<path d="${MOUTH}" fill="none" stroke="#8b3d2c" stroke-width=".42" stroke-linecap="round"/>`
-        + `<path d="${h.bangs}" fill="${hair}" stroke="${hairD}" stroke-width=".34" stroke-linejoin="round"/>`;
+        + `<path d="${EARIN}" fill="${shade(skin, -0.07)}" stroke="${skinD}" stroke-width=".3"/>`
+        + `<path d="${HEAD}" fill="${skin}" stroke="${skinD}" stroke-width=".9" paint-order="stroke"/><path d="${HEAD}"${OV}/>`;
+    },
+  };
+  const bangs = { svg: (c) => `<path d="${hairOf(c.look.style).bangs}" fill="${c.look.hair}" stroke="${c.look.hairD}" stroke-width=".34" stroke-linejoin="round"/>` };
+
+  // Twarz: czaszka w kolorze skóry (przykrywa malowaną czaszkę głowy, żeby twarz i jej tło były jednym malunkiem)
+  // i rysy wariantu c.look.face (NpDraw.FACES). Oczy otwarte mają klasę neye, zamknięte nzz (sen w obozie: rig.js
+  // lidsOf bierze z nich powieki).
+  const P_EYES = [[2.45, -26.3, 0.74, 0.94], [4.95, -26.2, 0.6, 0.84]];
+  const eyes = (k = 1, dy = 0) => Hd(ell(P_EYES.map(([x, y, rx, ry]) => [x, y + dy, rx * k, ry * k])));
+  const glint = (k = 1, dy = 0) => Hd(ell([[2.46, -26.78 + dy, 0.26 * k, 0.24 * k], [4.96, -26.64 + dy, 0.2 * k, 0.19 * k]]));
+  const SHUT = Hd('M1.75,-26.15 Q2.45,-25.45 3.15,-26.15 M4.4,-26.05 Q4.95,-25.5 5.5,-26.05');
+  const BROWS = Hd('M1.6,-28.15 Q2.45,-28.75 3.3,-28.3 M4.3,-28.4 Q4.95,-28.75 5.6,-28.2');
+  const BROWS_UP = Hd('M1.55,-28.5 Q2.45,-29.35 3.3,-28.75 M4.3,-28.85 Q4.95,-29.25 5.65,-28.6');
+  const BROWS_FLAT = Hd('M1.6,-28.25 L3.3,-28.35 M4.3,-28.4 L5.6,-28.3');
+  const BROWS_BUSHY = Hd('M1.2,-27.85 Q1.6,-29.05 2.5,-29.05 Q3.4,-29.1 3.75,-28.35 Q2.6,-28.6 1.2,-27.85 Z M4.05,-28.3 Q4.4,-29.1 5.1,-29.05 Q5.8,-29 6.05,-28.1 Q5.2,-28.55 4.05,-28.3 Z');
+  const CHEEKS = Hd(ell([[1.9, -24.6, 1.1], [5.3, -24.7, 0.75]]));
+  const CHEEKS_BIG = Hd(ell([[1.8, -24.5, 1.35, 1.05], [5.25, -24.65, 0.9, 0.75]]));
+  const FRECK = Hd(ell([[1.2, -25.1, 0.15], [1.75, -24.75, 0.14], [2.3, -25.2, 0.13], [2.85, -24.85, 0.12], [4.45, -25.3, 0.12], [5.05, -25.0, 0.13], [5.55, -25.35, 0.11]]));
+  const NOSE = Hd(ell([[5.85, -25.25, 0.8, 0.66]]));
+  const NOSE_BIG = Hd(ell([[5.95, -25.15, 1.0, 0.82]]));
+  const MOUTH = Hd('M3.25,-23.55 Q3.95,-22.95 4.65,-23.55');
+  const MOUTH_S = Hd('M3.55,-23.5 Q4,-23.15 4.45,-23.5');
+  const GRIN = Hd('M2.7,-23.75 Q4,-23.45 5.15,-23.85 Q4.9,-22.3 3.95,-22.25 Q2.95,-22.3 2.7,-23.75 Z');
+  const TEETH = Hd('M2.95,-23.68 L3.85,-23.6 L3.8,-23.05 L3.05,-23.1 Z M4.15,-23.6 L4.95,-23.75 L4.85,-23.15 L4.2,-23.05 Z');
+  const OPEN = Hd('M3,-23.7 Q4,-23.4 4.95,-23.75 Q4.75,-22.55 3.95,-22.5 Q3.15,-22.55 3,-23.7 Z');
+  const TONGUE = Hd('M3.45,-22.85 Q3.95,-23.25 4.5,-22.9 Q4.1,-22.5 3.95,-22.5 Q3.7,-22.52 3.45,-22.85 Z');
+  const OH = Hd(ell([[4.05, -23.35, 0.38, 0.44]]));
+  const LIPS = Hd('M3.2,-23.55 Q3.6,-23.85 3.95,-23.55 Q4.3,-23.85 4.7,-23.55 Q4,-22.85 3.2,-23.55 Z');
+  const HAPPY = Hd('M1.72,-26.05 Q2.45,-27.25 3.18,-26.05 Q2.45,-26.65 1.72,-26.05 Z M4.42,-25.95 Q4.95,-27.05 5.48,-25.95 Q4.95,-26.5 4.42,-25.95 Z');
+  const LIDS = Hd('M1.7,-26.35 Q1.75,-27.35 2.45,-27.35 Q3.2,-27.35 3.2,-26.35 Q2.45,-26.6 1.7,-26.35 Z M4.35,-26.25 Q4.4,-27.15 4.95,-27.15 Q5.55,-27.15 5.55,-26.25 Q4.95,-26.5 4.35,-26.25 Z');
+  const LID_LINE = Hd('M1.7,-26.35 Q2.45,-26.6 3.2,-26.35 M4.35,-26.25 Q4.95,-26.5 5.55,-26.25');
+  const LASHES = Hd('M1.75,-26.95 l-.55,-.3 M2.05,-27.25 l-.35,-.45 M2.5,-27.35 l-.05,-.5 M4.45,-26.85 l-.45,-.3 M4.75,-27.1 l-.25,-.42 M5.15,-27.1 l.05,-.45');
+  const GLASSES = Hd(`${ell([[2.45, -26.3, 1.32, 1.3], [4.95, -26.2, 1.12, 1.18]])}`);
+  const GL_BRIDGE = Hd('M3.77,-26.45 Q3.8,-26.8 3.84,-26.4 M1.13,-26.5 L-1.2,-27.1');
+  const MOUSTACHE = Hd('M3.1,-23.75 Q3.6,-24.85 4.75,-24.55 Q5.5,-24.6 5.95,-24.25 Q6.5,-23.65 6.3,-23.2 Q5.85,-23.85 5.1,-23.75 Q4.6,-23.45 4.2,-23.75 Q3.6,-23.35 3.1,-23.75 Z');
+  const BEARD = Hd('M-.2,-24.2 Q.6,-22.9 1.8,-22.75 Q3.2,-22.6 4.5,-22.9 Q5.5,-23.2 5.75,-23.95 Q6.1,-22.6 5.3,-21.75 Q4.6,-20.6 3.1,-20.55 Q1.4,-20.6 .4,-21.6 Q-.45,-22.6 -.2,-24.2 Z');
+  const BEARD_L = Hd('M1.2,-22.2 q.2,.7 .6,1.1 M2.6,-22.1 q.1,.8 .3,1.3 M3.9,-22.2 q0,.7 .1,1.2');
+  const MOUTH_B = Hd('M3.5,-23.25 Q4.05,-22.85 4.6,-23.3');
+  const FACES = [
+    // 0 kropki: okrągłe oczy z blaskiem, łagodny uśmiech
+    { eyes: 'dot', brows: BROWS, mouth: 'smile' },
+    // 1 wesołek: oczy-półksiężyce, otwarty uśmiech
+    { eyes: 'happy', brows: BROWS_UP, mouth: 'open' },
+    // 2 okularnik: druciane okulary, proste brwi, mały uśmiech
+    { eyes: 'dot', k: 0.88, brows: BROWS_FLAT, mouth: 'small', glasses: true },
+    // 3 dziadek: krzaczaste brwi, większy nos, wąs
+    { eyes: 'dot', k: 0.8, dy: 0.15, brows: BROWS_BUSHY, bushy: true, mouth: 'none', nose: 'big', tache: true },
+    // 4 piegus: uniesione brwi, piegi, szeroki uśmiech ze szczerbą
+    { eyes: 'dot', brows: BROWS_UP, mouth: 'grin', freckles: true },
+    // 5 śpioch: zaspane powieki, usta w kółeczko
+    { eyes: 'sleepy', brows: BROWS_FLAT, mouth: 'oh' },
+    // 6 rzęsy: większe oczy z rzęsami, duże rumieńce, usta w kokardkę, piegi
+    { eyes: 'dot', k: 1.1, brows: BROWS, mouth: 'lips', lashes: true, cheeks: 'big', freckles: true },
+    // 7 brodacz: krótka broda-szczotka, uśmiech nad brodą
+    { eyes: 'dot', k: 0.92, brows: BROWS_BUSHY, bushy: true, mouth: 'beard', beard: true },
+  ];
+  D.FACES = FACES;
+  const face = {
+    svg: (c) => {
+      const { skin, skinD, hair, hairD } = c.look;
+      const f = FACES[(c.look.face || 0) % FACES.length];
+      const k = f.k || 1;
+      const dy = f.dy || 0;
+      let s = `<path d="${HEAD}" fill="${skin}" stroke="${skinD}" stroke-width=".9" paint-order="stroke"/><path d="${HEAD}"${OV}/>`;
+      s += `<path d="${f.cheeks === 'big' ? CHEEKS_BIG : CHEEKS}" fill="#f08a74" fill-opacity="${f.cheeks === 'big' ? '.5' : '.42'}"/>`;
+      if (f.freckles) s += `<path d="${FRECK}" fill="#9c5636" fill-opacity=".55"/>`;
+      if (f.beard) s += `<path d="${BEARD}" fill="${hair}" stroke="${hairD}" stroke-width=".34" stroke-linejoin="round"/><path d="${BEARD_L}" fill="none" stroke="${hairD}" stroke-width=".3" stroke-linecap="round"/>`;
+      if (f.eyes === 'happy') s += `<path class="neye" d="${HAPPY}" fill="#2a1a12"/>`;
+      else if (f.eyes === 'sleepy') s += `<path class="neye" d="${eyes()}" fill="#2a1a12"/><path class="neye" d="${glint(1, 0.25)}" fill="#fff"/><path d="${LIDS}" fill="${shade(skin, -0.05)}"/><path d="${LID_LINE}" fill="none" stroke="#2a1a12" stroke-width=".32" stroke-linecap="round"/>`;
+      else s += `<path class="neye" d="${eyes(k, dy)}" fill="#2a1a12"/><path class="neye" d="${glint(k, dy)}" fill="#fff"/>`;
+      if (f.lashes) s += `<path d="${LASHES}" fill="none" stroke="#2a1a12" stroke-width=".26" stroke-linecap="round"/>`;
+      s += `<path class="nzz" d="${SHUT}" fill="none" stroke="#2a1a12" stroke-width=".45" stroke-linecap="round"/>`;
+      s += f.bushy ? `<path d="${f.brows}" fill="${hairD}" stroke="${hairD}" stroke-width=".2" stroke-linejoin="round"/>` : `<path d="${f.brows}" fill="none" stroke="${hairD}" stroke-width=".42" stroke-linecap="round"/>`;
+      s += `<path d="${f.nose === 'big' ? NOSE_BIG : NOSE}" fill="${shade(skin, -0.07)}" stroke="${skinD}" stroke-width=".3"/>`;
+      if (f.mouth === 'smile') s += `<path d="${MOUTH}" fill="none" stroke="#8b3d2c" stroke-width=".42" stroke-linecap="round"/>`;
+      else if (f.mouth === 'small') s += `<path d="${MOUTH_S}" fill="none" stroke="#8b3d2c" stroke-width=".4" stroke-linecap="round"/>`;
+      else if (f.mouth === 'open') s += `<path d="${OPEN}" fill="#7a2e22" stroke="#5e2219" stroke-width=".22" stroke-linejoin="round"/><path d="${TONGUE}" fill="#e8705a"/>`;
+      else if (f.mouth === 'grin') s += `<path d="${GRIN}" fill="#7a2e22" stroke="#5e2219" stroke-width=".22" stroke-linejoin="round"/><path d="${TEETH}" fill="#fbf3e6"/>`;
+      else if (f.mouth === 'oh') s += `<path d="${OH}" fill="#7a2e22" stroke="#5e2219" stroke-width=".2"/>`;
+      else if (f.mouth === 'lips') s += `<path d="${LIPS}" fill="#d9604e" stroke="#9c3a2c" stroke-width=".2" stroke-linejoin="round"/>`;
+      else if (f.mouth === 'beard') s += `<path d="${MOUTH_B}" fill="none" stroke="#8b3d2c" stroke-width=".4" stroke-linecap="round"/>`;
+      if (f.tache) s += `<path d="${MOUSTACHE}" fill="${hair}" stroke="${hairD}" stroke-width=".3" stroke-linejoin="round"/>`;
+      if (f.glasses) s += `<path d="${GLASSES}" fill="#e8f2f4" fill-opacity=".18" stroke="#8a6a3f" stroke-width=".3" fill-rule="evenodd"/><path d="${GL_BRIDGE}" fill="none" stroke="#8a6a3f" stroke-width=".3" stroke-linecap="round"/>`;
+      return s;
     },
   };
 
@@ -177,11 +257,6 @@
       + `<path class="nsh" d="${CAPE[!!c.hero]}" fill="url(#n-sh)"/>`
       + `<path d="${FOLDS[!!c.hero]}" fill="none" stroke="${c.teamD}" stroke-width=".42" stroke-opacity=".5" stroke-linecap="round"/>`,
   };
-  const CAPE_S = toBone(D.CAPE_S, SH_N);
-  const capeS = {
-    ol: CAPE_S,
-    svg: (c) => `<path d="${CAPE_S}" fill="${c.team}" stroke="${c.teamD}" stroke-width=".9" stroke-linejoin="round" paint-order="stroke"/><path d="${CAPE_S}"${OV}/>`,
-  };
 
   // ---------- slot ładunku i flaga w dłoni (treść daje rig.js: NapRig.tool, NapRig.flagHeld) ----------
   const cargo = { svg: (c) => (c.pass === 'ol' ? '' : `<g class="tool np-load">${window.NapRig?.tool?.(c.toolKey) || ''}</g>`) };
@@ -189,6 +264,6 @@
 
   P.sets.base = {
     ...(P.sets.base || {}),
-    torso, apron, skirt: { svg: '' }, head, thimble, ua, fa, hand, thigh, shin, foot, cape, capeS, cargo, flagHeld,
+    torso, apron, skirt: { svg: '' }, head, face, bangs, thimble, ua, fa, hand, thigh, shin, foot, cape, cargo, flagHeld,
   };
 })();

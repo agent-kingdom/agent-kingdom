@@ -5,7 +5,7 @@
 //              na czubku szklany koralik r 1,1 z blaskiem (przy pracy świeci, .nlamp); bez lampki i szpilki
 //   tułów      kamizelka z brokatu (krem i złoto) obszyta galonem z pasmanterii; złoty pasek z perłą zamiast sprzączki;
 //              szal z centymetra ze złotymi kreskami
-//   peleryna   żakard: wzór w rombek na kolorze drużyny (jaśniejsze romby z ciemną kropką), też na naramienniku
+//   peleryna   żakard: wzór w rombek na kolorze drużyny (jaśniejsze romby z ciemną kropką)
 //   stopy      haftowane pantofle (śliwkowy aksamit, złote wąsy haftu, perełka na nosku)
 (() => {
   const D = window.NpDraw;
@@ -151,10 +151,6 @@
     const j = jacquard(D.capeD(hero));
     JQ[hero] = { rh: toBone(j.rh, D.CAPE_AT), dot: toBone(j.dot, D.CAPE_AT), d: toBone(D.capeD(hero), D.CAPE_AT), folds: toBone(D.capeFolds(hero), D.CAPE_AT) };
   }
-  const JQ_S = (() => {
-    const j = jacquard(D.CAPE_S, 1.5, 0.42);
-    return { rh: toBone(j.rh, [4, -21]), dot: toBone(j.dot, [4, -21]), d: toBone(D.CAPE_S, [4, -21]) };
-  })();
   const cape = {
     ol: (c) => JQ[!!c.hero].d,
     svg: (c) => {
@@ -165,12 +161,6 @@
         + `<path d="${j.folds}" fill="none" stroke="${c.teamD}" stroke-width=".42" stroke-opacity=".5" stroke-linecap="round"/>`;
     },
   };
-  const capeS = {
-    ol: JQ_S.d,
-    svg: (c) => `<path d="${JQ_S.d}" fill="${c.team}" stroke="${c.teamD}" stroke-width=".9" stroke-linejoin="round" paint-order="stroke"/>`
-      + `<path d="${JQ_S.rh}" fill="${shade(c.team, 0.32)}" fill-opacity=".55"/><path d="${JQ_S.d}"${OV}/>`,
-  };
-
   // ---------- haftowane pantofle ----------
   const SLIP = 'M-1.2,-.85 Q-1.95,-.1 -1.85,.85 Q-1.75,1.55 -1.05,1.55 L3.5,1.55 Q5,1.45 5.35,.2 Q5.55,-.45 5.15,-.6 Q5.1,-.05 4.55,.05 Q3,-.35 1.6,-.95 Q.2,-1.3 -1.2,-.85 Z';
   const SLIP_SOLE = 'M-1.82,.95 Q-1.75,1.55 -1.05,1.55 L3.5,1.55 Q4.7,1.48 5.1,.75 Q4.4,1.12 3.45,1.12 L-1.6,1.08 Z';
@@ -191,5 +181,5 @@
     svg: (c) => kit.svgOf(P.sets.base.apron, c) + SC[!!c.hero].low.svg,
   };
 
-  P.sets.royal = { ...(P.sets.royal || {}), thimble, torso, apron, cape, capeS, foot };
+  P.sets.royal = { ...(P.sets.royal || {}), thimble, torso, apron, cape, foot };
 })();

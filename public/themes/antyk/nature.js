@@ -1835,9 +1835,29 @@
         // las i makia: gęsty pas mniej więcej od 0.12 do 0.45 wysokości; granica falista, wyżej w żlebach,
         // przerwany na urwiskach; nad nim pojedyncze kępy
         const vp = n2(X / 4.2 + 50, Y / 3.1 + 50);
-        const line = 0.45 + big * 0.1 + vp * 0.07 + clamp(curv, -2, 4) * 0.025 + val * 0.1;
+        // na stokach w słońcu granica lasu niżej (sucho), w cieniu wyżej
+        const sunS = clamp((nx * L[0] + ny * L[1]) * 4, -1, 1);
+        const line = 0.45 + big * 0.1 + vp * 0.07 + clamp(curv, -2, 4) * 0.025 + val * 0.1 - 0.07 * sunS;
         let veg = ss(line + 0.07, line - 0.07, alt) * ss(0.86, 0.55, slope);
         veg = clamp(veg * (0.82 + 0.5 * (vp + 0.25)), 0, 1);
+        // polany (wolny szum z progiem) i nagi wapień na wypukłych, stromych żebrach: las nie jest równym dywanem
+        // szum polan liczymy tylko tam, gdzie jest las (mniej pracy Workerów)
+        if (veg > 0.01) {
+          const veg0 = veg;
+          const gn = n2(X / 7 + 71, Y / 5.5 + 13);
+          veg *= ss(-0.46, -0.3, gn < 0 ? gn + 0.35 * n2(X / 2.2 + 5, Y / 1.8 + 9) : gn);
+          // polana to sucha łąka z makią (oliwkowobrązowa), nie goła skała
+          const glade = veg0 - veg;
+          if (glade > 0) {
+            const gt = 1 + fine * 0.12 + mid * 0.06;
+            ar = lerp(ar, (0.45 + big * 0.03) * gt, glade * 0.85);
+            ag = lerp(ag, (0.42 + big * 0.02) * gt, glade * 0.85);
+            ab = lerp(ab, 0.27 * gt, glade * 0.85);
+            // na polanie kępy makii i pojedyncze drzewa
+            veg = Math.max(veg, glade * ss(0.12, 0.3, vp + 0.5 * mid + 0.3 * fine));
+          }
+          veg *= 1 - 0.85 * ss(0.24, 0.5, slope) * ss(-0.2, -1.6, curv);
+        }
         // nad granicą lasu: rzadkie kępy kosodrzewiny na łagodniejszych stokach
         veg = Math.max(veg, ss(0.35, 0.6, vp) * ss(0.62, 0.3, slope) * ss(0.85, 0.5, alt) * 0.7);
         let ar2 = ar;
@@ -1858,7 +1878,9 @@
               const hh = hash32(cx0 + a, cy0 + b, 77 + seed);
               const ccx = (cx0 + a + 0.15 + ((hh & 255) / 255) * 0.7) * cs;
               const ccy = (cy0 + b + 0.15 + (((hh >>> 8) & 255) / 255) * 0.7) * cs;
-              const r = cs * (0.52 + (((hh >>> 16) & 255) / 255) * 0.3);
+              // korony: niżej większe, wyżej mniejsze i rzadsze (część miejsc pusta: prześwity między drzewami)
+              if ((Math.imul(hh, 0x9e3779b1) >>> 24) / 255 < 0.08 + 0.4 * alt) continue;
+              const r = cs * (0.52 + (((hh >>> 16) & 255) / 255) * 0.3) * (1.28 - 0.62 * alt);
               const dx = (sx - ccx) / r;
               const dy = (sy - ccy) / r;
               const d2 = dx * dx + dy * dy * 1.15;
@@ -2330,8 +2352,64 @@
     }
     return v;
   }
+  // Sam Antyk: malowane drzewa, krzewy i głazy Lakonii (img/nat-<rodzaj>-<i>.webp, gpt-image-2, cień rzucony w lewo
+  // i styk z ziemią w obrazie) zamiast malowanych z kodu. Wymiary [szer., wys., stopa x, stopa y] w pikselach obrazu,
+  // NAT_RS pikseli obrazu na piksel świata przy k = 1 (rozmiar jak dotychczasowe odmiany). Obrazy jako data URL:
+  // drzewa idą do wypieku (SVG jako obraz nie wczytuje plików). Silnik czeka na nie razem z fakturami (najwyżej 4 s);
+  // gdy się nie wczytają, zostają drzewa z kodu.
+  const NAT_IMG = document.documentElement.dataset.theme === 'antyk'
+    ? {
+      olive: [[213,159,133.3,149.7],[169,136,108.8,129.0],[227,161,131.6,150.7],[160,127,112.3,120.2],[111,124,81.9,118.2],[238,113,121.4,100.5]],
+      cypress: [[173,256,150.0,245.2],[203,294,173.5,282.7],[127,177,104.6,169.4],[147,205,121.0,197.0],[158,225,132.4,215.7]],
+      pine: [[348,238,263.4,223.6],[330,233,231.3,219.6],[326,229,243.0,215.7]],
+      oak: [[272,207,161.4,195.0],[273,204,173.8,192.1],[288,200,167.8,187.1]],
+      bush: [[79,47,41.9,41.3],[81,49,46.1,43.1],[81,49,48.3,43.1],[83,50,49.6,44.0],[81,58,49.1,51.2],[83,52,46.2,45.8],[82,54,48.1,47.6],[80,55,47.4,48.5]],
+      rock: [[72,53,37.5,46.7],[71,52,27.0,45.8],[85,33,56.0,26.9],[67,56,34.5,49.4],[77,35,26.1,28.7],[85,55,43.7,48.5],[74,52,34.8,45.8],[75,37,46.5,31.4]],
+    }
+    : null;
+  const NAT_RS = 2; // tyle, ile wypiek drzew (BAKE_RES w app.js): więcej tylko obciąża przed wypiekiem
+  const NAT_URL = {};
+  if (NAT_IMG) {
+    const root = window.KISBoot?.root || document.baseURI;
+    const asData = (b) => new Promise((ok, no) => {
+      const fr = new FileReader();
+      fr.onload = () => ok(fr.result);
+      fr.onerror = no;
+      fr.readAsDataURL(b);
+    });
+    const ready = Promise.all(Object.entries(NAT_IMG).map(async ([kind, list]) => {
+      try {
+        const urls = await Promise.all(list.map(async (_, i) => {
+          const res = await fetch(new URL(`themes/antyk/img/nat-${kind}-${i + 1}.webp`, root));
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          return asData(await res.blob());
+        }));
+        NAT_URL[kind] = urls;
+      } catch (e) {
+        console.warn('[antyk] malowana przyroda', kind, e);
+      }
+    }));
+    const T = window.Textures;
+    if (T?.prepare) {
+      const api = Object.assign({}, T);
+      const wait = () => Promise.race([ready, new Promise((ok) => setTimeout(ok, 4000))]);
+      Object.defineProperty(api, 'prepare', { value: (...a) => Promise.all([T.prepare(...a), wait()]).then((r) => r[0]) });
+      window.Textures = api;
+    }
+  }
+  const painted = (kind, gx, gy, k) => {
+    const urls = NAT_URL[kind];
+    if (!urls) return null;
+    const i = hash32(Math.round(gx * 1000), Math.round(gy * 1000), 7) % urls.length;
+    const [w, h, fx, fy] = NAT_IMG[kind][i];
+    const r = k / NAT_RS;
+    const [x, y] = iso(gx, gy);
+    return `<image x="${f(x - fx * r)}" y="${f(y - fy * r)}" width="${f(w * r)}" height="${f(h * r)}" preserveAspectRatio="none" href="${urls[i]}"/>`;
+  };
   // Gdyby płótno zawiodło: skromna plama zieleni zamiast pustego miejsca.
   const safe = (kind, fn) => cached(kind, (gx, gy, k) => {
+    const pi = NAT_IMG && painted(kind, gx, gy, k);
+    if (pi) return pi;
     k *= SCALE[kind] || 1;
     try {
       const nv = VARIANTS[kind];

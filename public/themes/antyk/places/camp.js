@@ -1,6 +1,7 @@
 'use strict';
 // Obozowisko (czekają na Twoją wiadomość): namiot dowódcy z lnu i czerwieni, dwa namioty kalenicowe,
 // duże ognisko z kociołkiem na trójnogu, śpiący na skórach wokół ognia, broń w kozłach przy wejściu.
+// Namioty, broń w kozłach, trójnóg, drewno i skrzynia są malowane (art.js, img/blb-*.webp); bez obrazów wektor.
 (() => {
   const FIRE = [3.45, 3.1];
   // Silnik kładzie każdego odpoczywającego na plecach głową w lewo (twarz 1): ciało ok. 52 px w lewo od stóp,
@@ -317,12 +318,39 @@
       }
 
       // ---------- namioty ----------
-      out.push({ d: D(T1.x + T1.w / 2, T1.y + T1.d / 2), s: pavilion(T1) });
-      out.push({ d: D(T3.x + T3.w / 2, T3.y + T3.d / 2), s: tentY(T3) });
-      out.push({ d: D(T2.x + T2.w / 2, T2.y + T2.d / 2), s: tentX(T2) });
+      // Malowane namioty: środek podstawy duszka (cx, cy — ułamki obrazu) w środku działki namiotu, szerokość podstawy
+      // na ekranie jak rzut działki. Wszystkie mają kalenicę wzdłuż x i wejście od +x (tak padło światło na obrazach),
+      // także czerwony, który w wektorze stał kalenicą wzdłuż y.
+      const tentImg = (k, T, cx, cy, base) => {
+        const [sx, sy] = P(T.x + T.w / 2, T.y + T.d / 2);
+        const w = ((T.w + T.d) * 32) / base;
+        return A.blb(k, [sx, sy], (w * { pavilion: 520, tentR: 300, tentW: 300 }[k]) / { pavilion: 754, tentR: 414, tentW: 421 }[k], { ax: cx, ay: cy });
+      };
+      if (A.blbHas?.('pavilion') && A.blbHas('tentR') && A.blbHas('tentW')) {
+        let pv = tentImg('pavilion', T1, 0.503, 0.623, 0.77);
+        // proporzec na przednim maszcie (płótno faluje tylko przy pracy, jak w wektorze)
+        const top = P(T1.x + T1.w + 0.12, T1.y + T1.d / 2, T1.h + 22);
+        pv += seg(P(T1.x + T1.w + 0.12, T1.y + T1.d / 2, T1.h - 6), top, POLE, 1.8) + ell(top, 2, 2, '#c99a45');
+        pv += `<g transform="translate(${n1(top[0])},${n1(top[1] + 2)})"><g class="cloth"><path d="M0,0 C6,-1.5 12,2.5 22,1.5 L15,5.5 L22,10 C12,9 6,12.5 0,11 Z" fill="${CRIMSON}" stroke="${shade(CRIMSON, -0.4)}" stroke-width=".6"/><path d="M5,8.2 L8,2.8 L11,8.2" fill="none" stroke="#f3e5c4" stroke-width="1.2" stroke-linejoin="round"/></g></g>`;
+        out.push({ d: D(T1.x + T1.w / 2, T1.y + T1.d / 2), s: pv });
+        out.push({ d: D(T3.x + T3.w / 2, T3.y + T3.d / 2), s: tentImg('tentR', T3, 0.506, 0.63, 0.82) });
+        out.push({ d: D(T2.x + T2.w / 2, T2.y + T2.d / 2), s: tentImg('tentW', T2, 0.504, 0.683, 0.89) });
+      } else {
+        out.push({ d: D(T1.x + T1.w / 2, T1.y + T1.d / 2), s: pavilion(T1) });
+        out.push({ d: D(T3.x + T3.w / 2, T3.y + T3.d / 2), s: tentY(T3) });
+        out.push({ d: D(T2.x + T2.w / 2, T2.y + T2.d / 2), s: tentX(T2) });
+      }
+      // skrzynia dowódcy, bukłak i dzban przy namiocie (malowane; bez obrazów nic)
+      if (A.blbHas?.('chest')) {
+        out.push({ d: D(0.78, 2.16), s: A.blb('chest', P(0.78, 2.16), 15, { shadow: 9 }) });
+        out.push({ d: D(2.42, 1.86), s: A.blb('skin', P(2.38, 1.84), 13, { shadow: 4 }) + A.blb('jug', P(2.52, 1.9), 11, { shadow: 3.5 }) });
+      }
 
       // ---------- broń złożona w kozły przy wejściu: włócznie w stożek, tarcze oparte dookoła ----------
-      {
+      if (A.blbHas?.('spears')) {
+        const [wx, wy] = [4.42, 0.48];
+        out.push({ d: D(wx, wy) + 0.3, s: A.blb('spears', P(wx, wy + 0.1), 50, { shadow: 13 }) });
+      } else {
         const [wx, wy] = [4.42, 0.48];
         const top = P(wx, wy, 46);
         let s = A.shadow(P(wx - 0.08, wy + 0.08), 15, 5.5);
@@ -378,6 +406,9 @@
       {
         const [sx, sy] = [1.42, 3.62];
         let s = A.shadow(P(sx - 0.1, sy + 0.1), 18, 6);
+        if (A.blbHas?.('logs')) {
+          out.push({ d: D(sx, sy), s: s + A.blb('logs', P(sx + 0.05, sy + 0.2), 22) });
+        } else {
         // Polana ułożone wzdłuż y, czołami (słoje) na prawo ku światłu; dwa kołki trzymają stos.
         const rows = [[0, 4], [5, 3], [10, 2]];
         rows.forEach(([z, n], r) => {
@@ -392,16 +423,20 @@
         const k = P(sx - 0.05, sy + 0.05, 15.5);
         s += seg([k[0] - 9, k[1] + 1], [k[0] + 8, k[1] - 3], '#7a5532', 1.5) + poly([[k[0] + 6, k[1] - 6], [k[0] + 11, k[1] - 5], [k[0] + 10.5, k[1]], [k[0] + 7, k[1] - 1.5]], '#45464e');
         out.push({ d: D(sx, sy), s });
+        }
       }
 
       // ---------- beczka z wodą i chochla przy czerwonym namiocie ----------
       {
         const q = P(3.02, 1.86);
-        let r = ell(q, 7, 3, 'rgba(30,20,8,.28)');
+        let r = A.akSprite?.('barrel', [q[0], q[1] + 1.5], 19, { shadow: 6.5 }) || '';
+        if (!r) {
+        r = ell(q, 7, 3, 'rgba(30,20,8,.28)');
         r += `<path d="M${n1(q[0] - 6)},${n1(q[1])} Q${n1(q[0] - 7.4)},${n1(q[1] - 8)} ${n1(q[0] - 6)},${n1(q[1] - 16)} L${n1(q[0] + 6)},${n1(q[1] - 16)} Q${n1(q[0] + 7.4)},${n1(q[1] - 8)} ${n1(q[0] + 6)},${n1(q[1])} Z" fill="#8b5a2b"/>`;
         r += `<path d="M${n1(q[0] + 1)},${n1(q[1])} Q${n1(q[0] + 7.4)},${n1(q[1] - 8)} ${n1(q[0] + 1)},${n1(q[1] - 16)} L${n1(q[0] + 6)},${n1(q[1] - 16)} Q${n1(q[0] + 7.4)},${n1(q[1] - 8)} ${n1(q[0] + 6)},${n1(q[1])} Z" fill="#74491f"/>`;
         r += `<path d="M${n1(q[0] - 6.8)},${n1(q[1] - 4)} H${n1(q[0] + 6.8)} M${n1(q[0] - 6.8)},${n1(q[1] - 12)} H${n1(q[0] + 6.8)}" stroke="#45464e" stroke-width="1.2"/>`;
         r += ell([q[0], q[1] - 16], 6, 2.4, '#5d8a9a') + seg([q[0] + 2, q[1] - 16], [q[0] + 8, q[1] - 24], '#7a5532', 1.2);
+        }
         r += A.amphora(x0 + 3.3, y0 + 1.95, 0.85, '#a9562b');
         out.push({ d: D(3.1, 1.9), s: r });
       }
@@ -428,7 +463,11 @@
         // Definicja siedzi w grupie ogniska, która po wypieczeniu zostaje w DOM (ma części animowane).
         let s = '<defs><radialGradient id="campSmoke"><stop offset="0" stop-color="#a29a8e" stop-opacity=".8"/><stop offset=".4" stop-color="#999186" stop-opacity=".6"/><stop offset=".72" stop-color="#8f887d" stop-opacity=".24"/><stop offset="1" stop-color="#8a8378" stop-opacity="0"/></radialGradient></defs>';
         s += scaleAt(c, 1.55, A.campfire(x0 + fx, y0 + fy));
-        // Trójnóg i kociołek nad ogniem.
+        // Trójnóg i kociołek nad ogniem (malowany; bez obrazu wektor).
+        if (A.blbHas?.('tripod')) {
+          s += A.blb('tripod', [c[0] + 1, c[1] + 5], 48);
+          out.push({ d: D(fx, fy), s });
+        } else {
         const apex = P(fx, fy, 44);
         for (const a of [0.6, 2.7, 4.6]) {
           const f = P(fx + Math.cos(a) * 0.42, fy + Math.sin(a) * 0.42);
@@ -440,6 +479,7 @@
         s += ell(hook, 7, 2.4, '#25252b') + ell([hook[0], hook[1] + 0.2], 5.6, 1.6, '#6b5a3a');
         s += `<path d="M${n1(hook[0] - 7)},${n1(hook[1])} Q${n1(hook[0])},${n1(hook[1] - 9)} ${n1(hook[0] + 7)},${n1(hook[1])}" fill="none" stroke="#45464e" stroke-width=".8"/>`;
         out.push({ d: D(fx, fy), s });
+        }
       }
 
       return out;

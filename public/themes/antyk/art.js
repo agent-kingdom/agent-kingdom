@@ -1315,3 +1315,246 @@
   A.crate = (gx, gy, s = 0.42) => A.akSprite('crate', [A.iso(gx, gy)[0], A.iso(gx, gy)[1] + 16 * s], s * 66, { ay: 0.97, shadow: s * 30 }) || crate(gx, gy, s);
   A.dummy = (gx, gy) => A.akSprite(((gx + gy) * 5 | 0) % 2 ? 'dummy2' : 'dummy1', A.iso(gx, gy), 33, { shadow: 7 }) || dummy(gx, gy);
 })();
+
+// ---------- antyk-budowle-a: malowana architektura Pałacu, Biblioteki, Pisarni i Skarbca (img/bla-*.webp) ----------
+// Elewacje (trzony i kapitele kolumn, tympanony, drzwi, okna, tablice) to obrazy rysowane wprost, prostokąt albo
+// kształt z wzorem objectBoundingBox (blp-*); na ścianach przez macierz lica (onL/onR miejsc), więc obraz leży w
+// płaszczyźnie ściany. Pasy belkowania, przegródki ze zwojami i inskrypcje to kafle (blm-*), każde użycie dostaje mały
+// wzór z własnym przesunięciem i skalą. Wszystko wypieka się do bitmapy (zero kosztu w klatce). Bez pliku: '' i wektor.
+(() => {
+  if (document.documentElement.dataset.theme !== 'antyk' || !window.fetch) return;
+  const A = window.Art;
+  const root = window.KISBoot?.root || document.baseURI;
+  const n1 = A.n1;
+  // [szerokość, wysokość] pliku (proporcja); kafle t* zaczynają się od 't' i małej litery po niej wielką
+  const SPR = {
+    shaftD: [68, 300], shaftI: [47, 280], capD: [96, 50], capI: [104, 53],
+    tyPalace: [660, 153], tyArchive: [520, 122], tyTreasury: [560, 151], tyScribe: [340, 87],
+    acroA: [35, 72], acro: [52, 80], acroB: [34, 72], antefix: [20, 36],
+    doorBronze: [216, 230], winShut: [60, 100], oculus: [64, 64],
+    rackTab: [134, 130], board: [218, 130], sheet1: [34, 44], sheet2: [34, 44], sheet3: [32, 44], sheet4: [31, 44],
+    desk1: [101, 110], desk2: [101, 110], lectern: [74, 120], capsa: [32, 56], herm: [66, 160], louter: [68, 100], laurel: [56, 100],
+    chestO: [79, 90], chestC: [85, 80], brazier: [90, 100], cypress: [48, 150], throne: [82, 120],
+    tDoric: [144, 40], tCornice: [56, 28], tMeander: [26, 24], tShelf: [139, 120], tShelf2: [160, 80], tInscr: [256, 256], tAshlar: [174, 96], tPoly: [192, 192],
+    mosaic: [200, 198], bench: [110, 68], hermPh: [68, 150], stele: [49, 110], tripod: [67, 110], trophy: [94, 80],
+    doorTr2: [91, 180], doorNar: [34, 150], banner: [70, 200],
+    tBalus: [64, 36], tLattice: [72, 36], tCarpet: [415, 64],
+  };
+  const isTile = (k) => /^t[A-Z]/.test(k);
+  const uri = {};
+  const read = (name) => fetch(new URL(`themes/antyk/img/bla-${name}.webp`, root))
+    .then((r) => (r.ok ? r.blob() : Promise.reject(new Error(`HTTP ${r.status}`))))
+    .then((b) => new Promise((ok, no) => { const fr = new FileReader(); fr.onload = () => ok(fr.result); fr.onerror = no; fr.readAsDataURL(b); }))
+    .then((u) => { uri[name] = u; }, (e) => console.warn('[antyk] malowana architektura', name, e));
+  // cień walca na malowanym trzonie: ciemniej z lewej, odblask z prawej (obraz jest oświetlony prawie równo)
+  const SHADE = '<linearGradient id="blaColShade" x1="0" x2="1"><stop offset="0" stop-color="#2a1a0a" stop-opacity=".42"/><stop offset=".42" stop-color="#2a1a0a" stop-opacity=".04"/><stop offset=".74" stop-color="#fff2d8" stop-opacity=".14"/><stop offset="1" stop-color="#2a1a0a" stop-opacity=".14"/></linearGradient>';
+  function defs() {
+    let s = '';
+    for (const [k, [w, h]] of Object.entries(SPR)) {
+      if (!uri[k]) continue;
+      s += isTile(k)
+        ? `<pattern id="blm-${k}" patternUnits="userSpaceOnUse" width="${w}" height="${h}"><image href="${uri[k]}" width="${w}" height="${h}" preserveAspectRatio="none"/></pattern>`
+        : `<pattern id="blp-${k}" patternContentUnits="objectBoundingBox" width="1" height="1"><image href="${uri[k]}" width="1" height="1" preserveAspectRatio="none"/></pattern>`;
+    }
+    return s ? s + SHADE : '';
+  }
+  const ready = Promise.all(Object.keys(SPR).map(read)).then(() => {
+    const s = defs();
+    if (!s) return;
+    A.DEFS = s + A.DEFS;
+    document.getElementById('defs')?.insertAdjacentHTML('afterbegin', s);
+  });
+  // structures.js czeka na A.akBldReady przed rysowaniem świata: doklejamy nasze pliki do tego czekania
+  A.akBldReady = A.akBldReady ? Promise.all([A.akBldReady, ready]) : ready;
+  A.blaHas = (k) => !!uri[k];
+
+  // Duszek stopą w punkcie p, wysokość h (o.w: szerokość wprost, bez proporcji). o: ax, ay, flip, shadow — jak akSprite.
+  A.blaSprite = (k, p, h, o = {}) => {
+    if (!uri[k]) return '';
+    const w = o.w ?? (h * SPR[k][0]) / SPR[k][1];
+    const ax = o.ax ?? 0.5;
+    const ay = o.ay ?? 1;
+    const sh = o.shadow ? `<ellipse cx="${n1(p[0] - o.shadow * 0.25)}" cy="${n1(p[1] + 0.3)}" rx="${n1(o.shadow)}" ry="${n1(o.shadow * 0.38)}" fill="rgba(35,24,10,.3)"/>` : '';
+    const tr = `translate(${n1(p[0])},${n1(p[1])})${o.flip ? ' scale(-1,1)' : ''}`;
+    return `${sh}<rect transform="${tr}" x="${n1(-w * ax)}" y="${n1(-h * ay)}" width="${n1(w)}" height="${n1(h)}" fill="url(#blp-${k})"/>`;
+  };
+  // Prostokąt z obrazem w układzie lokalnym (np. na licu ściany); '' bez pliku.
+  A.blaRect = (k, x, y, w, h, extra = '') => (uri[k] ? `<rect x="${n1(x)}" y="${n1(y)}" width="${n1(w)}" height="${n1(h)}" fill="url(#blp-${k})"${extra}/>` : '');
+  // Dowolny kształt wypełniony obrazem rozciągniętym na jego ramkę (tympanon w trójkącie szczytu).
+  A.blaShape = (k, d, extra = '') => (uri[k] ? `<path d="${d}" fill="url(#blp-${k})"${extra}/>` : '');
+  // Pas z kafla: prostokąt (x, y, len, h) w układzie lokalnym, kafel przeskalowany do wysokości h, początek w x
+  // (o.phase przesuwa wzór w px). o.tile: wysokość kafla w px mapy zamiast h (mur: kafel od dołu ściany).
+  // o.dark: przyciemnienie (lewe lico w cieniu).
+  let bandN = 0;
+  A.blaBand = (k, x, y, len, h, o = {}) => {
+    if (!uri[k] || len <= 0 || h <= 0) return '';
+    const id = `bla${++bandN}`;
+    const sc = (o.tile ?? h) / SPR[k][1];
+    const r = `x="${n1(x)}" y="${n1(y)}" width="${n1(len)}" height="${n1(h)}"`;
+    return `<defs><pattern id="${id}" href="#blm-${k}" patternTransform="translate(${n1(x + (o.phase || 0))},${n1(o.tile ? y + h : y)}) scale(${Math.round(sc * 1e4) / 1e4})"/></defs><rect ${r} fill="url(#${id})"/>`
+      + (o.dark ? `<rect ${r} fill="rgba(36,22,8,${o.dark})"/>` : '');
+  };
+  // Malowany mur na dwóch widocznych licach bryły (gx, gy, w, d, h, z jak A.box): prawe w świetle, lewe przyciemnione.
+  // o.tile: wysokość kafla w px mapy (domyślnie 48), o.shade: cień lewego lica, o.lit: cień prawego.
+  const U = 35.78;
+  A.blaWalls = (k, gx, gy, w, d, h, z = 0, o = {}) => {
+    if (!uri[k]) return '';
+    const t = o.tile ?? 48;
+    const [rx, ry] = A.iso(gx + w, gy + d, z);
+    const [lx, ly] = A.iso(gx, gy + d, z);
+    return `<g transform="matrix(.894,-.447,0,1,${n1(rx)},${n1(ry)})">${A.blaBand(k, 0, -h, d * U, h, { tile: t, dark: o.lit ?? 0 })}</g>`
+      + `<g transform="matrix(.894,.447,0,1,${n1(lx)},${n1(ly)})">${A.blaBand(k, 0, -h, w * U, h, { tile: t, phase: 37, dark: o.shade ?? 0.2 })}</g>`;
+  };
+  // Malowany trzon kolumny: dół (x, yb) o promieniu rb, góra yt o promieniu rt, lekka entaza; kind 'D' dorycki, 'I' joński.
+  A.blaShaft = (kind, x, yb, yt, rb, rt) => {
+    const k = kind === 'I' ? 'shaftI' : 'shaftD';
+    if (!uri[k]) return '';
+    const hs = yb - yt;
+    const d = `M${n1(x - rb)},${n1(yb)} Q${n1(x - rb * 1.04)},${n1(yb - hs * 0.45)} ${n1(x - rt)},${n1(yt)} L${n1(x + rt)},${n1(yt)} Q${n1(x + rb * 1.04)},${n1(yb - hs * 0.45)} ${n1(x + rb)},${n1(yb)} A${n1(rb)},${n1(rb * 0.46)} 0 0 1 ${n1(x - rb)},${n1(yb)} Z`;
+    return `<path d="${d}" fill="url(#blp-${k})"/><path d="${d}" fill="url(#blaColShade)"/>`;
+  };
+  // Kapitel (albo baza) jako elewacja: środek u dołu w (x, yb), szerokość w, wysokość h.
+  A.blaCap = (k, x, yb, w, h) => A.blaRect(k, x - w / 2, yb - h, w, h);
+
+  // Ciepły poros zamiast wybielonego marmuru: jasne, prawie szare barwy (r ≥ g ≥ b) przesuwamy ku ochrze, tym mocniej,
+  // im mniej mają własnej barwy. Złoto, glina, purpura i srebro (b > r) zostają. Działa na gotowym rysunku kawałków.
+  const W = [0.93, 0.84, 0.69];
+  const warmHex = (all, hex) => {
+    const v = parseInt(hex, 16);
+    const r = v >> 16;
+    const g = (v >> 8) & 255;
+    const b = v & 255;
+    if (r < g || g < b || r < 150) return all;
+    const k = Math.max(0, 1 - (r - b) / 255 / 0.3) * Math.min(1, (r - 150) / 60);
+    if (k <= 0) return all;
+    const c = [r, g, b].map((q, i) => Math.round(q * (1 - k * (1 - W[i]))));
+    return `#${((1 << 24) | (c[0] << 16) | (c[1] << 8) | c[2]).toString(16).slice(1)}`;
+  };
+  const HEX = /#([0-9a-fA-F]{6})(?![0-9a-zA-Z_-])/g;
+  A.blaWarm = (pieces) => {
+    for (const p of pieces) if (p && typeof p.s === 'string') p.s = p.s.replace(HEX, warmHex);
+    return pieces;
+  };
+})();
+
+// ---------- antyk-budowle-b: malowane rekwizyty i faktury Kuźni, Pracowni malarza, Przystani, Przystani łodzi,
+// Obozowiska i Placu ćwiczeń (img/blb-*.webp) ----------
+// Duszki (blb-<nazwa>) to wzory objectBoundingBox na prostokąt, jak akSprite. Faktury: glina pod wapnem w miejsce
+// fabrycznej cegły rdzenia (brickL/R), mocniejsze deski przystani i gruby splot płótna (podmieniają akm-plank
+// i akm-canvas, więc lica plankL/R i akcanvasL/R biorą nowe), zwietrzała dachówka (akm-tileW) i rząd gąsiorów na
+// kalenicy każdej połaci (Art.akRoof). Nasze wzory idą na początek defs PO wzorach bloku bld-* (pierwszy wygrywa).
+// Wszystko się wypieka (zero kosztu w klatce). Bez pliku: '' i wektor.
+(() => {
+  if (document.documentElement.dataset.theme !== 'antyk' || !window.fetch) return;
+  const A = window.Art;
+  const root = window.KISBoot?.root || document.baseURI;
+  const n1 = A.n1;
+  // [szerokość, wysokość] pliku (proporcja)
+  const SPR = {
+    kiln: [305, 380], bellows: [173, 150], anvil: [88, 110], coal: [163, 90], ore: [74, 72], logs: [129, 100], bars: [115, 72], tools: [156, 120],
+    aspis1: [51, 64], aspis2: [51, 64], aspis3: [51, 64], aspis4: [51, 64], aspis5: [51, 64],
+    pavilion: [754, 520], tentR: [414, 300], tentW: [421, 300],
+    tripod: [104, 130], spears: [123, 190], chest: [90, 90], skin: [56, 80], jug: [42, 70],
+    hullup: [346, 260], beached: [289, 200], oars: [83, 190], rope: [94, 70], basket: [68, 70], net: [177, 90], pitch: [80, 90], anchor: [119, 90], winch: [125, 110],
+    cart: [178, 150], timber: [165, 130], bales: [113, 120], arack: [213, 120], bollard: [60, 80], rope2: [94, 70], sign: [87, 110], table: [138, 140],
+    ptable: [162, 150], shelf: [147, 240], bust: [109, 210], kore: [62, 150], panels: [96, 110], bucket: [65, 80], flowers: [75, 90],
+    discus: [67, 50], bench: [149, 110], trough: [145, 110], herm: [76, 200], rake: [110, 110], roller: [120, 110], obasket: [111, 80],
+    armour: [85, 190], grind: [102, 110], barrel2: [68, 90], srack: [112, 220], scrate: [92, 80], greaves: [90, 80], stump: [59, 90],
+    easel1: [92, 160], easel2: [93, 160], easel3: [94, 160], palette: [67, 56], boards: [77, 80], hydria: [60, 90],
+    trireme: [763, 600],
+    boatF: [115, 130], medT: [70, 72], medD: [69, 72], medP: [70, 72],
+    crane: [312, 300], pherm: [90, 190], pillar: [70, 180], fishes: [185, 110],
+  };
+  // faktury: bok kafla w px mapy (plank i canvas jak w bloku bld-*, żeby skala lic się nie zmieniła)
+  const MAT = { brick: 84, tileW: 100, plank: 44, canvas: 72 };
+  const RIDGE = [256, 98];
+  // obrazy spoza blb-*: łódź z klipu rejsu (rig/clips/sail.js), żeby łodzie przycumowane wyglądały jak te w rejsie
+  const FILE = { mboat: 'prop-boat' };
+  const uri = {};
+  const read = (name) => fetch(new URL(`themes/antyk/img/${FILE[name] || `blb-${name}`}.webp`, root))
+    .then((r) => (r.ok ? r.blob() : Promise.reject(new Error(`HTTP ${r.status}`))))
+    .then((b) => new Promise((ok, no) => { const fr = new FileReader(); fr.onload = () => ok(fr.result); fr.onerror = no; fr.readAsDataURL(b); }))
+    .then((u) => { uri[name] = u; }, (e) => console.warn('[antyk] malowane rekwizyty', name, e));
+  const SKEW = { L: 'skewY(26.565)', R: 'skewY(-26.565)' };
+  function defs() {
+    let s = '';
+    for (const [m, w] of Object.entries(MAT)) {
+      if (uri[m]) s += `<pattern id="akm-${m}" patternUnits="userSpaceOnUse" width="${w}" height="${w}"><image href="${uri[m]}" width="${w}" height="${w}" preserveAspectRatio="none"/></pattern>`;
+    }
+    // cegła rdzenia (kreski) -> glina pod łuszczącym się wapnem, lica jak kamień
+    if (uri.brick) for (const side of ['L', 'R']) s += `<pattern id="brick${side}" href="#akm-brick" patternTransform="${SKEW[side]}"/>`;
+    if (uri.ridge) s += `<pattern id="akb-ridge" patternUnits="userSpaceOnUse" width="${RIDGE[0]}" height="${RIDGE[1]}"><image href="${uri.ridge}" width="${RIDGE[0]}" height="${RIDGE[1]}" preserveAspectRatio="none"/></pattern>`;
+    for (const k of Object.keys(SPR)) {
+      if (uri[k]) s += `<pattern id="akb-${k}" patternContentUnits="objectBoundingBox" width="1" height="1"><image href="${uri[k]}" width="1" height="1" preserveAspectRatio="none"/></pattern>`;
+    }
+    return s;
+  }
+  const loads = Promise.all([...Object.keys(SPR), ...Object.keys(MAT), 'ridge', ...Object.keys(FILE)].map(read));
+  // po bloku bld-* (jego wzory akm-plank i akm-canvas muszą stać za naszymi)
+  const ready = Promise.all([A.akBldReady, loads]).then(() => {
+    const s = defs();
+    if (!s) return;
+    A.DEFS = s + A.DEFS;
+    document.getElementById('defs')?.insertAdjacentHTML('afterbegin', s);
+  });
+  A.akBldReady = ready;
+  A.blbReady = ready;
+  A.blbHas = (k) => !!uri[k];
+
+  // Duszek stopą w punkcie p, wysokość h. o: ax, ay (0..1), flip, shadow (promień cienia), w (szerokość wprost).
+  A.blb = (k, p, h, o = {}) => {
+    if (!uri[k]) return '';
+    const w = o.w ?? (h * SPR[k][0]) / SPR[k][1];
+    const ax = o.ax ?? 0.5;
+    const ay = o.ay ?? 1;
+    const sh = o.shadow ? `<ellipse cx="${n1(p[0] - o.shadow * 0.25)}" cy="${n1(p[1] + 0.3)}" rx="${n1(o.shadow)}" ry="${n1(o.shadow * 0.38)}" fill="rgba(35,24,10,.3)"/>` : '';
+    const tr = `translate(${n1(p[0])},${n1(p[1])})${o.flip ? ' scale(-1,1)' : ''}`;
+    return `${sh}<rect transform="${tr}" x="${n1(-w * ax)}" y="${n1(-h * ay)}" width="${n1(w)}" height="${n1(h)}" fill="url(#akb-${k})"/>`;
+  };
+  // Obraz wprost (<image>, bez wzoru) — dla części, które się ruszają i zostają w DOM poza wypiekiem (kołysząca się
+  // trirema): przeglądarka rysuje gotową bitmapę zamiast wzoru przy każdej klatce. x, y — lewy górny róg.
+  A.blbImage = (k, x, y, w, h) => (uri[k] ? `<image href="${uri[k]}" x="${n1(x)}" y="${n1(y)}" width="${n1(w)}" height="${n1(h)}" preserveAspectRatio="none"/>` : '');
+  // Płaski duszek w płaszczyźnie ściany (tarcza na kołku, szyld, stojak z narzędziami): c — środek, side 'L' (lico ku +y)
+  // albo 'R' (ku +x). o.ay jak wyżej (domyślnie środek).
+  A.blbWall = (k, c, h, side, o = {}) => (uri[k]
+    ? `<g transform="translate(${n1(c[0])},${n1(c[1])}) ${SKEW[side]}">${A.blb(k, [0, 0], h, { ay: 0.5, ...o })}</g>` : '');
+
+  // Dachy: połać z data-akw (miejsca warsztatowe) dostaje zwietrzałą dachówkę, każda połać — rząd gąsiorów wzdłuż
+  // górnej krawędzi (kalenica albo styk ze ścianą) i ciemniejszy pas okapu. Działa na wyniku Art.akRoof.
+  const roof = A.akRoof;
+  const OUT_RE = /<defs><pattern id="(akr\d+)" href="#akm-tile" patternTransform="matrix\(([^)]+)\)"\/><\/defs><polygon points="([^"]+)" fill="url\(#akr\d+\)"([^>]*)\/>/g;
+  let ridgeN = 0;
+  A.akRoof = (svg) => {
+    const out = roof(svg);
+    if (typeof out !== 'string' || out.indexOf('href="#akm-tile"') < 0) return out;
+    return out.replace(OUT_RE, (all, id, mtx, pts, extra) => {
+      let s = all;
+      if (uri.tileW && extra.indexOf('data-akw') >= 0) s = s.replace('href="#akm-tile"', 'href="#akm-tileW"');
+      if (!uri.ridge) return s;
+      const p = pts.trim().split(/\s+/).map((q) => q.split(',').map(Number));
+      if (p.length !== 4) return s;
+      const top1 = (p[0][1] + p[1][1]) / 2 < (p[3][1] + p[2][1]) / 2;
+      const [t0, t1, b0, b1] = top1 ? [p[0], p[1], p[3], p[2]] : [p[3], p[2], p[0], p[1]];
+      const ux = t1[0] - t0[0];
+      const uy = t1[1] - t0[1];
+      const lu = Math.hypot(ux, uy);
+      // kierunek w dół połaci: z macierzy wzoru dachówki (kolumna v), czyli ten sam spadek co rzędy
+      const m = mtx.split(',').map(Number);
+      const lv = Math.hypot(m[2], m[3]);
+      if (lu < 6 || !lv) return s;
+      const vx = m[2] / lv;
+      const vy = m[3] / lv;
+      const wR = 4.6; // szerokość rzędu gąsiorów (px wzdłuż spadku)
+      const q = (a, t) => `${n1(a[0] + vx * t)},${n1(a[1] + vy * t)}`;
+      const ku = 48 / RIDGE[0]; // 8 gąsiorów na 48 px
+      const kv = wR / RIDGE[1];
+      const r = `akk${++ridgeN}`;
+      const M = [(ux / lu) * ku, (uy / lu) * ku, vx * kv, vy * kv, t0[0], t0[1]].map((v) => Math.round(v * 1000) / 1000).join(',');
+      s += `<polygon points="${n1(b0[0])},${n1(b0[1])} ${n1(b1[0])},${n1(b1[1])} ${q(b1, -2.2)} ${q(b0, -2.2)}" fill="rgba(48,22,10,.22)"/>`;
+      s += `<defs><pattern id="${r}" href="#akb-ridge" patternTransform="matrix(${M})"/></defs><polygon points="${n1(t0[0])},${n1(t0[1])} ${n1(t1[0])},${n1(t1[1])} ${q(t1, wR)} ${q(t0, wR)}" fill="url(#${r})"/>`;
+      return s;
+    });
+  };
+  // Znacznik połaci warsztatowych (zwietrzała dachówka) — wołają go miejsca na swoim rysunku przed Art.akRoof.
+  A.blbWeather = (s) => (typeof s === 'string' ? s.replace(/fill="url\(#tile([LR])\)"/g, 'fill="url(#tile$1)" data-akw="1"') : s);
+})();

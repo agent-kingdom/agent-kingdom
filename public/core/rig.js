@@ -215,7 +215,10 @@ window.KISRig = (() => {
     const skirt = p.skirt ?? (((legN.th1 + legF.th1) / 2 - hipA) * 0.55);
     const armPos = rotv(sub(shF, P), -hipA);
     const shadow = p.shadow || [p.root[0] + (p.footN[0] + p.footF[0]) * 0.5, 1 + Math.abs(p.footN[0] - p.footF[0]) * 0.022, 1];
+    // Zasięg nóg dla fitHip: o ile cel stopy leżał za daleko i jaką część tej odległości daje pion (cos).
+    const cosOf = (h, a) => Math.abs(a[1] - h[1]) / (Math.hypot(a[0] - h[0], a[1] - h[1]) || 1);
     return {
+      reach: [[legN.over, cosOf(hipN, ankN)], [legF.over, cosOf(hipF, ankF)]],
       joints: { hip: P, waist, neck, shN, shF, hipN, hipF, kneeN: legN.joint, kneeF: legF.joint, ankN: legN.end, ankF: legF.end, elbowN: armN.joint, elbowF: armF.joint, wristN: armN.end, wristF: armF.end, handNA, handFA },
       bones: {
         root: p.face == null ? [...p.root, p.rot] : [...p.root, p.rot, p.face],
@@ -239,6 +242,21 @@ window.KISRig = (() => {
         shadow,
       },
     };
+  }
+
+  // Stopa poza zasięgiem nogi nie dochodzi do celu, więc noga prostuje się, a stopa jedzie po ziemi (ślizg) albo wisi
+  // nad nią. Zamiast tego ustępuje miednica: schodzi w dół o tyle, żeby obie stopy sięgały celu (zwykle 0,05–0,15 u,
+  // kolano ledwie się ugina). Wynik: o ile zejść w tej próbce (0, gdy nogi sięgają).
+  function hipDrop(p, S) {
+    let drop = 0;
+    for (let i = 0; i < 4; i++) {
+      const q = drop ? { ...p, hip: [p.hip[0], p.hip[1] + drop] } : p;
+      const { reach } = solve(q, S);
+      const need = Math.max(...reach.map(([over, cos]) => (over > 0.004 ? (over + 0.004) / Math.max(0.35, cos) : 0)));
+      if (!need) break;
+      drop += need;
+    }
+    return drop;
   }
 
   // Zapis kości jako transform i tolerancje upraszczania na wymiar (kąty w stopniach, reszta w u). Nogi i miednica są
@@ -565,14 +583,24 @@ window.KISRig = (() => {
       const far = {}; // największe przekroczenie zasięgu na łańcuch: jedno ostrzeżenie na klip, nie jedno na próbkę
       const warn = (chain, over) => { far[chain] = Math.max(far[chain] || 0, over); };
       const series = {};
-      for (const t of T) {
-        const p = sampleKeys(K, t);
+      // Miednica ustępuje stopom poza zasięgiem (hipDrop). Klip ze stojącą miednicą dostaje jedno, stałe obniżenie
+      // (największe z próbek), żeby miednica nie zaczęła się ruszać i nie przybyło animacji.
+      const samples = T.map((t) => sampleKeys(K, t));
+      const drops = samples.map((p) => hipDrop(p, S));
+      const still0 = samples.every((p) => Math.abs(p.hip[0] - samples[0].hip[0]) < 0.01 && Math.abs(p.hip[1] - samples[0].hip[1]) < 0.01);
+      const dMax = Math.max(...drops);
+      samples.forEach((p, i) => {
+        const d = still0 ? dMax : drops[i];
+        if (d) p.hip = [p.hip[0], p.hip[1] + d];
+      });
+      samples.forEach((p, i) => {
+        const t = T[i];
         const { bones, joints } = solve(p, S, warn);
         for (const b in bones) (series[b] ||= []).push(bones[b].slice());
         for (const e of X) (series[e.id] ||= []).push(extraVal(e, XS.get(e.id), p, joints, bones, S, { clip: c.name, t, dur }));
-      }
+      });
       for (const [chain, over] of Object.entries(far)) warnOnce(`[${tag}] ${c.name}: cel ${chain} poza zasięgiem, najwięcej o ${over.toFixed(2)} u`);
-      c.solved = { K, dur };
+      c.solved = { K, dur, hipFix: still0 ? dMax : null };
       const id = `${ns}-${c.name}`.replace(/[^\w-]/g, '_');
       const vT = `var(--${ns}-t)`;
       let frames = '';
@@ -707,6 +735,8 @@ window.KISRig = (() => {
       const { K, dur } = c.solved;
       const t = ((u % 1) + 1) % 1 * dur;
       const p = sampleKeys(K, t);
+      const drop = c.solved.hipFix ?? hipDrop(p, S);
+      if (drop) p.hip = [p.hip[0], p.hip[1] + drop];
       const { joints, bones } = solve(p, S);
       const out = { ...joints, root: p.root, rot: p.rot };
       if (p.face != null) out.face = p.face;
@@ -849,18 +879,27 @@ window.KISRig = (() => {
     }
 
     // ---------- widok mapy (app.js: zdarzenie kis-view) ----------
-    // Postać poza ekranem nie liczy animacji (klasa `${ns}-off` na .w). Pozycję sprawdzamy przez getScreenCTM, bo ramka
-    // <g> ruszałaby całe poddrzewo. cfg.onScan(g, { k, off }) dostaje każdą postać (np. wypiek ostrzejszych obrazów).
+    // Postać poza ekranem nie liczy animacji (klasa `${ns}-off` na .w). cfg.onScan(g, { k, off }) dostaje każdą postać
+    // (np. wypiek ostrzejszych obrazów). Położenie na ekranie liczymy z atrybutu transform postaci (translate i scale
+    // z core/app.js step) i viewBox mapy, bez odczytu układu: getBoundingClientRect i getScreenCTM co 0,7 s wymuszały
+    // przeliczenie stylu i układu całego dokumentu (przy tłumie ok. 40 ms za każdym razem).
     const IS_MAP = typeof location !== 'undefined' && !isDevPage();
     const view = { k: 0, svg: null };
+    const TR = /translate\(\s*([-\d.e]+)[\s,]+([-\d.e]+)\s*\)(?:\s*scale\(\s*([-\d.e]+))?/;
     function scanView() {
       if (!view.svg?.isConnected || !active()) return;
-      const box = view.svg.getBoundingClientRect();
+      const vb = view.svg.viewBox?.baseVal;
+      const k = view.k;
+      if (!vb?.width || !k) return;
+      const W = vb.width * k;
+      const H = vb.height * k;
       for (const g of view.svg.querySelectorAll('.w')) {
-        const m = g.getScreenCTM();
+        const m = TR.exec(g.getAttribute('transform') || '');
         if (!m) continue;
-        const pad = 45 * Math.abs(m.a) + 40;
-        const off = m.e < box.left - pad || m.e > box.right + pad || m.f < box.top - pad || m.f > box.bottom + pad;
+        const x = (+m[1] - vb.x) * k;
+        const y = (+m[2] - vb.y) * k;
+        const pad = 45 * Math.abs((+m[3] || 1) * k) + 40;
+        const off = x < -pad || x > W + pad || y < -pad || y > H + pad;
         if (g.classList.contains(`${ns}-off`) !== off) g.classList.toggle(`${ns}-off`, off);
         cfg.onScan?.(g, { k: view.k, off });
       }

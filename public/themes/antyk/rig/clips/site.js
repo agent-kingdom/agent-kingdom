@@ -105,10 +105,14 @@
 
   // Drewniany młotek (v1, v2): trzonek wzdłuż dłoni, głowa w poprzek; tip = środek czoła po stronie −x.
   const MALLET_TIP = [-1.05, 5.0];
-  const malletSvg = '<path d="M0,-.9 L0,5.4" stroke="#6b4a2a" stroke-width=".55" stroke-linecap="round"/>'
+  // Malowane narzędzia (props.js, img/prop-*) w ramkach wektorowych rysunków; bez malunku (?paint=0) wektor.
+  const PK = R.kit || {};
+  const PNT = !!PK.painted?.();
+  const malletV = '<path d="M0,-.9 L0,5.4" stroke="#6b4a2a" stroke-width=".55" stroke-linecap="round"/>'
     + '<path d="M-1.05,4.2 Q-1.15,5 -1.05,5.8 L1.05,5.8 Q1.15,5 1.05,4.2 Z" fill="#9a7244" stroke="#3e2814" stroke-width=".18" stroke-linejoin="round"/>'
     + '<path d="M-.8,4.45 L.8,4.45" stroke="#c49a66" stroke-width=".16" opacity=".8"/>'
     + '<path d="M-1,4.4 L-1,5.6" stroke="#5b3d1f" stroke-width=".14"/>';
+  const malletSvg = PNT ? PK.pimg('mallet', [-0.81, -0.9, 1.9, 6.75]) : malletV;
 
   // =====================================================================================================================
   // v0 — rów i motyka
@@ -118,15 +122,19 @@
     // Motyka: drzewce od chwytu bliższej dłoni (y −4,4 … 9,6), ostrze żelazne na końcu, skierowane w stronę −x.
     const MATTOCK_TIP = [-3.0, 9.9]; // krawędź ostrza
     const MS = -3.6; // dalsza dłoń na drzewcu (bliżej końca trzonka)
-    const mattockSvg = '<path d="M0,-4.6 L0,9.9" stroke="#6b4a2a" stroke-width=".72" stroke-linecap="round"/>'
+    const mattockV = '<path d="M0,-4.6 L0,9.9" stroke="#6b4a2a" stroke-width=".72" stroke-linecap="round"/>'
       + '<path d="M.18,-4.2 L.18,8.6" stroke="#8a6238" stroke-width=".18" opacity=".8"/>'
       + '<path d="M.55,9.0 L-.4,9.0 L-3.15,9.65 L-3.0,10.15 L-.4,10.35 L.55,10.35 Z" fill="#5a5c63" stroke="#232428" stroke-width=".18" stroke-linejoin="round"/>'
       + '<path d="M-2.9,9.95 L-.5,9.75" stroke="#a7aab1" stroke-width=".14"/>'
       + '<path d="M.55,9.15 L1.25,9.35 L1.25,10.0 L.55,10.25 Z" fill="#46484e" stroke="#232428" stroke-width=".14"/>';
+    const mattockSvg = PNT ? PK.pimg('mattock', [-2.54, -4.6, 5.2, 15.1]) : mattockV;
     const DIG = [8.3, 0.25]; // ostrze wchodzi w ziemię 12 px przed stopami bohatera (spec), najwyżej 0,35 u w głąb
     const HEAP = [14.2, -0.2];
     // Rów: wykopany dół z ciemnym dnem, krawędzie z grudami, a za nim hałda ziemi (propsB, pod stopami).
+    // malowany rów i hałda (img/prop-trench, prop-heap: grudy są w obrazie); bez malunku wektor niżej
+    const groundP = () => `${PK.pimg('trench', [4.0, -1.05, 11.2, 2.85])}${PK.pimg('heap', [HEAP[0] - 3.7, -2.95, 7.4, 3.4])}`;
     const groundSvg = () => {
+      if (PNT) return groundP();
       const rnd = pick(5531);
       let s = '<ellipse cx="9.6" cy=".4" rx="5.4" ry="1.25" fill="#5e4026"/>'
         + '<path d="M4.4,.35 Q9.6,-1.0 14.8,.35 Q9.6,.9 4.4,.35 Z" fill="#3b2614"/>'
@@ -145,7 +153,12 @@
     const G_REST = P2(grip([9.4, 0.7], A_REST, MATTOCK_TIP));
     const restSvg = `<g transform="translate(${G_REST[0]},${G_REST[1]}) rotate(${A_REST})">${mattockSvg}</g>`;
     // Kosz z wikliny, trzymany za kabłąk: chwyt w środku kabłąka, dno 3,2 u niżej.
-    const basketSvg = (full) => '<g transform="scale(1,1.14)"><path d="M-2.2,1.2 Q-2.3,3.9 -1.6,4.4 L1.6,4.4 Q2.3,3.9 2.2,1.2 Z" fill="#a0783e" stroke="#4e3418" stroke-width=".16"/>'
+    // malowany kosz z ziemią; pusty — ten sam z cieniem wnętrza zamiast ziemi; kabłąk zostaje wektorem
+    const basketP = (full) => `${PK.pimg('basket', [-2.35, 1.05, 4.7, 3.84])}`
+      + (full ? '' : '<ellipse cx="0" cy="1.55" rx="2.05" ry=".5" fill="#3a2612" opacity=".88"/>')
+      + '<path d="M-2.2,1.35 Q0,-1.6 2.2,1.35" fill="none" stroke="#6e4f24" stroke-width=".32"/>';
+    const basketSvg = (full) => (PNT ? basketP(full) : basketV(full));
+    const basketV = (full) => '<g transform="scale(1,1.14)"><path d="M-2.2,1.2 Q-2.3,3.9 -1.6,4.4 L1.6,4.4 Q2.3,3.9 2.2,1.2 Z" fill="#a0783e" stroke="#4e3418" stroke-width=".16"/>'
       + '<path d="M-2.15,2.1 L2.15,2.1 M-2.1,3.0 L2.1,3.0 M-1.9,3.8 L1.9,3.8" stroke="#6e4f24" stroke-width=".14"/>'
       + '<path d="M-1.3,1.25 L-1.2,4.35 M0,1.25 L0,4.4 M1.3,1.25 L1.2,4.35" stroke="#7c5a2c" stroke-width=".1" opacity=".7"/>'
       + '<path d="M-2.2,1.2 Q0,-1.4 2.2,1.2" fill="none" stroke="#6e4f24" stroke-width=".32"/>'
@@ -280,7 +293,15 @@
     const SET = [9.0, COURSE]; // środek podstawy nowego kamienia
     const PILE = [-6.6, 0];
     const PILE_TOP = [-6.4, -4.2]; // podstawa górnego kamienia pryzmy (trzy warstwy, żeby murarz sięgnął z przysiadu)
-    const stone = (w, h, c = '#b9ad94') => `<path d="M${r2(-w / 2)},0 L${r2(-w / 2 + 0.2)},${r2(-h)} L${r2(w / 2 - 0.15)},${r2(-h - 0.1)} L${r2(w / 2)},0 Z" fill="${c}" stroke="#5e5444" stroke-width=".16" stroke-linejoin="round"/>`
+    // Malowany kamień (img/prop-stoneN) dopasowany do ramki w × h: grupa wg proporcji, odcień c wybiera kamień w grupie.
+    const TONES = ['#b9ad94', '#c6bba3', '#ab9f86', '#cfc5ae', '#c2b69d', '#b2a68c', '#a99d84', '#b9ad94'];
+    const stoneP = (w, h, c) => {
+      const g = w / h > 1.75 ? 0 : w / h > 1.25 ? 4 : 8;
+      const t = Math.max(0, TONES.indexOf(c)) % 4;
+      return PK.pimg(`stone${g + t}`, [r2(-w / 2), r2(-h - 0.1), r2(w), r2(h + 0.15)]);
+    };
+    const stone = (w, h, c = '#b9ad94') => (PNT ? stoneP(w, h, c) : stoneV(w, h, c));
+    const stoneV = (w, h, c = '#b9ad94') => `<path d="M${r2(-w / 2)},0 L${r2(-w / 2 + 0.2)},${r2(-h)} L${r2(w / 2 - 0.15)},${r2(-h - 0.1)} L${r2(w / 2)},0 Z" fill="${c}" stroke="#5e5444" stroke-width=".16" stroke-linejoin="round"/>`
       + `<path d="M${r2(-w / 2 + 0.35)},${r2(-h + 0.3)} L${r2(w / 2 - 0.4)},${r2(-h + 0.25)}" stroke="#e4dccb" stroke-width=".18" opacity=".8"/>`
       + `<path d="M${r2(w / 2 - 0.2)},${r2(-h + 0.3)} L${r2(w / 2 - 0.12)},-.1" stroke="#7b705c" stroke-width=".16" opacity=".6"/>`;
     // Mur: dwie gotowe warstwy kamieni polnych z gliną w spoinach, od 6,8 do 15 u przed stopami.
@@ -301,7 +322,8 @@
       // glina w spoinach i rozmaz zaprawy na wierzchu warstw
       s += `<path d="M6.8,-3.1 L19.6,-3.1 M10.6,${COURSE} L19.4,${COURSE} M13.8,-9.3 L19.5,-9.3" stroke="#8d7a5c" stroke-width=".22" opacity=".8"/>`;
       // koryto z gliną przy murze
-      s += '<path d="M17.4,.4 L17.9,-1.4 L21.4,-1.4 L21.9,.4 Z" fill="#7a5a36" stroke="#3e2814" stroke-width=".14"/><path d="M18.0,-1.3 Q19.6,-2.0 21.3,-1.3" fill="#9c8058" stroke="#5e4630" stroke-width=".1"/>';
+      s += PNT ? PK.pimg('trough', [17.1, -1.75, 5.0, 2.25]) // malowane koryto z gliną
+        : '<path d="M17.4,.4 L17.9,-1.4 L21.4,-1.4 L21.9,.4 Z" fill="#7a5a36" stroke="#3e2814" stroke-width=".14"/><path d="M18.0,-1.3 Q19.6,-2.0 21.3,-1.3" fill="#9c8058" stroke="#5e4630" stroke-width=".1"/>';
       return s;
     };
     // Kamień nowy: najpierw w pryzmie, potem w dłoniach, potem na murze. Pod warstwą wyżej leży na pierwszej (-3,1);
@@ -456,7 +478,8 @@
       const ang = Math.atan2(d[1], d[0]) / RAD - a; // kąt sznura w układzie dłoni (od osi +x)
       return `<g transform="rotate(${r2(ang)})">${ropeLine(len, 0)}</g>`;
     };
-    const stakeSvg = `<path d="M-.5,0 L-.45,${STOP + 0.6} L0,${STOP} L.45,${STOP + 0.6} L.5,0 Z" fill="#8a6238" stroke="#3e2814" stroke-width=".14"/>`
+    const stakeSvg = PNT ? PK.pimg('mstake', [-0.4, STOP - 0.1, 1.2, -STOP + 0.35])
+      : `<path d="M-.5,0 L-.45,${STOP + 0.6} L0,${STOP} L.45,${STOP + 0.6} L.5,0 Z" fill="#8a6238" stroke="#3e2814" stroke-width=".14"/>`
       + `<path d="M-.2,-.2 L-.18,${STOP + 0.8}" stroke="#b08454" stroke-width=".14" opacity=".8"/>`;
     const tiedSvg = () => {
       const top = [STAKE[0], STOP + 1.2];
@@ -465,7 +488,7 @@
         + `<ellipse cx="${top[0]}" cy="${top[1]}" rx=".62" ry=".34" fill="#8a6a3c" stroke="#5a4020" stroke-width=".08"/>`;
     };
     // kołek od ziemi (y 0) do wierzchu −2; wbijanie skraca go skalą w pionie (anim), więc nic nie wystaje pod ziemię
-    const pegSvg = '<path d="M-.32,.05 L-.3,-2.0 L.3,-2.0 L.32,.05 Z" fill="#a37a48" stroke="#3e2814" stroke-width=".12"/>'
+    const pegSvg = PNT ? `${PK.pimg('peg', [-0.3, -2.1, 0.6, 2.45])}<ellipse cy=".1" rx=".7" ry=".2" fill="#5e4026" opacity=".5"/>` : '<path d="M-.32,.05 L-.3,-2.0 L.3,-2.0 L.32,.05 Z" fill="#a37a48" stroke="#3e2814" stroke-width=".12"/>'
       + '<ellipse cy="-2.0" rx=".34" ry=".14" fill="#c9a26e" stroke="#3e2814" stroke-width=".08"/>'
       + '<ellipse cy=".1" rx=".7" ry=".2" fill="#5e4026" opacity=".5"/>';
 
@@ -584,15 +607,16 @@
     // Bijak: drzewce wzdłuż dłoni (chwyt bliższej przy końcu), ciężki dębowy kloc na końcu, czoło po stronie −x.
     const MAUL_TIP = [-1.35, 7.4];
     const MS = -2.1; // dalsza dłoń bliżej końca drzewca (przy trafieniu bliżej ciała, na szczycie niżej)
-    const maulSvg = '<path d="M0,-3.2 L0,7.4" stroke="#6b4a2a" stroke-width=".75" stroke-linecap="round"/>'
+    const maulV = '<path d="M0,-3.2 L0,7.4" stroke="#6b4a2a" stroke-width=".75" stroke-linecap="round"/>'
       + '<path d="M.18,-3 L.18,6.2" stroke="#8a6238" stroke-width=".18" opacity=".8"/>'
       + '<path d="M-1.35,6.3 Q-1.48,7.4 -1.35,8.5 L1.55,8.5 Q1.7,7.4 1.55,6.3 Z" fill="#8f6a3e" stroke="#3e2814" stroke-width=".2" stroke-linejoin="round"/>'
       + '<path d="M-1.1,6.55 L1.3,6.55 M-1.1,8.25 L1.3,8.25" stroke="#4e4f55" stroke-width=".26"/>'
       + '<path d="M-1.3,6.5 L-1.3,8.3" stroke="#5b3d1f" stroke-width=".18"/>';
+    const maulSvg = PNT ? PK.pimg('maul', [-1.76, -3.2, 3.6, 11.75]) : maulV;
     // Pal: od ziemi (y 0) do wierzchu (TOPS[0]); wbijanie skraca go skalą w pionie wokół punktu w ziemi (anim), bo
     // przycięcie clipPath jechałoby razem z rekwizytem.
     const H0 = -TOPS[0];
-    const stakeSvg = `<path d="M-.75,0 L-.75,${-H0 + 0.1} Q0,${-H0 - 0.3} .75,${-H0 + 0.1} L.75,0 Z" fill="#7d5a34" stroke="#3a2614" stroke-width=".16"/>`
+    const stakeSvg = PNT ? PK.pimg('stake', [-0.95, -H0 - 0.3, 1.9, H0 + 0.35]) : `<path d="M-.75,0 L-.75,${-H0 + 0.1} Q0,${-H0 - 0.3} .75,${-H0 + 0.1} L.75,0 Z" fill="#7d5a34" stroke="#3a2614" stroke-width=".16"/>`
       + `<path d="M-.3,-.2 L-.3,${-H0 + 0.4}" stroke="#a07648" stroke-width=".2" opacity=".75"/>`
       + `<path d="M.32,-1.4 L.3,${-H0 + 2.2}" stroke="#5e4226" stroke-width=".12" opacity=".6"/>`
       + `<ellipse cy="${-H0}" rx=".75" ry=".24" fill="#b48a58" stroke="#3a2614" stroke-width=".1"/>`;
@@ -600,7 +624,9 @@
     const fenceSvg = () => {
       let s = '<ellipse cx="12" cy=".3" rx="6.5" ry=".9" fill="#1e1408" opacity=".22"/>';
       [[9.5, -7.4], [11.3, -7.1], [13.1, -7.5], [14.9, -7.0], [16.6, -7.3]].forEach(([x, y], i) => {
-        s += `<g transform="translate(${x},${y})"><path d="M-.75,0 L-.7,${r2(-y)} L.7,${r2(-y)} L.75,0 L0,-1.1 Z" fill="${i % 2 ? '#7d5a34' : '#6f4f2e'}" stroke="#3a2614" stroke-width=".16"/>`
+        // malowany pal ostrzem w górę (obraz pala odwrócony), bez malunku wektor
+        s += PNT ? `<g transform="translate(${x},${y}) scale(1,-1)">${PK.pimg('stakeP', [-0.85, -r2(-y) - 0.1, 1.7, r2(-y) + 1.3])}</g>`
+          : `<g transform="translate(${x},${y})"><path d="M-.75,0 L-.7,${r2(-y)} L.7,${r2(-y)} L.75,0 L0,-1.1 Z" fill="${i % 2 ? '#7d5a34' : '#6f4f2e'}" stroke="#3a2614" stroke-width=".16"/>`
           + `<path d="M-.3,.2 L-.3,${r2(-y - 0.2)}" stroke="#a07648" stroke-width=".2" opacity=".7"/></g>`;
       });
       s += '<path d="M8.8,-4.6 Q12.8,-4.1 17.2,-4.7" fill="none" stroke="#c2a066" stroke-width=".3"/>';

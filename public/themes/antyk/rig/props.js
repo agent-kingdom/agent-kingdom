@@ -62,6 +62,133 @@
     + (hi ? `<path d="${d}" fill="none" stroke="${hi}" stroke-width="${r2(w * 0.26)}" stroke-linecap="round" opacity=".8"/>` : '');
   const tierOf = (c) => c?.tier || 'modest';
 
+  // ---------- malowane rekwizyty (img/prop-<nazwa>.webp, gpt-image-2 jak Ateny) ----------
+  // Rekwizyt rysuje jeden <image> zamiast kilku ścieżek; wektor zostaje zapasem (?paint=0, KISRig.collecting przy
+  // bake.cjs). Ramka [x, y, w, h] w układzie rekwizytu (chwyt, ziemia albo podstawa ładunku jak wektor). Piąte pole 1:
+  // plik ma maskę -m (szara wełna, lico tarczy, sznurek) barwioną drużyną na płótnie raz na drużynę, jak części lalki
+  // w engine.js; do czasu barwienia widać szary malunek.
+  const PAINTED = {
+    dory: [-29.5, -0.891, 39.0, 1.95], doryR: [-29.5, -0.925, 39.0, 1.951],
+    javelin: [-15, -0.753, 26, 3.07], javelin2: [-15, -0.799, 26, 3.256],
+    xiphos: [-1.031, -1.7, 2.111, 11.3], club: [-1.43, -1.6, 2.859, 13.1], sling: [-0.666, -1.0, 1.333, 6.45],
+    pointer: [-0.211, -0.8, 1.022, 6.75], hammer: [-1.513, -1.1, 3.487, 10.3], tongs: [-0.563, -1.1, 1.127, 8.5],
+    tongsHot: [-2.1, -1.1, 3.685, 8.8], mattock: [-2.85, -1.0, 5.823, 11.4], mallet: [-0.859, -0.8, 2.024, 7.1],
+    maul: [-3.093, -1.0, 6.319, 11.9], stylus: [-0.29, -2.1, 0.626, 6.4], reed: [-0.178, -2.2, 0.474, 6.8],
+    brush: [-0.721, -1.0, 1.443, 8.6], skytale: [-0.438, -1.6, 0.876, 6.0], peg: [-0.197, -0.5, 0.371, 3.3],
+    mstake: [-0.372, -6.5, 1.126, 6.7], stake: [-1.552, -12.5, 3.105, 12.6], stakeP: [-1.3, -12.5, 2.6, 12.6],
+    amphora: [-2.572, -10.6, 5.143, 10.7], crate: [-4.2, -7.208, 8.4, 7.308], sack: [-3.402, -7.7, 6.803, 7.85],
+    basket: [-2.5, -0.485, 5.0, 4.085], pouch: [-1.868, 0.6, 3.736, 4.25], tablet: [-1.85, 1.494, 3.7, 2.506],
+    inkpot: [-0.904, -1.95, 1.808, 2.0], pot: [-2.3, -0.007, 4.6, 2.357], ropeCoil: [-1.3, 0.2, 2.6, 4.0],
+    weight: [-0.487, -1.4, 1.323, 1.45], discus: [-0.15, -0.65, 2.1, 4.1], halteres: [-1.75, -0.75, 3.7, 1.75],
+    coin: [-0.6, -0.55, 1.2, 1.1], coinS: [-0.6, -0.55, 1.2, 1.1], // coinS: srebrna drachma (skarbiec)
+    // tarcze, łódź i koc: ramkę podaje wołający (lico w środku [−1, 1])
+    aspisFace: [-1, -1, 2, 2, 1], aspisSide: [-2.6, -12.1, 7.8, 17.4, 1], peltaFace: [-1, -1, 2, 2, 1],
+    aspisFaceR: [-1, -1, 2, 2, 1], aspisSideR: [-2.6, -12.1, 7.8, 17.4, 1], // król: złocona obręcz
+    peltaSide: [-1.2, -8.8, 4.8, 12.0, 1], wickerSide: [-1.6, -10.4, 5.8, 14.0], boat: [-1, -1, 2, 2],
+    boatFront: [-1, -1, 2, 2], cover: [-1, -1, 2, 2, 1], knees: [-1, -1, 2, 2, 1],
+    // kamienie muru budowy (clips/site.js): 0–3 dwa razy szersze niż wysokie, 4–7 półtora raza, 8–11 prawie kwadratowe
+    ...Object.fromEntries(Array.from({ length: 12 }, (_, i) => [`stone${i}`, [-1, -1, 2, 2]])),
+    trench: [-1, -1, 2, 2], heap: [-1, -1, 2, 2], trough: [-1, -1, 2, 2], mound: [-2.7, -1.25, 5.4, 1.75], // ziemia budowy
+  };
+  const KR = window.KISRig;
+  const noPaint = typeof location !== 'undefined' && new URLSearchParams(location.search || '').get('paint') === '0';
+  const painted = () => !noPaint && !KR?.collecting;
+  let root = '';
+  try { root = new URL('../../../', document.currentScript.src).href; } catch (e) { /* ścieżki względne */ }
+  const fileOf = (name, m = '') => `${root}themes/antyk/img/prop-${name}${m}.webp`;
+  const n3 = (v) => Math.round(v * 1000) / 1000;
+  // Barwienie maski jak tintPixels w engine.js (odcień = jasność malunku względem mediany maski, fałdy zostają).
+  const dyeUrl = new Map();
+  const dyeSeen = new Set();
+  const dyeQ = [];
+  let dyePump = null;
+  const bmps = new Map();
+  const bmp = (u) => {
+    if (!bmps.has(u)) bmps.set(u, fetch(u).then((r) => r.blob()).then((b) => createImageBitmap(b)));
+    return bmps.get(u);
+  };
+  function tintPx(px, mask, team) {
+    const v = parseInt(team.slice(1), 16);
+    let T = [(v >> 16) / 255, ((v >> 8) & 255) / 255, (v & 255) / 255];
+    let g = 0.299 * T[0] + 0.587 * T[1] + 0.114 * T[2];
+    T = T.map((x) => x * 0.84 + g * 0.16);
+    if (g > 0.8) { T = T.map((x) => (x * 0.8) / g); g = 0.8; }
+    const lift = Math.max(0, 0.32 - g) * 0.5;
+    const L = [];
+    for (let i = 0; i < px.length; i += 4) if (mask[i + 3] > 128) L.push(0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2]);
+    if (!L.length) return;
+    L.sort((a, b) => a - b);
+    const med = Math.max(24, L[L.length >> 1]);
+    for (let i = 0; i < px.length; i += 4) {
+      const m = mask[i + 3] / 255;
+      if (!m) continue;
+      const s = (0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2]) / med;
+      for (let k = 0; k < 3; k++) {
+        let o = s <= 1 ? T[k] * s : T[k] + (1 - T[k]) * Math.min(1, (s - 1) * 0.55);
+        o += lift * (s - 0.6);
+        px[i + k] = px[i + k] * (1 - m) + Math.max(0, Math.min(1, o)) * 255 * m;
+      }
+    }
+  }
+  async function dyeOne({ name, team }) {
+    const [a, b] = await Promise.all([bmp(fileOf(name)), bmp(fileOf(name, '-m'))]);
+    const { width: w, height: h } = a;
+    const cv = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(w, h) : Object.assign(document.createElement('canvas'), { width: w, height: h });
+    const g = cv.getContext('2d', { willReadFrequently: true });
+    g.drawImage(b, 0, 0, w, h);
+    const mask = g.getImageData(0, 0, w, h).data;
+    g.clearRect(0, 0, w, h);
+    g.drawImage(a, 0, 0);
+    const img = g.getImageData(0, 0, w, h);
+    tintPx(img.data, mask, team);
+    g.putImageData(img, 0, 0);
+    const blob = cv.convertToBlob ? await cv.convertToBlob({ type: 'image/webp', quality: 0.9 }) : await new Promise((r) => cv.toBlob(r, 'image/webp', 0.9));
+    const u = URL.createObjectURL(blob);
+    dyeUrl.set(`${name}|${team}`, u);
+    return [name, team, u];
+  }
+  function pump() {
+    if (dyePump) return;
+    dyePump = (async () => {
+      while (dyeQ.length) {
+        const done = (await Promise.all(dyeQ.splice(0, 16).map((j) => dyeOne(j).catch(() => null)))).filter(Boolean);
+        const want = new Map(done.map(([n, t, u]) => [`${n}|${t}`, u]));
+        if (want.size) for (const el of document.querySelectorAll('image[data-akq]')) {
+          const u = want.get(`${el.dataset.akq}|${el.dataset.tc}`);
+          if (u) el.setAttribute('href', u);
+        }
+      }
+      dyePump = null;
+    })();
+  }
+  // <image> malowanego rekwizytu; box nadpisuje ramkę, c.team barwi maskę, extra — dodatkowe atrybuty.
+  function pimg(name, box, c, extra = '') {
+    const P = PAINTED[name];
+    if (!P) return '';
+    const [x, y, w, h] = box || P;
+    let href = fileOf(name);
+    let data = '';
+    const team = P[4] && /^#[0-9a-f]{6}$/i.test(c?.team || '') ? c.team.toLowerCase() : '';
+    if (team) {
+      const k = `${name}|${team}`;
+      if (dyeUrl.has(k)) href = dyeUrl.get(k);
+      else if (!dyeSeen.has(k)) { dyeSeen.add(k); dyeQ.push({ name, team }); pump(); }
+      data = ` data-akq="${name}" data-tc="${team}"`;
+    }
+    return `<image${data} href="${href}" x="${n3(x)}" y="${n3(y)}" width="${n3(w)}" height="${n3(h)}" preserveAspectRatio="none"${extra}/>`;
+  }
+  // Rekwizyt z malunkiem albo wektorem: vec — rysunek (napis albo funkcja c), cls — klasa grupy (te same reguły CSS),
+  // more — wektorowe dodatki nad malunkiem (np. barwnik .paint, który przełącza style.css).
+  const pv = (name, cls, vec, more = '') => (c) => (painted()
+    ? `<g class="${cls}">${pimg(name, null, c)}${typeof more === 'function' ? more(c) : more}</g>`
+    : typeof vec === 'function' ? vec(c) : vec);
+  R.kit.pimg = pimg;
+  R.kit.painted = painted;
+  // dev/rig.html i bake czekają na whenBaked: także na barwienie rekwizytów
+  const bakedParts = R.whenBaked;
+  R.whenBaked = async () => { await bakedParts?.(); while (dyePump) await dyePump; }; // eslint-disable-line no-await-in-loop
+  R.kit.paintedBox = (name) => PAINTED[name]?.slice(0, 4) || null;
+
   // ---------- broń ----------
   // Dory (bohater): 39 u, chwyt nadręczny 9,5 u za grotem. Drzewce wzdłuż +x: grot (liść z brązu) do x 9,5, stopka
   // sauroter (2,2 u) na x −29,5. Królewska ma złocone okucia.
@@ -499,6 +626,8 @@
     const [x, y, a] = F.place[key] || SPEC_PLACE[key];
     return `<g transform="rotate(${r2(-F.a)}) translate(${r2(-F.grip[0])},${r2(-F.grip[1])}) translate(${x},${y}) rotate(${a})">${body}</g>`;
   };
+  // Ładunek malowany (ta sama podstawa w (0,0)); sznurek worka zostaje szary — ładunek rysuje się bez barwy drużyny.
+  const loadArt = (key) => (painted() ? pimg(key) : LOADS[key]);
   // Punkt ładunku (układ ładunku) w układzie dłoni — dla klipów odstawiania.
   const handPt = (key, p = [0, 0]) => {
     const F = loadFrame();
@@ -507,7 +636,7 @@
     return rotP([x + w[0] - F.grip[0], y + w[1] - F.grip[1]], -F.a);
   };
   R.prop('amphora', {
-    svg: () => `<g class="ak-load ak-ld-amph">${inHand('amphora', LOADS.amphora)}</g>`,
+    svg: () => `<g class="ak-load ak-ld-amph">${inHand('amphora', loadArt('amphora'))}</g>`,
     load: true,
     slot: 'toolN',
     get base() { return handPt('amphora'); },
@@ -518,8 +647,8 @@
   });
   // Przystań: v0 i v2 skrzynia, v1 worek, v3 amfora (data-v na korzeniu lalki) — trzy rysunki w jednym slocie.
   R.prop('crate', {
-    svg: () => `<g class="ak-load"><g class="ak-ld-crate">${inHand('crate', LOADS.crate)}</g><g class="ak-ld-sack">${inHand('sack', LOADS.sack)}</g>`
-      + `<g class="ak-ld-amph">${inHand('amphora', LOADS.amphora)}</g></g>`,
+    svg: () => `<g class="ak-load"><g class="ak-ld-crate">${inHand('crate', loadArt('crate'))}</g><g class="ak-ld-sack">${inHand('sack', loadArt('sack'))}</g>`
+      + `<g class="ak-ld-amph">${inHand('amphora', loadArt('amphora'))}</g></g>`,
     load: true,
     slot: 'toolN',
     get base() { return handPt('crate'); },
@@ -529,4 +658,96 @@
     + 'html[data-theme="antyk"] .ak-rig:not([data-v="1"]) .ak-load .ak-ld-sack,'
     + 'html[data-theme="antyk"] .ak-rig:not([data-v="3"]) .ak-load > .ak-ld-amph{display:none}');
   R.kit.loads = LOADS;
+
+  // ---------- malunek zamiast wektora w zarejestrowanych rekwizytach ----------
+  // [nazwa malunku, klasa grupy, wektorowe dodatki nad malunkiem]. Klucze bez wpisu (iskry, sznur, kopczyk, hełm
+  // na ziemi — część stroju z własnym malunkiem) zostają wektorowe.
+  const WRAP = {
+    javelin: ['javelin', 'ak-jav'],
+    club: ['club', 'ak-club'],
+    sling: ['sling', 'ak-sling'],
+    xiphos: ['xiphos', 'ak-xiphos'],
+    hammer: ['hammer', 'ak-hammer'],
+    tongs: ['tongs', 'ak-tongs'],
+    tongsHot: ['tongsHot', 'ak-tongs'],
+    pointer: ['pointer', 'ak-pointer'],
+    stylus: ['stylus', 'ak-stylus'],
+    reed: ['reed', 'ak-reed'],
+    kalamos: ['reed', 'ak-reed'],
+    inkpot: ['inkpot', 'ak-inkpot'],
+    inkPot: ['inkpot', 'ak-inkpot'],
+    skytale: ['skytale', 'ak-skytale'],
+    mattock: ['mattock', 'ak-mattock'],
+    dikella: ['mattock', 'ak-mattock'],
+    basket: ['basket', 'ak-basket'],
+    mallet: ['mallet', 'ak-mallet'],
+    maul: ['maul', 'ak-maul'],
+    stake: ['stake', 'ak-stake'],
+    mstake: ['mstake', 'ak-mstake'],
+    measureStake: ['mstake', 'ak-mstake'],
+    peg: ['peg', 'ak-peg'],
+    ropeCoil: ['ropeCoil', 'ak-rope-coil'],
+    weight: ['weight', 'ak-weight'],
+    weights: ['weight', 'ak-weight'],
+    pouch: ['pouch', 'ak-pouch'],
+    tablet: ['tablet', 'ak-tablet'],
+    coin: ['coin', 'ak-coin'],
+    discus: ['discus', 'ak-discus'],
+    halteres: ['halteres', 'ak-halter'],
+    mound: ['mound', 'ak-mound'],
+  };
+  for (const [key, [name, cls]] of Object.entries(WRAP)) {
+    const q = R.props[key];
+    if (q) q.svg = pv(name, cls, q.svg);
+  }
+  // Pędzel: malowany trzonek i włosie, nad nimi kępka barwnika .paint (kolor przełącza style.css w act-painter).
+  if (R.props.brush) {
+    const vec = R.props.brush.svg;
+    R.props.brush.svg = pv('brush', 'ak-brush', vec, '<path class="paint" d="M-.5,6.55 Q-.66,7.05 0,7.55 Q.66,7.05 .5,6.55 Z" fill="#a3241f" opacity=".85"/>');
+  }
+  // Kotyle: ten sam obrót co wektor (stoi prosto przy palcach w przód), barwnik .paint w wylocie.
+  if (R.props.pot) {
+    const vec = R.props.pot.svg;
+    R.props.pot.svg = (c) => (painted() ? `<g class="ak-pot" transform="translate(.4,1.2) rotate(90) scale(1.45)">${pimg('pot', [-2.3, -0.62, 4.6, 2.36])}`
+      + '<ellipse class="paint" cx="0" cy="-.06" rx="1.02" ry=".2" fill="#a3241f"/></g>' : vec);
+  }
+  // Odważnik i kamień w dłoni: ten sam rysunek przesunięty pod palce.
+  if (R.props.weightHand) {
+    const vec = R.props.weightHand.svg;
+    R.props.weightHand.svg = (c) => (painted() ? `<g class="ak-weight" transform="translate(.1,2.5)">${pimg('weight')}</g>` : vec);
+  }
+  // Dory: królewska ze złoconym grotem i stopką.
+  {
+    const vec = R.props.dory.svg;
+    R.props.dory.svg = (c) => (painted() ? `<g class="ak-dory">${pimg(tierOf(c) === 'royal' ? 'doryR' : 'dory')}</g>` : vec(c));
+  }
+  // Para oszczepów: dwa malunki, drugi przesunięty i obrócony jak w wektorze.
+  {
+    const vec = R.props.javelins.svg;
+    R.props.javelins.svg = () => (painted() ? `<g class="ak-jav"><g transform="translate(-1.4,-.55) rotate(-3)">${pimg('javelin2')}</g>${pimg('javelin')}</g>` : vec);
+  }
+  // Tarcze na ramieniu: aspis z ukosa (lico drużyny z lambdą, obręcz z brązu), ubogi — pleciona z łatą drużyny; pelta.
+  {
+    const vecA = R.props.aspisArm.svg;
+    R.props.aspisArm.svg = (c) => {
+      if (!painted()) return vecA(c);
+      const [x, y] = ASP_C;
+      if (tierOf(c) === 'poor') {
+        return `<g class="ak-aspis-arm">${pimg('wickerSide', [r2(x - 2.9), r2(y - 7.0), 5.8, 14.0])}`
+          + `<ellipse cx="${r2(x + 0.7)}" cy="${y}" rx=".8" ry="1.5" fill="${c.team}" opacity=".9"/></g>`;
+      }
+      return `<g class="ak-aspis-arm">${pimg(tierOf(c) === 'royal' ? 'aspisSideR' : 'aspisSide', [r2(x - 3.9), r2(y - 8.7), 7.8, 17.4], c)}</g>`;
+    };
+    const vecP = R.props.peltaArm.svg;
+    R.props.peltaArm.svg = (c) => (painted() ? `<g class="ak-pelta-arm">${pimg('peltaSide', [r2(PEL_C[0] - 2.4), r2(PEL_C[1] - 6.0), 4.8, 12.0], c)}</g>` : vecP(c));
+  }
+  // Lico aspis (zawieszona, płasko, eskorta): malowana tarcza w ramce elipsy z obręczą; wektor bez malunku.
+  {
+    const vecF = aspisFace;
+    // malunek ma proporcje wektora (rx 7,1 × ry 7,7 z obręczą): ramka ±8,0 × ±8,6
+    const faceP = (c, sx = 1, sy = 1) => (painted() ? pimg(tierOf(c) === 'royal' ? 'aspisFaceR' : 'aspisFace', [r2(-8 * sx), r2(-8.6 * sy), r2(16 * sx), r2(17.2 * sy)], c) : vecF(c, sx, sy));
+    R.kit.aspisFace = faceP;
+    R.props.aspisHung.svg = (c) => `<g class="ak-aspis-hung">${faceP(c, 0.92, 0.82)}</g>`;
+    R.props.aspisFlat.svg = (c) => `<g class="ak-aspis-flat">${faceP(c, 0.94, 0.42)}</g>`;
+  }
 })();

@@ -81,7 +81,7 @@
   R.part('role.athlete', 'torsoF', (c) => K.deltoid(c));
   // Udo bez cienia spod rąbka (perizoma jest krótka) i goła goleń.
   const THIGH = [[[0, -0.9], [0.15, 2.4], [0.15, 5.2], [0.05, 7.5]], [3.4, 3.2, 2.8, 2.45]];
-  R.part('role.athlete', 'thigh', (c) => K.limb(c, ...THIGH) + `<circle cx=".05" cy="7.5" r="1.2"${K.skinFor(c).limb}/>`
+  R.part('role.athlete', 'thigh', (c) => K.spr('thigh', c) || K.limb(c, ...THIGH) + `<circle cx=".05" cy="7.5" r="1.2"${K.skinFor(c).limb}/>`
     + (c.far ? '<circle cx=".05" cy="7.5" r="1.2" fill="rgba(28,14,4,.24)"/>' : ''));
   R.part('role.athlete', 'shin', (c) => K.baseOf('shin', c));
   R.part('role.athlete', 'hat', (c) => fillet(c, hop(c)));

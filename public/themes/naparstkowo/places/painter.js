@@ -21,6 +21,8 @@
     const k = K.kit(x0, y0, A);
     const { P, D, n1, shade, poly, seg, ell, stroke } = k;
     const pieces = [];
+    // malowany przedmiot zamiast wektora (places/kit.js, blok nap-sceneria-b); bez pliku zostaje wektor
+    const spr = (id, vec, top = '') => (K.nsbSwap ? K.nsbSwap(id, A, x0, y0, vec, top) : vec + top);
 
     // ---------- ziemia: plamy rozlanej farby, cienie ----------
     {
@@ -65,7 +67,7 @@
       });
       // pędzel oparty o brzeg pudełka
       s += seg(P(1.2, YB - 0.05, H + 2), P(2.4, YB - 0.4, H + 4), C.walnutL, 2) + seg(P(1.2, YB - 0.05, H + 2), P(1.05, YB + 0.02, H + 1.5), '#c3549d', 2.6);
-      pieces.push({ d: D(1.5, 1.6), s });
+      pieces.push({ d: D(1.5, 1.6), s: spr('painter-box', s) });
     }
 
     // ---------- szklany słój z wodą do płukania, pełen pędzli i ołówków ----------
@@ -99,7 +101,7 @@
       s += `<path d="M${n1(cx + rx * 0.5)},${n1(cy - h + 6)} V${n1(cy - 4)}" stroke="#fffdf6" stroke-width="2.4" stroke-opacity=".6"/><path d="M${n1(cx - rx * 0.7)},${n1(cy - h + 10)} V${n1(cy - 10)}" stroke="#fffdf6" stroke-width="1" stroke-opacity=".4"/>`;
       s += `<path d="M${n1(cx - rx)},${n1(cy - h)} V${n1(cy)} A${n1(rx)},${n1(ry)} 0 0 0 ${n1(cx + rx)},${n1(cy)} V${n1(cy - h)}" fill="none"${stroke(C.ink, 1.3)}/>`;
       s += ell([cx, cy - h], rx, ry, 'none', stroke(C.ink, 1)) + ell([cx, cy - h], rx * 0.92, ry * 0.92, 'none', stroke('rgba(255,255,255,.7)', 1.2));
-      pieces.push({ d: D(gx, gy), s });
+      pieces.push({ d: D(gx, gy), s: spr('painter-jar', s) });
     }
 
     // ---------- koralowy szkic fotela w powietrzu (świeci mocniej, gdy ktoś rysuje) ----------
@@ -155,14 +157,14 @@
       for (const [dx, h, c] of [[-1.4, 7, '#d1a031'], [0.4, 9, C.coral], [1.6, 6, C.sage]]) s += seg([px + dx, py], [px + dx * 1.6, py - h], c, 1.1);
       return s;
     };
-    for (const sp of SPOTS) {
+    SPOTS.forEach((sp, i) => {
       const ex = sp.face > 0 ? sp.x + 0.32 : sp.x - 0.36;
       const ey = sp.face > 0 ? sp.y - 0.36 : sp.y + 0.32;
-      pieces.push({ d: D(ex, ey), s: easel(ex, ey, sp.art, sp.face) });
-    }
+      pieces.push({ d: D(ex, ey), s: spr(`painter-ea${i + 1}`, easel(ex, ey, sp.art, sp.face)) });
+    });
 
     // ---------- pozostałe pola: stos szkicowników, rolka papieru i kubek, tubka farby (w przednim rogu tylko niskie) ----------
-    pieces.push({ d: D(0.5, 3.45), s: k.ao(0.5, 3.45, 16, 6, 0.28) + k.books(0.22, 3.2, 0.56, 0.46, [[C.kraft, 5], [C.paper, 4], [C.slate, 5], [C.blush, 4], [C.sage, 5], [C.paper, 3]], 0, { jitter: 0.06 }) });
+    pieces.push({ d: D(0.5, 3.45), s: spr('painter-books', k.ao(0.5, 3.45, 16, 6, 0.28) + k.books(0.22, 3.2, 0.56, 0.46, [[C.kraft, 5], [C.paper, 4], [C.slate, 5], [C.blush, 4], [C.sage, 5], [C.paper, 3]], 0, { jitter: 0.06 })) });
     {
       // rolka papieru leżąca wzdłuż y i kubek z ołówkami
       let t = k.ao(0.52, 5.42, 20, 7, 0.26);
@@ -173,7 +175,7 @@
       t += k.cyl(0.85, 5.62, 0.1, 11, C.brass, 0, { lw: 0.6, top: '#3a2e2a' });
       const [px, py] = P(0.85, 5.62, 11);
       for (const [dx, h, c] of [[-2, 12, '#d1a031'], [0, 16, '#7f549e'], [2, 10, C.coral]]) t += seg([px + dx, py], [px + dx * 1.5, py - h], c, 1.4);
-      pieces.push({ d: D(0.52, 5.42), s: t });
+      pieces.push({ d: D(0.52, 5.42), s: spr('painter-roll', t) });
     }
     {
       // wielka tubka farby z pustą etykietą
@@ -182,7 +184,7 @@
       t += `<path d="M${n1(cx - 16)},${n1(cy - 2)} L${n1(cx + 6)},${n1(cy - 6)} L${n1(cx + 10)},${n1(cy - 3)} L${n1(cx + 10)},${n1(cy + 2)} L${n1(cx + 6)},${n1(cy + 4)} L${n1(cx - 16)},${n1(cy + 3)} Z" fill="#e8e3da" stroke="${C.ink}" stroke-width=".8"/>`;
       t += `<path d="M${n1(cx - 10)},${n1(cy - 2.6)} L${n1(cx + 2)},${n1(cy - 4.8)} L${n1(cx + 2)},${n1(cy + 2.4)} L${n1(cx - 10)},${n1(cy + 2.2)} Z" fill="${C.paper}" stroke="${C.line2}" stroke-width=".4"/><path d="M${n1(cx - 16)},${n1(cy - 2)} L${n1(cx - 19)},${n1(cy - 1)} L${n1(cx - 19)},${n1(cy + 2.4)} L${n1(cx - 16)},${n1(cy + 3)} Z" fill="#c3549d"/>`;
       t += `<path d="M${n1(cx + 10)},${n1(cy - 3)} l4,0 l0,5 l-4,0" fill="${C.brass}" stroke="${C.brassD}" stroke-width=".5"/><path d="M${n1(cx - 21)},${n1(cy)} q-3,2 -6,1" fill="none" stroke="#c3549d" stroke-width="2.2" stroke-linecap="round"/>`;
-      pieces.push({ d: D(5.4, 5.5), s: t });
+      pieces.push({ d: D(5.4, 5.5), s: spr('painter-tube', t) });
     }
     return pieces;
   }

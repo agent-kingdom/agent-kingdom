@@ -1,5 +1,7 @@
 'use strict';
 // Pracownia malarza: tynkowany dom z pergolą obrośniętą winoroślą; malarze malują przy sztalugach na dziedzińcu.
+// Regał z wazami, stół z pigmentami, blok marmuru z popiersiem, malowana kora, deski, wiadro i donica są malowane
+// (art.js, img/blb-*.webp); bez obrazów wektor.
 (() => {
   const PLASTER = '#e6dbc3';
   const PLINTH = '#a39478';
@@ -65,6 +67,8 @@
     s += poly(fL(2.68, 1.13, 1.97, 6, 50), '#3a2818');
     s += poly(fL(2.68, 1.13, 1.97, 6, 9), '#5a4430');
     for (const [a, b, z, c] of [[1.2, 1.45, 33, '#9cc6d8'], [1.42, 1.66, 28, '#c4703a'], [1.62, 1.9, 37, '#e9dcbc']]) s += poly(fL(2.66, a, b, 9, z), c, ' stroke="#2a1a0c" stroke-width=".6"');
+    // obrazy stoją w półmroku wnętrza (bez tego czytały się jak płaskie kolorowe prostokąty)
+    s += poly(fL(2.665, 1.13, 1.97, 6, 50), 'rgba(24,14,6,.42)') + poly(fL(2.665, 1.13, 1.97, 36, 50), 'rgba(24,14,6,.3)');
     s += poly(fL(2.69, 0.86, 1.08, 6, 50), SHUTTER) + poly(fL(2.69, 2.02, 2.24, 6, 50), SHUTTER);
     for (const [a, b] of [[0.86, 1.08], [2.02, 2.24]]) for (const z of [12, 25, 38]) s += poly(fL(2.695, a + 0.03, b - 0.03, z, z + 9), shade(SHUTTER, -0.12));
     s += box(0.98, 2.62, 1.14, 0.12, 4, shade(TRIM, -0.04), 54);
@@ -105,7 +109,7 @@
       for (const [gx, gy] of [[xa + 0.03, yb - 0.03], [xb - 0.03, yb - 0.03]]) q += seg(P(gx, gy, 0), P(gx, gy, 42), WOOD_D, 1.6);
       return q;
     };
-    add(0.6, 2.84, etagere());
+    add(0.6, 2.84, A.blb?.('shelf', P(0.64, 3.02), 44, { shadow: 12 }) || etagere());
     // szyld: mała malowana tabliczka na wysięgniku
     {
       const b = P(2.88, 2.45, 50);
@@ -113,7 +117,8 @@
       s += seg(b, e, WOOD_D, 1.6) + seg(P(3.1, 2.45, 50), P(3.1, 2.45, 46), '#3a2a1a', 0.6);
       s += poly(fL(2.45, 2.98, 3.22, 34, 46), '#e9dcbc', ' stroke="#5a3b1c" stroke-width="1"');
       const c = P(3.1, 2.45, 40);
-      s += circ([c[0] - 2.5, c[1] - 1], 2, '#a3241f') + circ([c[0] + 1.5, c[1] - 2], 1.8, '#3b6f9a') + circ([c[0] + 0.5, c[1] + 2], 1.8, '#d9a43a');
+      if (A.blbHas?.('medP')) s += A.blbWall('medP', c, 11, 'L');
+      else s += circ([c[0] - 2.5, c[1] - 1], 2, '#a3241f') + circ([c[0] + 1.5, c[1] - 2], 1.8, '#3b6f9a') + circ([c[0] + 0.5, c[1] + 2], 1.8, '#d9a43a');
     }
     add(1.6, 1.5, s);
 
@@ -174,7 +179,8 @@
       add(3.8, 1.5, c);
     }
     // stół z farbami pod przednią krawędzią pergoli (z dala od dróg): garnki z pigmentem, moździerz, słój z pędzlami
-    {
+    if (A.blbHas?.('ptable')) pieces.push({ d: x0 + 3.32 + y0 + 2.0 - 0.4, s: A.blb('ptable', P(3.34, 2.2), 26, { shadow: 15 }) });
+    else {
       const gx = 3.32;
       const gy = 2.0;
       let c = A.shadow(P(gx, gy), 16, 6);
@@ -198,8 +204,11 @@
       helmet: '<rect width="24" height="19" fill="#e9dcbc"/><rect x="1.5" y="1.5" width="21" height="16" fill="#1f1610"/><path d="M7,15 C5.5,6 13,3 17,7.5 C18.5,9.5 18.2,12 17.5,15 L15,15 L15,11.5 L12,11.5 L10.5,15 Z" fill="#c4703a"/><path d="M6,8.5 C7,1.8 16,1 19,6.5 C15.5,4.6 10,4.8 6,8.5 Z" fill="#a3241f"/><path d="M12.8,9.5 L15.6,9.5" stroke="#1f1610" stroke-width="1.1"/>',
       ui: '<rect width="24" height="19" fill="#f1ead8"/><rect x="1.2" y="1.2" width="21.6" height="3.2" fill="#3b5a75"/><circle cx="2.8" cy="2.8" r=".7" fill="#e7c26a"/><circle cx="4.8" cy="2.8" r=".7" fill="#e7c26a"/><rect x="1.2" y="5.2" width="5" height="12.6" fill="#d6c7a2"/><rect x="2" y="6.4" width="3.4" height="1" fill="#8a6b3c"/><rect x="2" y="8.4" width="3.4" height="1" fill="#8a6b3c"/><rect x="2" y="10.4" width="3.4" height="1" fill="#a3241f"/><rect x="7.2" y="5.6" width="7" height="5.4" fill="#ffffff" stroke="#b9a988" stroke-width=".4"/><rect x="15.2" y="5.6" width="7.4" height="5.4" fill="#ffffff" stroke="#b9a988" stroke-width=".4"/><rect x="8" y="6.6" width="4" height="1" fill="#3b6f9a"/><rect x="16" y="6.6" width="4" height="1" fill="#3b6f9a"/><rect x="8" y="8.6" width="5.4" height="1.6" fill="#7b9156"/><rect x="16" y="8.6" width="3" height="1.6" fill="#d9a43a"/><rect x="7.2" y="12" width="15.4" height="3.6" fill="#ffffff" stroke="#b9a988" stroke-width=".4"/><path d="M8,14.6 L11,13.4 L14,14.2 L17,12.8 L21.6,13.8" stroke="#a3241f" stroke-width=".8" fill="none"/><rect x="16.8" y="16.4" width="5.8" height="1.8" rx=".9" fill="#a3241f"/>',
     };
+    // malowane sztalugi z gotowymi obrazami (pejzaż, hełm, szkic układu strony) i paleta przy nodze
+    const EASEL = { landscape: 'easel1', helmet: 'easel2', ui: 'easel3' };
     const easel = (gx, gy, art) => {
       const [x, y] = P(gx, gy);
+      if (A.blbHas?.(EASEL[art])) return A.blb(EASEL[art], [x, y + 2], 46, { shadow: 11 }) + A.blb('palette', [x + 11, y + 1.5], 6.5);
       let c = A.shadow([x, y], 11, 4.2);
       c += seg([x + 0.5, y - 3.5], [x - 0.5, y - 41], WOOD_D, 1.5);
       c += seg([x - 8, y + 0.5], [x - 1.8, y - 43], WOOD, 1.8) + seg([x + 8, y + 0.5], [x + 1.8, y - 43], WOOD, 1.8);
@@ -217,7 +226,9 @@
     }
 
     // blok marmuru na stojaku rzeźbiarza w przednim lewym rogu (z dala od dróg): góra wykuta w popiersie, dół jeszcze surowy
-    {
+    if (A.blbHas?.('bust')) {
+      add(0.52, 5.42, A.blb('bust', P(0.52, 5.62), 40, { shadow: 13 }));
+    } else {
       const gx = 0.52;
       const gy = 5.42;
       let c = A.shadow(P(gx - 0.12, gy + 0.08), 17, 6.5);
@@ -242,7 +253,9 @@
       add(gx, gy, c);
     }
     // gotowy, malowany posąg kory na cokole przy regale z wazami (rzeźby też się malowało)
-    {
+    if (A.blbHas?.('kore')) {
+      add(0.5, 3.45, A.blb('kore', P(0.5, 3.6), 42, { shadow: 11 }));
+    } else {
       const gx = 0.5;
       const gy = 3.45;
       let c = A.shadow(P(gx - 0.12, gy + 0.08), 16, 6);
@@ -260,7 +273,9 @@
       add(gx, gy, c);
     }
     // oparte o dom czyste deski do malowania i wiadro z wodą
-    {
+    if (A.blbHas?.('panels')) {
+      add(2.7, 2.95, A.blb('panels', P(2.42, 2.86), 26) + A.blb('bucket', P(2.66, 3.06), 13, { shadow: 6 }));
+    } else {
       let c = '';
       for (const [t, z, col] of [[2.3, 26, '#e3d5b4'], [2.45, 30, '#d8c8a4'], [2.6, 24, '#e9dcbc']]) c += poly([P(t, 2.75, 0), P(t + 0.22, 2.75, 0), P(t + 0.18, 2.69, z), P(t - 0.04, 2.69, z)], col, ' stroke="#8a744e" stroke-width=".6"');
       const [x, y] = P(2.62, 3.0);
@@ -269,15 +284,18 @@
       add(2.7, 2.95, c);
     }
     // donica z kwiatami przy drzwiach
-    for (const [gx, gy, fl] of [[2.2, 3.0, '#e7c26a']]) {
+    for (const [gx, gy, fl] of A.blbHas?.('flowers') ? [] : [[2.2, 3.0, '#e7c26a']]) {
       const [x, y] = P(gx, gy);
       let c = A.shadow([x, y], 7, 3) + path(`M${n1(x - 5)},${n1(y - 9)}L${n1(x - 3.5)},${n1(y)}Q${n1(x)},${n1(y + 1.6)} ${n1(x + 3.5)},${n1(y)}L${n1(x + 5)},${n1(y - 9)}Z`, '#b5602f') + ell([x, y - 9], 5, 2, '#9a4e2a');
       c += circ([x - 3, y - 13], 3.6, LEAF[1]) + circ([x + 3, y - 13.5], 3.8, LEAF[2]) + circ([x, y - 16], 3.8, LEAF[3]);
       for (const [dx, dy] of [[-3, -15], [2.5, -16], [0, -18.5], [4, -12.5]]) c += circ([x + dx, y + dy], 1.3, fl);
       add(gx, gy, c);
     }
+    if (A.blbHas?.('flowers')) add(2.2, 3.0, A.blb('flowers', P(2.2, 3.05), 17, { shadow: 6 }));
     // w przednim rogu tylko niskie rzeczy (za nimi idzie droga od bramy): stos czystych desek na cegłach i hydria z wodą
-    {
+    if (A.blbHas?.('boards')) {
+      add(5.4, 5.5, A.blb('boards', P(5.3, 5.78), 15, { shadow: 10 }) + A.blb('hydria', P(5.68, 5.38), 17, { shadow: 6 }));
+    } else {
       let c = A.shadowBox(x0 + 5.05, y0 + 5.52, 0.5, 0.34, 8, 0.18);
       c += box(5.1, 5.56, 0.08, 0.26, 3, '#a8553a') + box(5.42, 5.56, 0.08, 0.26, 3, '#a8553a');
       for (let k = 0; k < 3; k++) c += box(5.05 + k * 0.015, 5.54 + k * 0.01, 0.5 - k * 0.03, 0.3, 1.6, k % 2 ? '#d8c8a4' : '#e3d5b4', 3 + k * 1.6);

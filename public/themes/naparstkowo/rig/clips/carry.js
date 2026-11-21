@@ -11,6 +11,8 @@
 // przelicza NpLoco.plant (podeszwa pod kostką, ślad pod własnym biodrem), więc stopa w podporze stoi na ziemi.
 (() => {
   const R = window.NapRig;
+  // rekwizyt malowany jak część (NapRig.paintProp; bez malunku wektor)
+  const PP = (n, svg) => (window.NapRig?.paintProp || ((m, s) => (c) => (typeof s === 'function' ? s(c) : s)))(n, svg);
   const L = window.NpLoco;
   if (!R || !R.gait || !L) return;
   const G = R.gait;
@@ -87,8 +89,7 @@
   const PUSH = 45; // punkt pchania: 45° od wierzchołka w tył
   const buttonDisc = () => {
     const r = RB;
-    return `<ellipse cx="0" cy="${G.rd(r - 0.1)}" rx="${G.rd(r * 0.9)}" ry="1.3" fill="rgba(58,36,30,.3)"/>`
-      + `${D.olP(D.ell([[0, 0, r]]))}<circle r="${r}" fill="#94613d" stroke="#4a2f1c" stroke-width=".55"/>`
+    return `${D.olP(D.ell([[0, 0, r]]))}<circle r="${r}" fill="#94613d" stroke="#4a2f1c" stroke-width=".55"/>`
       + `<circle r="${G.rd(r - 0.35)}"${D.OV}/>`
       + `<circle r="${G.rd(r * 0.86)}" fill="none" stroke="#b98257" stroke-width="${G.rd(r * 0.07)}"/>`
       + `<path d="M${G.rd(-r * 0.62)},${G.rd(-r * 0.62)} A${r} ${r} 0 0 1 ${G.rd(r * 0.62)},${G.rd(-r * 0.62)}" fill="none" stroke="#c99a6e" stroke-width=".5" stroke-opacity=".55"/>`;
@@ -135,8 +136,8 @@
       gait: true,
       dur: T,
       props: {
-        disc: { z: 'propsF', at: center, svg: buttonDisc },
-        face: { z: 'propsF', at: center, svg: buttonFace, anim },
+        disc: { z: 'propsF', at: center, svg: ((p) => (c) => `<ellipse cx="0" cy="${G.rd(RB - 0.1)}" rx="${G.rd(RB * 0.9)}" ry="1.3" fill="rgba(58,36,30,.3)"/>${p(c)}`)(PP('ca-disc', buttonDisc())) },
+        face: { z: 'propsF', at: center, svg: PP('ca-face', buttonFace()), anim },
       },
       keys,
     });

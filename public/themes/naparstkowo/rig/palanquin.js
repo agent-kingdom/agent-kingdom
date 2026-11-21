@@ -40,25 +40,32 @@
   // ---------- wymiary (pal) ----------
   const PAL = 0.88; // skala grupy niesionej względem postaci
   const BK = 0.9; // tragarz względem palankinu (kość pomocnika w skali 0,9)
-  const NEEDLE = -20.9; // oś bliższego drutu w marszu (bark tragarza)
+  // Oś bliższego drutu w marszu: na wysokości piersi tragarza (−16,5 pal = −18,3 u tragarza), drut niesiony jak nosze.
+  // Dawniej −20,9 (bark): przy dużej głowie skrzata drut szedł przez nos i policzki, a pięść trzymała go pod brodą.
+  // Cały ładunek (poduszka, siedzący, parasol, flaga) zszedł o tyle samo (LOAD_DY: przesunięcie wewnątrz np-pal-load,
+  // rysunki i ich klucze malunku bez zmian), a opadanie na szpulki jest o LOAD_DY krótsze (BODY_DROP), więc odstawiony
+  // palankin stoi na szpulkach tam, gdzie dawniej.
+  const NEEDLE = -16.5;
+  const LOAD_DY = 4.4;
   const NR = 0.62; // promień drutu
-  const NX = [-32, 32]; // końce drutu (gałka z tyłu, grot z przodu)
-  const FAR = [1.4, -2]; // dalsza strona (głębia)
+  const NX = [-34, 37]; // końce drutu (gałka z tyłu, grot z przodu); dłuższe, bo dalsi tragarze stoją dalej
+  const FAR = [1.4, -3.2]; // dalsza strona (głębia): dalsi wyżej, głowy nie leżą jedna na drugiej
   const CY = -24.9; // środek poduszki
   const CRX = 11;
   const CRY = 4.4;
   const SEAT = -28.6; // wierzch poduszki pod siedzącym (lekko zapadnięty)
   const SPOOL_Y = -3.8; // szpulka leży na boku, kołnierz r 3,8
-  const DROP = 12.6; // o tyle opada poduszka z drutami na szpulki (spód poduszki na wierzchu szpulek)
+  const DROP = 12.6; // o tyle opada poduszka z dawnej wysokości (drut na barku) na szpulki
+  const BODY_DROP = DROP - LOAD_DY; // o tyle opada dziś (drut na piersi)
   const RIDER_X = -2.4; // siedzący dostojnik (stopy jego układu w (RIDER_X, 0))
   const RIDER_K = 0.92; // siedzący odrobinę mniejszy, żeby spod niego było widać poduszkę (wierzch SEAT zostaje w miejscu)
   // Tragarze: bliżsi pełni, dalsi o krok w głąb. hx — chwyt bliższej dłoni na drucie (pal), ph — faza kroku.
   const BEARERS = [
     { c: 0, x: 18.5, y: 0, ph: 0, far: false },
     { c: 1, x: -21.5, y: 0, ph: 0.25, far: false },
-    // dalsi odsunięci o 6 u od bliższych (było 4,5): z daleka pary tragarzy nie dublują sylwetek
-    { c: 2, x: 24.5, y: FAR[1], ph: 0.5, far: true },
-    { c: 3, x: -27.5, y: FAR[1], ph: 0.75, far: true },
+    // dalsi odsunięci o 9 u od bliższych (było 6) i o 3,2 wyżej: z bliska nie widać dwóch twarzy jedna na drugiej
+    { c: 2, x: 27.5, y: FAR[1], ph: 0.5, far: true },
+    { c: 3, x: -30.5, y: FAR[1], ph: 0.75, far: true },
   ];
   // Postój: punkty w u postaci (fig) od stóp. PARK to środek odstawionego palankinu (za ekipą i odrobinę bliżej widza),
   // dostojnik stoi zawsze BOSS_OFF przed nim (klip wysiadania ma stałą drogę), parasolnik AIDE_OFF za dostojnikiem.
@@ -303,6 +310,9 @@
   const spoolsP = PP('palSpools', () => spools());
   const parP = PP('palParasol', () => parasol(33, 12.4));
   const heldP = PP('palParasolHeld', () => parasol(27, 10.6));
+  // druty niesione (dalszy i bliższy z proporczykiem) też malowane; kołysanie zostaje na ich grupach np-pal-ndl
+  const ndlFarP = PP('palNdlF', (c) => needlesFar(c.team, c.teamD));
+  const ndlNearP = PP('palNdlN', (c) => needlesNear(c.team, c.teamD));
   const ndxP = PP('palNdx', (c) => `<g transform="translate(-8.6,${n2(CY - 15.5)}) rotate(68) scale(.42)">${needle(0, -32, 32, true, c.team, c.teamD, false)}</g>`
     + `<g transform="translate(8.2,${n2(CY - 15.5)}) rotate(112) scale(.42)">${needle(0, -32, 32, false, c.team, c.teamD, false)}</g>`);
   function palanquin(o) {
@@ -350,10 +360,10 @@
       + `<g class="np-pal-bearers">${far}</g>`
       + `<g class="np-pal-spools">${spoolsP()}</g>`
       + '<g class="np-pal-body">'
-      + `<g class="np-pal-ndl np-pal-ndl-f">${needlesFar(team, teamD)}</g>`
-      + `<g class="np-pal-load">${flagG}${par}${cushionBackP()}${ndx}`
-      + `<g class="np-pal-rider" transform="translate(${RIDER_X},${n2(SEAT * (1 - RIDER_K))}) scale(${RIDER_K})">${seated}</g>${cushionLipP()}</g>`
-      + `<g class="np-pal-ndl np-pal-ndl-n">${needlesNear(team, teamD)}</g>`
+      + `<g class="np-pal-ndl np-pal-ndl-f">${ndlFarP({ team, teamD })}</g>`
+      + `<g class="np-pal-load"><g transform="translate(0,${LOAD_DY})">${flagG}${par}${cushionBackP()}${ndx}`
+      + `<g class="np-pal-rider" transform="translate(${RIDER_X},${n2(SEAT * (1 - RIDER_K))}) scale(${RIDER_K})">${seated}</g>${cushionLipP()}</g></g>`
+      + `<g class="np-pal-ndl np-pal-ndl-n">${ndlNearP({ team, teamD })}</g>`
       + '</g>'
       + `<g class="np-pal-bearers">${near}</g>`
       + `</g></g>${sail}${o.zzz ? ZZZ : ''}</g>`;
@@ -402,7 +412,7 @@ ${S} .np-pal .np-pal-ndl-f { transform-origin: ${FAR[0]}px ${NEEDLE + FAR[1]}px;
 ${S} .np-pal .np-pal-load { transform-origin: 0 ${NEEDLE}px; }
 /* poduszka z drutami opada na szpulki (lower), w obozie i przy pracy stoi na nich */
 ${S} .np-pal .np-pal-body { transition: transform ${SINK}s cubic-bezier(.42,0,.58,1); }
-${S} ${DOWN} .np-pal-body { transform: translateY(${DROP}px); }
+${S} ${DOWN} .np-pal-body { transform: translateY(${BODY_DROP}px); }
 ${S} .np-pal .np-pal-spools { opacity: 0; transition: opacity .35s; }
 ${S} ${DOWN} .np-pal-spools { opacity: 1; }
 ${S} .np-pal .np-pal-sr { opacity: 0; }
@@ -540,5 +550,5 @@ ${S} .w.np-off .np-pal :is(g, #np-off) { animation-play-state: paused; }
   }
 
   R.palanquin = palanquin;
-  R.PAL = { PAL, BK, NEEDLE, NR, NX, FAR, CY, CRX, CRY, SEAT, SPOOL_Y, DROP, RIDER_X, RIDER_K, BEARERS, PARK, PARKS, BOSS_OFF, BOSS_K, AIDE_OFF, AIDE_A, AIDE_TILT, REST, HOLD, LOWER, OUT, SINK, FADE_OUT, BACK, tick, parasol };
+  R.PAL = { PAL, BK, NEEDLE, NR, NX, FAR, CY, CRX, CRY, SEAT, SPOOL_Y, DROP, BODY_DROP, LOAD_DY, RIDER_X, RIDER_K, BEARERS, PARK, PARKS, BOSS_OFF, BOSS_K, AIDE_OFF, AIDE_A, AIDE_TILT, REST, HOLD, LOWER, OUT, SINK, FADE_OUT, BACK, tick, parasol };
 })();

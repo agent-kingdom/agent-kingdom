@@ -31,6 +31,8 @@
     const k = K.kit(x0, y0, A);
     const { P, D, n1, shade, poly, seg, ell, stroke } = k;
     const out = [];
+    // malowany przedmiot zamiast wektora (places/kit.js, blok nap-sceneria-b); bez pliku zostaje wektor
+    const spr = (id, vec, top = '') => (K.nsbSwap ? K.nsbSwap(id, A, x0, y0, vec, top) : vec + top);
 
     // ---------- ziemia: taśma miarki z obudowy do brzegu, pomost z taśmy na korkach, cienie ----------
     {
@@ -100,12 +102,13 @@
       for (const [bx] of BOATS) g += ell(P(bx - 0.2, 4.72, WL), 26, 6, 'rgba(60,70,90,.16)');
       g += ell(P(4.6, 3.55), 6, 2.6, 'none', stroke(C.twine, 1.6)) + ell(P(4.6, 3.55), 3, 1.3, 'none', stroke(C.twine, 1.2));
       g += k.plantShadow(0.55, 4.55, 0.8);
-      out.push({ ground: true, s: g });
+      out.push({ ground: true, s: spr('boats-pier', g) });
     }
 
     // ---------- domek z miarki krawieckiej z wiatraczkiem ----------
     {
       let s = K.DEFS + GRAD;
+      let mill = ''; // skrzydła wiatraczka (spin) zostają wektorem nad malowanym domkiem
       const [cx, cy] = [2.3, 1.0];
       const R = 1.0;
       const H = 54;
@@ -156,9 +159,11 @@
         // skrzydła w płaszczyźnie y = const (twarzą na lewo w dół ekranu); kręcą się, gdy ktoś pracuje
         const blade = (a) => `<g transform="rotate(${a})"><path d="M2,-1.8 L34,-1.3 L34,1.3 L2,1.8 Z" fill="${C.walnutS}"/><rect x="10" y="-8" width="23" height="6.6" fill="${C.walnut}" stroke="${C.ink}" stroke-width=".7"/>`
           + '<path d="M14,-8 V-1.4 M18,-8 V-1.4 M22,-8 V-1.4 M26,-8 V-1.4 M30,-8 V-1.4 M10,-4.7 H33" stroke="#9a6c47" stroke-width=".55"/></g>';
-        s += `<g transform="matrix(.894,.447,0,1,${n1(hub[0])},${n1(hub[1])})"><g class="spin">${[0, 90, 180, 270].map(blade).join('')}<circle r="3.2" fill="${C.brass}" stroke="${C.brassD}" stroke-width=".6"/></g></g>`;
+        // malowany wirnik (img/nsb-boats-rotor.webp) w tej samej grupie spin
+        const rotor = K.nsb?.('boats-rotor', K.LOCAL, 0, 0);
+        mill += `<g transform="matrix(.894,.447,0,1,${n1(hub[0])},${n1(hub[1])})"><g class="spin">${rotor || [0, 90, 180, 270].map(blade).join('')}${rotor ? '' : `<circle r="3.2" fill="${C.brass}" stroke="${C.brassD}" stroke-width=".6"/>`}</g></g>`;
       }
-      out.push({ d: D(2.3, 1.0), s });
+      out.push({ d: D(2.3, 1.0), s: spr('boats-house', s, mill) });
     }
     // ---------- pochylnia z linijki do wody z niedokończoną łódeczką i stos papieru ----------
     {
@@ -174,7 +179,7 @@
       const [bx, by] = P(4.85, 1.06, 5);
       t += `<g transform="translate(${n1(bx)},${n1(by)}) scale(.75) rotate(8)">${paperBoat('#f7f2e7', shade)}</g>`;
       t += k.parcel(4.08, 0.1, 0.55, 0.45, 10, 0, { c: C.paper, twine: '#c9b592' }) + k.box(4.12, 0.14, 0.46, 0.38, 6, '#c9d3d6', 10, { lw: 0.5, iw: 0.3 });
-      out.push({ d: D(4.6, 0.9), s: t });
+      out.push({ d: D(4.6, 0.9), s: spr('boats-slip', t) });
     }
 
     // ---------- przycumowane łódeczki (silnik chowa je, gdy ktoś wypływa) ----------
@@ -182,7 +187,9 @@
     BOATS.forEach(([bx, by], i) => {
       const [sx, sy] = P(bx, by, WL);
       const KS = 1.45;
-      let s = `<g class="moored m${i}"><g class="bob"><g transform="translate(${n1(sx)},${n1(sy)}) scale(${KS})"><ellipse cx="0" cy="4" rx="25" ry="5.5" fill="rgba(252,250,242,.4)"/>${paperBoat(PAPER[i], shade)}</g></g>`;
+      // malowana łódeczka (img/nsb-boats-b<n>.webp) w tej samej grupie bob, nad zmarszczką wody
+      const painted = K.nsb?.(`boats-b${i + 1}`, A, x0, y0) || '';
+      let s = `<g class="moored m${i}"><g class="bob"><g transform="translate(${n1(sx)},${n1(sy)}) scale(${KS})"><ellipse cx="0" cy="4" rx="25" ry="5.5" fill="rgba(252,250,242,.4)"/>${painted ? '' : paperBoat(PAPER[i], shade)}</g>${painted}</g>`;
       // cumy ze sznurka z dziobu i rufy do kołków na południowej krawędzi pomostu
       const a = [sx - 19 * KS, sy - 6.5 * KS];
       const b = P(bx - 0.35, 3.93, 5);
@@ -211,7 +218,7 @@
       s += dots + ell([tx, ty - 0.5], 0.3 * 45.25 + 1, 0.3 * 22.6 + 0.6, 'none', stroke('#e4bd72', 1.6));
       s += `<path d="M${n1(tx + 6)},${n1(ty - 16)} v10" stroke="${C.spec}" stroke-width="1.2" stroke-opacity=".8"/>`;
       s += seg(P(gx - 0.1, gy + 0.2, 12), P(9.05 + 0.6, 4.5, WL + 4), C.twine, 0.7);
-      out.push({ d: D(gx, gy), s });
+      out.push({ d: D(gx, gy), s: spr('boats-bollard', s) });
     }
 
     // ---------- stół do składania łódek: stosy papieru i łódeczki w połowie złożone ----------
@@ -224,7 +231,7 @@
       const [hx, hy] = P(1.15, 3.45, 19.5);
       t += `<g transform="translate(${n1(hx)},${n1(hy)}) scale(.42)">${paperBoat('#dcbf93', shade)}</g>`;
       t += k.onT(1.35, 3.25, 19.4, '<path d="M0,0 L12,0 L12,10 L0,10 Z" fill="#c9d3d6" stroke="#9aa5a8" stroke-width=".4"/><path d="M0,0 L12,10 M12,0 L6,5" stroke="#9aa5a8" stroke-width=".4"/>');
-      out.push({ d: D(1.0, 3.5), s: t });
+      out.push({ d: D(1.0, 3.5), s: spr('boats-table', t) });
     }
     // ---------- sznurek z suszącymi się papierowymi łódeczkami (za stołem) ----------
     {

@@ -18,6 +18,8 @@
     const k = K.kit(x0, y0, A);
     const { P, D, n1, shade, poly, seg, ell, stroke } = k;
     const pieces = [];
+    // malowany przedmiot zamiast wektora (places/kit.js, blok nap-sceneria-b); bez pliku zostaje wektor
+    const spr = (id, vec, top = '') => (K.nsbSwap ? K.nsbSwap(id, A, x0, y0, vec, top) : vec + top);
     const nubs = (pts, col = C.nub, a = 0.55) => pts.map(([x, y], i) => `<circle cx="${n1(x)}" cy="${n1(y)}" r="${i % 3 ? 0.8 : 1.1}" fill="${col}" opacity="${a}"/>`).join('');
 
     // ---------- ziemia: dywan z wełny, plama światła latarni, kocyki z poduszką ze szpulki ----------
@@ -28,7 +30,6 @@
       let tuft = '';
       for (let i = 0; i < 70; i++) { const p = P(1.3 + R() * 4.4, 2.3 + R() * 3.4, 1); tuft += `M${n1(p[0])},${n1(p[1])} q1,-1 2,0 `; }
       g += `<path d="${tuft}" fill="none" stroke="#d6c8ad" stroke-width=".6"/>`;
-      g += ell(P(...FIRE), 110, 52, 'url(#nap-kit-pool)');
       // kocyki: 2–3 widoczne warstwy, frędzle na końcach; szpulka nici na boku jako poduszka pod głową
       RESTS.forEach(([x, y], i) => {
         const [sx, sy] = P(x, y);
@@ -59,7 +60,8 @@
         g += b;
       });
       g += k.plantShadow(5.45, 5.45, 0.6);
-      pieces.push({ ground: true, s: g });
+      // malowany dywan z kocykami; plama światła latarni nad nim
+      pieces.push({ ground: true, s: spr('camp-rug', g, ell(P(...FIRE), 110, 52, 'url(#nap-kit-pool)')) });
     }
 
     // ---------- kanapa z kremowego bukle (tył działki), przodem do dywanu ----------
@@ -123,19 +125,20 @@
         s += `<path d="M${n1(cx - 8.2)},${n1(cy - 4.4)} q.8,.6 1.6,0 M${n1(cx - 5.6)},${n1(cy - 4.6)} q.8,.6 1.6,0" fill="none" stroke="${C.ink}" stroke-width=".45"/>`;
         s += `<path d="M${n1(cx + 8)},${n1(cy - 1)} C${n1(cx + 4)},${n1(cy + 3)} ${n1(cx - 6)},${n1(cy + 2.6)} ${n1(cx - 9)},${n1(cy - 0.4)}" fill="none" stroke="#d08a4e" stroke-width="2.2" stroke-linecap="round"/>`;
       }
-      pieces.push({ d: D(1.9, 0.9), s });
+      pieces.push({ d: D(1.9, 0.9), s: spr('camp-sofa', s) });
     }
 
     // ---------- stolik ze świecami na mosiężnej tacy (płomienie fl) ----------
     {
       let t = k.table(4.5, 0.5, 0.26, 20);
+      let fl = ''; // płomienie i poświata nad malowanymi świecami
       t += k.cyl(4.5, 0.5, 0.2, 1.4, C.brass, 20, { lw: 0.6, top: C.brassL });
       for (const [dx, dy, h] of [[-0.08, -0.05, 14], [0.08, -0.02, 10], [0, 0.09, 12]]) {
         t += k.cyl(4.5 + dx, 0.5 + dy, 0.055, h, C.paper, 21.4, { lw: 0.5 });
-        t += A.fire(P(4.5 + dx, 0.5 + dy, 21.4 + h), 0.42);
+        fl += A.fire(P(4.5 + dx, 0.5 + dy, 21.4 + h), 0.42);
       }
-      t += ell(P(4.5, 0.5, 40), 22, 14, 'url(#nap-kit-glow)', ' class="glow"');
-      pieces.push({ d: D(4.5, 0.5), s: t });
+      fl += ell(P(4.5, 0.5, 40), 22, 14, 'url(#nap-kit-glow)', ' class="glow"');
+      pieces.push({ d: D(4.5, 0.5), s: spr('camp-candles', t, fl) });
     }
     // ---------- wysoki kosz z rolowanymi kocami (lewa krawędź) ----------
     {
@@ -145,7 +148,7 @@
         const [cx, cy] = P(0.5 + dx, 3.0 + dy, 26 + h);
         t += `<path d="M${n1(cx)},${n1(cy)} m-2.2,0 a2.2,1.1 0 1 0 4.4,0 a1.2,.6 0 1 0 -2.4,0" fill="none" stroke="${shade(c, -0.35)}" stroke-width=".5"/>`;
       }
-      pieces.push({ d: D(0.5, 3.0), s: t });
+      pieces.push({ d: D(0.5, 3.0), s: spr('camp-blankets', t) });
     }
     // ---------- stos poduszek podłogowych ----------
     {
@@ -157,7 +160,7 @@
         t += `<circle cx="${n1(cx)}" cy="${n1(cy)}" r="1.4" fill="${shade(c, -0.25)}"/>`;
         z += h;
       }
-      pieces.push({ d: D(1.62, 3.62), s: t });
+      pieces.push({ d: D(1.62, 3.62), s: spr('camp-cushions', t) });
     }
     // ---------- duży kosz z kłębkami włóczki i drutami ----------
     {
@@ -168,7 +171,7 @@
       }
       const a = P(0.7, 4.7, 24);
       t += `<path d="M${n1(a[0] - 2)},${n1(a[1])} l14,-22 M${n1(a[0] + 3)},${n1(a[1])} l10,-24" stroke="${C.walnutL}" stroke-width="1.4" stroke-linecap="round"/><circle cx="${n1(a[0] + 12)}" cy="${n1(a[1] - 22)}" r="1.6" fill="${C.coral}"/><circle cx="${n1(a[0] + 13)}" cy="${n1(a[1] - 24)}" r="1.6" fill="${C.coral}"/>`;
-      pieces.push({ d: D(0.78, 4.78), s: t });
+      pieces.push({ d: D(0.78, 4.78), s: spr('camp-yarn', t) });
     }
     // ---------- szklana latarnia ze świecą (ognisko Drzemkowni) ----------
     {
@@ -187,9 +190,7 @@
       t += `<path d="M${n1(bx - 7)},${n1(by - 42)} Q${n1(bx)},${n1(by - 50)} ${n1(bx + 7)},${n1(by - 42)} Z" fill="url(#nap-kit-brass)" stroke="${C.brassD}" stroke-width=".6"/>`;
       t += `<path d="M${n1(bx - 9)},${n1(by - 40)} Q${n1(bx)},${n1(by - 62)} ${n1(bx + 9)},${n1(by - 40)}" fill="none" stroke="${C.brassS}" stroke-width="1.2"/><circle cx="${n1(bx)}" cy="${n1(by - 50)}" r="1.4" fill="${C.brassL}"/>`;
       // płomień i ciepła poświata (glow: Drzemkownia zawsze „pracuje”, więc świeca stale migocze)
-      t += ell([wick[0], wick[1] - 4], 22, 20, 'url(#nap-kit-glow)', ' class="glow"');
-      t += A.fire(wick, 0.62);
-      pieces.push({ d: D(gx, gy), s: t });
+      pieces.push({ d: D(gx, gy), s: spr('camp-lantern', t, ell([wick[0], wick[1] - 4], 22, 20, 'url(#nap-kit-glow)', ' class="glow"') + A.fire(wick, 0.62)) });
     }
     // ---------- przedni narożnik: niski puf z bukle i miseczka sukulentów (nic wysokiego przed śpiącymi) ----------
     {
@@ -197,7 +198,7 @@
       const [cx, cy] = P(5.45, 5.45, 9);
       for (let i = 0; i < 16; i++) t += `<circle cx="${n1(cx - 11 + ((i * 7.1) % 22))}" cy="${n1(cy + 2.5 + ((i * 3.3) % 5))}" r=".9" fill="${C.nub}" fill-opacity=".7"/>`;
       t += k.pot(5.45, 5.42, 'succulents', 0.55, 9, 15);
-      pieces.push({ d: D(5.45, 5.45), s: t });
+      pieces.push({ d: D(5.45, 5.45), s: spr('camp-pouf', t) });
     }
     return pieces;
   }

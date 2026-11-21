@@ -10,6 +10,8 @@
 // znowu. t = 0: w pół nacisku, guzik uniesiony (poza czytelna bez ruchu).
 (() => {
   const R = window.NapRig;
+  // rekwizyt malowany jak część (NapRig.paintProp; bez malunku wektor)
+  const PP = (n, svg) => (window.NapRig?.paintProp || ((m, s) => (c) => (typeof s === 'function' ? s(c) : s)))(n, svg);
   const D = window.NpDraw;
   const K = window.NpSite;
   if (!R || !D || !K) return;
@@ -41,7 +43,8 @@
     return s;
   };
   // Szpulka-podpora (leży na boku, wierzch w osi F) i dołek pod guzikiem.
-  const fulcrumSvg = () => `<ellipse cx="${F[0]}" cy="-.1" rx="2.6" ry=".5" fill="rgba(58,36,30,.28)"/><g transform="translate(${F[0]},${r2(F[1] + 1.36)}) scale(.36)">${D.olP('M-5.6,-3.8 H5.6 V3.8 H-5.6 Z')}${D.spool('#c3549d')}</g>`;
+  const SPOOL_P = PP('sl-spool', `${D.olP('M-5.6,-3.8 H5.6 V3.8 H-5.6 Z')}${D.spool('#c3549d')}`);
+  const fulcrumSvg = (c) => `<ellipse cx="${F[0]}" cy="-.1" rx="2.6" ry=".5" fill="rgba(58,36,30,.28)"/><g transform="translate(${F[0]},${r2(F[1] + 1.36)}) scale(.36)">${SPOOL_P(c)}</g>`;
   const dentSvg = () => `<ellipse cx="${BTN.c[0]}" cy=".1" rx="4.6" ry=".9" fill="rgba(58,36,30,.3)"/><path d="M${BTN.c[0] - 4.8},.15 Q${BTN.c[0]},1.1 ${BTN.c[0] + 4.8},.15" fill="none" stroke="#8a6a4f" stroke-width=".2" opacity=".6"/>`;
   const buttonSvg = () => D.bigButton(BTN.r);
 
@@ -152,8 +155,8 @@
     props: {
       dent: { z: 'propsB', svg: dentSvg },
       fulcrum: { z: 'propsB', svg: fulcrumSvg },
-      button: { z: 'propsB', at: btnAt.map(r2), rot: phi0, svg: buttonSvg, anim: props.btn.anim },
-      lever: { z: 'propsB', at: F, rot: a0, svg: leverSvg, anim: props.lever.anim },
+      button: { z: 'propsB', at: btnAt.map(r2), rot: phi0, svg: PP('sl-button', buttonSvg()), anim: props.btn.anim },
+      lever: { z: 'propsB', at: F, rot: a0, svg: PP('sl-lever', leverSvg()), anim: props.lever.anim },
       // Ta sama linijka w slocie bliższej dłoni (nad tułowiem i nogami): w świecie pokrywa się z kopią z propsB, ale
       // rysuje się przed ciałem, więc widać ją między dłońmi. Widoczna, gdy dłoń trzyma linijkę.
       leverN: { slot: 'toolN', svg: () => `<g transform="rotate(${-GRIP_A}) translate(${-SN},.6)">${leverSvg()}</g>` },

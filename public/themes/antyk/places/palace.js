@@ -2,8 +2,8 @@
 // Pałac Króla: dorycka hala na kamiennym akropolu, nad portykiem taras z balustradą i cofnięte piętro (sala tronowa
 // z oknami, tron pod purpurą, szczyt z tarczą lambdy); szerokie schody z lwami, sztandary i koksowniki u stóp schodów.
 (() => {
-  const MARBLE = '#ebe4d4';
-  const LIME = '#d9ccb0';
+  const MARBLE = '#e2d3b6'; // ciepły poros lakoński (bez wybielonego marmuru)
+  const LIME = '#cdb88f';
   const WALL = '#b3a487'; // mur akropolu
   const DARK = '#8f8270';
   const ROOF = '#a64b2a';
@@ -63,6 +63,9 @@
       const hs = h - 9;
       const yt = y - hs;
       let s = `<ellipse cx="${n1(x - 2)}" cy="${n1(y + 0.6)}" rx="${n1(r * 1.5)}" ry="${n1(r * 0.55)}" fill="rgba(60,45,25,.25)"/>`;
+      // malowany trzon z kanelurami i kapitel z porosu (art.js, img/bla-*); bez obrazu wektor niżej
+      const painted = A.blaShaft?.('D', x, y, yt, r, rt);
+      if (painted) return s + painted + A.blaCap('capD', x, yt + 0.6, ra * 2.15, h - hs + 0.6);
       s += `<path d="M${n1(x - r)},${n1(y)} Q${n1(x - r * 1.05)},${n1(y - hs * 0.45)} ${n1(x - rt)},${n1(yt)} L${n1(x + rt)},${n1(yt)} Q${n1(x + r * 1.05)},${n1(y - hs * 0.45)} ${n1(x + r)},${n1(y)} A${n1(r)},${n1(r * 0.48)} 0 0 1 ${n1(x - r)},${n1(y)} Z" fill="url(#clsPalCol)"/>`;
       for (const f of [-0.66, -0.3, 0.06, 0.42, 0.76]) s += seg([x + f * r, y + r * 0.46 * Math.sqrt(1 - f * f)], [x + f * rt, yt], 'rgba(95,80,55,.26)', 0.55);
       s += seg([x - rt, yt + 2.4], [x + rt, yt + 2.4], 'rgba(95,80,55,.4)', 0.6);
@@ -94,6 +97,9 @@
       const [x, y] = p;
       let s = A.shadow([x - 6, y + 1], 13, 4.2);
       s += `<circle cx="${n1(x)}" cy="${n1(y - 33)}" r="24" fill="url(#clsPalFire)"/>`;
+      // malowany trójnóg z brązu (img/bla-brazier); ogień i dym zostają wektorem (animacje)
+      const tri = A.blaSprite?.('brazier', [x, y + 1.5], 31);
+      if (tri) return s + tri + `<ellipse cx="${n1(x)}" cy="${n1(y - 26.6)}" rx="8.6" ry="2.2" fill="#f08a2e" class="glow"/>` + A.fire([x - 3, y - 27], 1.05) + A.fire([x + 3.4, y - 27], 0.9) + A.fire([x, y - 27.5], 1.5) + A.smoke([x + 1, y - 50]);
       s += seg([x - 8.5, y + 0.6], [x - 3.6, y - 23], '#5e3f17', 1.8) + seg([x + 8.5, y + 0.6], [x + 3.6, y - 23], '#8a6125', 1.8) + seg([x + 0.8, y + 3], [x + 0.4, y - 22], '#74511d', 1.8);
       s += `<ellipse cx="${n1(x)}" cy="${n1(y - 10)}" rx="5.4" ry="1.8" fill="none" stroke="#8a6125" stroke-width="1.1"/>`;
       s += `<circle cx="${n1(x - 8.7)}" cy="${n1(y + 0.6)}" r="1.5" fill="#6e4a1c"/><circle cx="${n1(x + 8.7)}" cy="${n1(y + 0.6)}" r="1.5" fill="#8a6125"/><circle cx="${n1(x + 0.8)}" cy="${n1(y + 3)}" r="1.5" fill="#74511d"/>`;
@@ -119,6 +125,9 @@
     };
     // Pilaster joński na ścianie: trzon z bazą i kapitelem z wolutami (rysunek na ścianie, h w px).
     const pil = (h, lit) => {
+      // malowany pilaster: płaski trzon z kanelurami i kapitel joński (img/bla-shaftI, capI); w cieniu przyciemniony
+      const ps = A.blaRect?.('shaftI', -2.1, -h + 2.2, 4.2, h - 2.2);
+      if (ps) return ps + A.blaRect('capI', -3.6, -h, 7.2, 3.4) + (lit ? '' : `<rect x="-3.6" y="${-h}" width="7.2" height="${h}" fill="rgba(36,22,8,.16)"/>`);
       const c = lit ? '#f3eee3' : '#d8cfba';
       const d = lit ? 'rgba(110,90,60,.35)' : 'rgba(60,45,25,.35)';
       return `<rect x="-1.9" y="${-h}" width="3.8" height="${h}" fill="${c}"/><path d="M1.9,${-h + 3} V-1.6" stroke="${d}" stroke-width=".7"/>`
@@ -164,8 +173,13 @@
     }
     g += poly([P(5.85, 0.15), P(5.97, 0.15), P(5.97, 5.85), P(5.85, 5.85)], '#9d8f75');
     // purpurowy chodnik ciągnie się przez dziedziniec — na nim klęczą proszący
+    // malowany chodnik z wełny z meandrem (kafel img/bla-tCarpet) położony w rzucie pola, wzdłuż osi x
+    const carpet = A.blaBand?.('tCarpet', 0, 0, 1.15 * U, 0.9 * U);
+    if (carpet) { const [cx, cy] = P(5.85, 2.55); g += `<g transform="matrix(.894,.447,-.894,.447,${n1(cx)},${n1(cy)})">${carpet}</g>`; }
+    else {
     g += poly([P(5.85, 2.55), P(7, 2.55), P(7, 3.45), P(5.85, 3.45)], shade(CRIMSON, 0.04));
     g += poly([P(5.85, 2.62), P(7, 2.62), P(7, 2.66), P(5.85, 2.66)], GOLD) + poly([P(5.85, 3.34), P(7, 3.34), P(7, 3.38), P(5.85, 3.38)], GOLD);
+    }
     for (const [gx, gy] of [[5.93, 0.2], [5.93, 5.8]]) {
       const [x, y] = P(gx, gy);
       g += `<ellipse cx="${n1(x)}" cy="${n1(y)}" rx="34" ry="15" fill="url(#clsPalFire)" opacity=".7"/>`;
@@ -177,6 +191,8 @@
     // mur oporowy z cokołem i gzymsem
     s += boxM(-0.05, -0.05, 4.95, 6.1, 5, DARK, 0, 'stone');
     s += boxM(0, 0, 4.85, 6, PH - 8, WALL, 5, 'stone');
+    // malowany mur poligonalny akropolu (kafel img/bla-tPoly), lewe lico w cieniu
+    s += A.blaWalls?.('tPoly', x0, y0, 4.85, 6, PH - 8, 5, { tile: 44, shade: 0.24 }) || '';
     // boniowanie i pilastry muru od strony widza
     s += seg(P(0, 6, 9), P(4.85, 6, 9), 'rgba(60,40,18,.28)', 0.8) + seg(P(0, 6, 13), P(4.85, 6, 13), 'rgba(60,40,18,.28)', 0.8);
     s += seg(P(0, 6, 9.6), P(4.85, 6, 9.6), 'rgba(255,240,210,.12)', 0.6) + seg(P(0, 6, 13.6), P(4.85, 6, 13.6), 'rgba(255,240,210,.12)', 0.6);
@@ -209,9 +225,10 @@
     s += cheek(5.5, 5.8);
 
     // stopnie krepidomy
-    s += box(0.06, 0.33, 4.36, 5.34, 3, '#d3c7ab', PH);
-    s += box(0.16, 0.43, 4.16, 5.14, 3, '#dcd1b8', PH + 3);
-    s += box(0.26, 0.53, 3.96, 4.94, 3, '#e4dbc6', PH + 6);
+    // stopnie krepidomy z fakturą kamienia (malowany materiał, jak mury)
+    s += boxM(0.06, 0.33, 4.36, 5.34, 3, '#d3c7ab', PH, 'stone');
+    s += boxM(0.16, 0.43, 4.16, 5.14, 3, '#dcd1b8', PH + 3, 'stone');
+    s += boxM(0.26, 0.53, 3.96, 4.94, 3, '#e4dbc6', PH + 6, 'stone');
     // chodnik przez taras i stopnie aż do drzwi
     s += poly(topQ(4.42, 2.55, 4.85, 3.45, PH), shade(CRIMSON, 0.08));
     for (const [xa, xb, z] of [[4.32, 4.42, PH + 3], [4.22, 4.32, PH + 6], [3.45, 4.22, PH + 9]]) {
@@ -224,6 +241,8 @@
     const NY0 = 1.25;
     const NY1 = 4.7;
     s += box(NX0, NY0, NX1 - NX0, NY1 - NY0, CH, '#c4b9a1', CB);
+    // ciosy z porosu na ścianach naosu (kafel img/bla-tAshlar), w cieniu portyku
+    s += A.blaWalls?.('tAshlar', x0 + NX0, y0 + NY0, NX1 - NX0, NY1 - NY0, CH, CB, { tile: 30, shade: 0.3, lit: 0.12 }) || '';
     s += poly(fR(NX1, NY0, NY1, CB, CT), 'url(#stoneR)') + poly(fL(NY1, NX0, NX1, CB, CT), 'url(#stoneL)');
     s += poly(fR(NX1, NY0, NY1, CB + 52, CT), 'rgba(40,28,12,.18)') + poly(fL(NY1, NX0, NX1, CB + 40, CT), 'rgba(40,28,12,.2)');
     // drzwi (wysokie, dwuskrzydłe, z brązu) w osi środkowego przęsła
@@ -233,6 +252,9 @@
       const w = (DW + 0.24) * U;
       const wi = DW * U;
       const o = 0.12 * U;
+      // malowane spiżowe wrota w kamiennej ramie (img/bla-doorBronze)
+      const img = A.blaRect?.('doorBronze', -3, -72, w + 6, 72);
+      if (img) return img;
       let d = `<rect x="0" y="-66" width="${n1(w)}" height="66" fill="#e2d9c4"/><rect x="-2" y="-71" width="${n1(w + 4)}" height="5.5" fill="#ece5d6"/>`;
       d += `<rect x="${n1(o)}" y="-60" width="${n1(wi)}" height="60" fill="#2a1a0e"/>`;
       for (const k of [0, 1]) {
@@ -257,6 +279,9 @@
     for (const gx of COLS_X.slice(1)) items.push({ d: gx + SY, s: doric(gx, SY, CB, CH, RC) });
     const banner = (X, ya, yb, zt, len) => {
       const w = (yb - ya) * U;
+      // malowany sztandar z wełny z lambdą na złoconym drążku (img/bla-banner)
+      const img = A.blaRect?.('banner', -2.4, -3, w + 4.8, len - 2);
+      if (img) return onR(X, yb, zt, img);
       const b = `<rect x="-1.6" y="-1.6" width="${n1(w + 3.2)}" height="2.4" rx="1" fill="${GOLD}"/>`
         + `<path d="M0,0 H${n1(w)} V${len - 7} L${n1(w / 2)},${len} L0,${len - 7} Z" fill="${CRIMSON}"/>`
         // malowane płótno (akm-canvas z art.js: splot i szwy) na purpurze; bez obrazu wzór nie istnieje i nic nie rysuje
@@ -275,27 +300,32 @@
     const EX1 = 4.18;
     const EY0 = 0.57;
     const EY1 = 5.43;
-    s += box(EX0, EY0, EX1 - EX0, EY1 - EY0, 9, MARBLE, CT);
+    s += boxM(EX0, EY0, EX1 - EX0, EY1 - EY0, 9, MARBLE, CT, 'stone');
     s += seg(P(EX1, EY0, CT + 7.6), P(EX1, EY1, CT + 7.6), 'rgba(120,95,60,.5)', 0.7) + seg(P(EX0, EY1, CT + 7.6), P(EX1, EY1, CT + 7.6), 'rgba(90,70,40,.5)', 0.7);
     s += box(EX0, EY0, EX1 - EX0, EY1 - EY0, 10, '#e4dccb', ZF);
+    // malowany fryz dorycki (tryglify, metopy z tarczami lambdy) i gzyms z kostkami; bez kafli wektor niżej
+    const frieze = A.blaHas?.('tDoric');
+    if (frieze) {
+      s += onR(EX1, EY1, ZF, A.blaBand('tDoric', 0, -10, (EY1 - EY0) * U, 10)) + onL(EY1, EX0, ZF, A.blaBand('tDoric', 0, -10, (EX1 - EX0) * U, 10, { dark: 0.14 }));
+    }
     const TW = 0.12;
-    const trig = [EY0 + TW / 2];
-    for (let i = 0; i < COLS_Y.length; i++) {
+    const trig = frieze ? [] : [EY0 + TW / 2];
+    for (let i = 0; i < (frieze ? 0 : COLS_Y.length); i++) {
       if (i > 0) trig.push((COLS_Y[i - 1] + COLS_Y[i]) / 2);
       if (i > 0 && i < COLS_Y.length - 1) trig.push(COLS_Y[i]);
     }
-    trig.push(EY1 - TW / 2);
+    if (!frieze) trig.push(EY1 - TW / 2);
     for (const c of trig) {
       s += poly(fR(EX1, c - TW / 2, c + TW / 2, ZF, ZF + 10), '#59606a');
       s += seg(P(EX1, c - TW / 6, ZF + 1), P(EX1, c - TW / 6, ZF + 9), '#3c424b', 0.7) + seg(P(EX1, c + TW / 6, ZF + 1), P(EX1, c + TW / 6, ZF + 9), '#3c424b', 0.7);
       s += poly(fR(EX1, c - TW / 2, c + TW / 2, ZF - 1.6, ZF - 0.4), '#7c8088');
     }
-    const trigX = [EX1 - TW / 2];
-    for (let i = 0; i < COLS_X.length; i++) {
+    const trigX = frieze ? [] : [EX1 - TW / 2];
+    for (let i = 0; i < (frieze ? 0 : COLS_X.length); i++) {
       if (i > 0) trigX.push((COLS_X[i - 1] + COLS_X[i]) / 2);
       if (i > 0 && i < COLS_X.length - 1) trigX.push(COLS_X[i]);
     }
-    trigX.push(EX0 + TW / 2);
+    if (!frieze) trigX.push(EX0 + TW / 2);
     for (const c of trigX) {
       s += poly(fL(EY1, c - TW / 2, c + TW / 2, ZF, ZF + 10), '#474d55');
       s += seg(P(c - TW / 6, EY1, ZF + 1), P(c - TW / 6, EY1, ZF + 9), '#30353c', 0.7) + seg(P(c + TW / 6, EY1, ZF + 1), P(c + TW / 6, EY1, ZF + 9), '#30353c', 0.7);
@@ -307,6 +337,7 @@
       s += shield(x, y, 3.5, 0, `<ellipse cx="${n1(x)}" cy="${n1(y)}" rx="3.4" ry="3.6" fill="url(#clsPalBrz)" stroke="#6e4a1c" stroke-width=".5"/>`);
     }
     s += box(EX0 - 0.07, EY0 - 0.07, EX1 - EX0 + 0.14, EY1 - EY0 + 0.14, 4, '#efe9dc', ZC);
+    s += onR(EX1 + 0.07, EY1 + 0.07, ZC, A.blaBand?.('tCornice', 0, -4, (EY1 - EY0 + 0.14) * U, 4) || '') + onL(EY1 + 0.07, EX0 - 0.07, ZC, A.blaBand?.('tCornice', 0, -4, (EX1 - EX0 + 0.14) * U, 4, { dark: 0.16 }) || '');
     s += poly(fR(EX1, EY0, EY1, ZC - 2.5, ZC), 'rgba(40,28,12,.22)') + poly(fL(EY1, EX0, EX1, ZC - 2.5, ZC), 'rgba(40,28,12,.25)');
 
     // ---------- taras na dachu portyku: posadzka i balustrada ----------
@@ -317,11 +348,16 @@
     s += poly(topQ(XB, YA, XE, YE, ZT), '#e3dbca') + poly(topQ(XB, YA, XE, YE, ZT), 'url(#paveT)');
     // balustrada: dolny pręt, tralki, poręcz; wzdłuż y na krawędzi x = X albo wzdłuż x na krawędzi y = Y
     const balX = (X, ya, yb) => {
+      // malowana balustrada z porosu (kafel img/bla-tBalus) na licu, z wierzchem poręczy jako bryłą
+      const pb = A.blaBand?.('tBalus', 0, -8.8, (yb - ya) * U, 8.8);
+      if (pb) return onR(X - 0.035, yb, ZT, pb) + box(X - 0.08, ya, 0.09, yb - ya, 1.2, '#e8dcc2', ZT + 7.6);
       let b = box(X - 0.07, ya, 0.07, yb - ya, 1.8, '#d6cdb8', ZT);
       for (let t = ya + 0.08; t < yb - 0.03; t += 0.12) b += seg(P(X - 0.035, t, ZT + 1.8), P(X - 0.035, t, ZT + 7), '#ece6d8', 1.6) + seg(P(X - 0.035, t - 0.025, ZT + 2), P(X - 0.035, t - 0.025, ZT + 6.8), 'rgba(110,90,60,.4)', 0.5);
       return b + box(X - 0.08, ya, 0.09, yb - ya, 1.8, '#f2ece1', ZT + 7);
     };
     const balY = (Y, xa, xb) => {
+      const pb = A.blaBand?.('tBalus', 0, -8.8, (xb - xa) * U, 8.8, { dark: 0.16 });
+      if (pb) return onL(Y - 0.035, xa, ZT, pb) + box(xa, Y - 0.08, xb - xa, 0.09, 1.2, '#e4d8bd', ZT + 7.6);
       let b = box(xa, Y - 0.07, xb - xa, 0.07, 1.8, '#d6cdb8', ZT);
       for (let t = xa + 0.08; t < xb - 0.03; t += 0.12) b += seg(P(t, Y - 0.035, ZT + 1.8), P(t, Y - 0.035, ZT + 7), '#d9d1bf', 1.6) + seg(P(t + 0.025, Y - 0.035, ZT + 2), P(t + 0.025, Y - 0.035, ZT + 6.8), 'rgba(60,45,25,.35)', 0.5);
       return b + box(xa, Y - 0.08, xb - xa, 0.09, 1.8, '#ede6d8', ZT + 7);
@@ -338,14 +374,19 @@
     const UW = UX1 - UX0;
     const UD = UY1 - UY0;
     s += boxM(UX0, UY0, UW, UD, UZ - ZT, '#e2d6bd', ZT, 'stone');
+    s += A.blaWalls?.('tAshlar', x0 + UX0, y0 + UY0, UW, UD, UZ - ZT, ZT, { tile: 26, shade: 0.2 }) || '';
     s += poly(fR(UX1, UY0, UY1, UZ - 6, UZ), 'rgba(40,28,12,.12)') + poly(fL(UY1, UX0, UX1, UZ - 6, UZ), 'rgba(40,28,12,.14)');
     // ściana frontowa (x = UX1): pięć przęseł, w środkowym purpurowa zasłona za tronem
     const BY = [UY0, UY0 + UD * 0.2, UY0 + UD * 0.4, UY0 + UD * 0.6, UY0 + UD * 0.8, UY1];
+    // Malowane okna: wąskie, wysoko osadzone otwory z okiennicami (img/bla-winShut), w wolnych przęsłach tarcze.
+    const akWin = A.blaHas?.('winShut');
     for (let i = 0; i < 5; i++) {
       const yc = (BY[i] + BY[i + 1]) / 2;
       if (i === 2) continue;
       const w = 9;
-      s += onR(UX1, yc + w / 2 / U, ZT + 9, win(w, 16, true));
+      if (!akWin) s += onR(UX1, yc + w / 2 / U, ZT + 9, win(w, 16, true));
+      else if (i === 0 || i === 4) s += onR(UX1, yc + 5.5 / U, ZT + 7, A.blaRect('winShut', 0, -20, 11, 20));
+      else s += onR(UX1, yc, ZT + 19, shield(0, 0, 6.4, 1.4, ''));
     }
     {
       // zasłona honorowa: purpura z obwódką i złotą lambdą, zawieszona na drążku
@@ -364,15 +405,23 @@
     for (let i = 0; i < 4; i++) {
       const xc = (BX[i] + BX[i + 1]) / 2;
       const w = 9;
-      s += onL(UY1, xc - w / 2 / U, ZT + 9, win(w, 16, false));
+      if (!akWin) s += onL(UY1, xc - w / 2 / U, ZT + 9, win(w, 16, false));
+      else if (i === 1 || i === 2) s += onL(UY1, xc - 5.5 / U, ZT + 7, A.blaRect('winShut', 0, -20, 11, 20) + '<rect x="0" y="-20" width="11" height="20" fill="rgba(36,22,8,.16)"/>');
+      else s += onL(UY1, xc, ZT + 19, shield(0, 0, 6.4, 1.4, ''));
     }
     for (const x of BX) s += onL(UY1, x, ZT, pil(UZ - ZT, false));
     // belkowanie jońskie piętra: architraw z fasciami, gzyms z ząbkami
     s += box(UX0 - 0.03, UY0 - 0.03, UW + 0.06, UD + 0.06, 4, MARBLE, UZ);
     s += seg(P(UX1 + 0.03, UY0 - 0.03, UZ + 1.8), P(UX1 + 0.03, UY1 + 0.03, UZ + 1.8), 'rgba(120,95,60,.45)', 0.6) + seg(P(UX0 - 0.03, UY1 + 0.03, UZ + 1.8), P(UX1 + 0.03, UY1 + 0.03, UZ + 1.8), 'rgba(90,70,40,.45)', 0.6);
-    for (let t = UY0 + 0.02; t < UY1 - 0.02; t += 0.1) s += poly(fR(UX1 + 0.05, t, t + 0.05, UZ + 4.4, UZ + 5.8), '#b3a891');
-    for (let t = UX0 + 0.02; t < UX1 - 0.02; t += 0.1) s += poly(fL(UY1 + 0.05, t, t + 0.05, UZ + 4.4, UZ + 5.8), '#9f947d');
+    const upBand = A.blaHas?.('tMeander');
+    if (upBand) {
+      s += onR(UX1 + 0.03, UY1 + 0.03, UZ, A.blaBand('tMeander', 0, -4, (UD + 0.06) * U, 4)) + onL(UY1 + 0.03, UX0 - 0.03, UZ, A.blaBand('tMeander', 0, -4, (UW + 0.06) * U, 4, { dark: 0.16 }));
+    } else {
+      for (let t = UY0 + 0.02; t < UY1 - 0.02; t += 0.1) s += poly(fR(UX1 + 0.05, t, t + 0.05, UZ + 4.4, UZ + 5.8), '#b3a891');
+      for (let t = UX0 + 0.02; t < UX1 - 0.02; t += 0.1) s += poly(fL(UY1 + 0.05, t, t + 0.05, UZ + 4.4, UZ + 5.8), '#9f947d');
+    }
     s += box(UX0 - 0.06, UY0 - 0.06, UW + 0.12, UD + 0.12, 3, '#efe9dc', UZ + 4);
+    if (upBand) s += onR(UX1 + 0.06, UY1 + 0.06, UZ + 4, A.blaBand('tCornice', 0, -3, (UD + 0.12) * U, 3)) + onL(UY1 + 0.06, UX0 - 0.06, UZ + 4, A.blaBand('tCornice', 0, -3, (UW + 0.12) * U, 3, { dark: 0.16 }));
     s += poly(fR(UX1 + 0.06, UY0 - 0.06, UY1 + 0.06, UZ + 4, UZ + 5.4), 'rgba(40,28,12,.18)');
 
     // dach piętra z dachówką, szczyt z tympanonem, antefiksy i akroteria
@@ -399,12 +448,16 @@
       s += seg(P(xa, ym, ZR + RH + 1), P(xb, ym, ZR + RH + 1), shade(ROOF, -0.25), 3.2) + seg(P(xa, ym, ZR + RH + 1.8), P(xb, ym, ZR + RH + 1.8), shade(ROOF, 0.12), 1.2);
       // antefiksy na okapie boku: stojące płytki z palmetą
       for (let t = RX0 + 0.14; t < RX0 + RW - 0.05; t += 0.27) {
-        s += at(P(t, yb, ZR), '<path d="M-1.9,.6 L-1.9,-2 C-2.1,-4 -.9,-5.4 0,-6 C.9,-5.4 2.1,-4 1.9,-2 L1.9,.6 Z" fill="#e7dfcd" stroke="#9c8f74" stroke-width=".5"/><path d="M0,-.6 V-4.4 M-1,-1.2 L0,-3.2 L1,-1.2" fill="none" stroke="#b07a52" stroke-width=".45"/>');
+        s += A.blaSprite?.('antefix', P(t, yb, ZR + 0.6), 6.6) || at(P(t, yb, ZR), '<path d="M-1.9,.6 L-1.9,-2 C-2.1,-4 -.9,-5.4 0,-6 C.9,-5.4 2.1,-4 1.9,-2 L1.9,.6 Z" fill="#e7dfcd" stroke="#9c8f74" stroke-width=".5"/><path d="M0,-.6 V-4.4 M-1,-1.2 L0,-3.2 L1,-1.2" fill="none" stroke="#b07a52" stroke-width=".45"/>');
       }
     }
     const XP = RX0 + RW + O;
     const apex = P(XP, ym, ZR + RH);
-    // tympanon cofnięty w ramie gzymsów
+    // tympanon: malowana płaskorzeźba z porosu (Dioskurowie przy tarczy z lambdą, img/bla-tyPalace) na całym szczycie
+    const tyL = (yb - ya) * U;
+    const ty = A.blaShape?.('tyPalace', `M0,0 H${n1(tyL)} L${n1(tyL / 2)},${-RH} Z`);
+    if (ty) s += onR(XP, yb, ZR, ty);
+    else {
     s += poly([P(XP, ya + 0.22, ZR + 2.4), P(XP, yb - 0.22, ZR + 2.4), P(XP, ym, ZR + RH - 4)], '#7f8b93');
     s += poly([P(XP, ya, ZR), P(XP, ym, ZR + RH), P(XP, ym, ZR + RH - 4), P(XP, ya + 0.22, ZR + 2.4)], '#f2ede2');
     s += poly([P(XP, yb, ZR), P(XP, ym, ZR + RH), P(XP, ym, ZR + RH - 4), P(XP, yb - 0.22, ZR + 2.4)], '#e6dfcf');
@@ -416,7 +469,11 @@
         + rel(15, 0.4, -1) + rel(-15, 0.4, 1) + rel(28, 0.28, -1) + rel(-28, 0.28, 1)
         + '<ellipse cx="42" cy="-1.6" rx="3.6" ry="1.6" fill="#ddd6c6"/><ellipse cx="-42" cy="-1.6" rx="3.6" ry="1.6" fill="#d6cfbf"/>');
     }
-    s += palmette(apex, 1.05, GOLD) + palmette(P(XP, ya, ZR), 0.7, GOLD) + palmette(P(XP, yb, ZR), 0.7, GOLD);
+    }
+    // akroteria: malowane palmety z terakoty (img/bla-acro*), bez obrazów złote wektorowe
+    s += A.blaSprite?.('acro', [apex[0], apex[1] + 1.5], 15) || palmette(apex, 1.05, GOLD);
+    s += A.blaSprite?.('acroB', P(XP, ya, ZR + 1), 11) || palmette(P(XP, ya, ZR), 0.7, GOLD);
+    s += A.blaSprite?.('acroA', P(XP, yb, ZR + 1), 11) || palmette(P(XP, yb, ZR), 0.7, GOLD);
 
     // ---------- tron Króla na tarasie, przed zasłoną: podest, tron, podnóżek, baldachim ----------
     {
@@ -424,6 +481,10 @@
       s += box(TX, 2.6, 0.5, 0.8, 2.6, '#d9cfb9', ZT) + poly(topQ(TX + 0.03, 2.66, TX + 0.47, 3.34, ZT + 2.6), shade(CRIMSON, 0.06));
       s += poly(topQ(TX + 0.03, 2.7, TX + 0.47, 2.73, ZT + 2.62), GOLD) + poly(topQ(TX + 0.03, 3.27, TX + 0.47, 3.3, ZT + 2.62), GOLD);
       const zb = ZT + 2.6;
+      // malowany tron z rzeźbionego drewna i brązu z purpurową poduszką i podnóżkiem (img/bla-throne); bez obrazu bryły
+      const throne = A.blaSprite?.('throne', P(TX + 0.24, 3.04, zb), 31, { flip: true });
+      if (throne) s += throne;
+      else {
       s += box(TX + 0.05, 2.8, 0.06, 0.4, 22, '#b98a3c', zb); // oparcie
       s += at(P(TX + 0.08, 3.0, zb + 22), '<path d="M-5.6,0 C-5.6,-3 -2.6,-4.6 0,-6.6 C2.6,-4.6 5.6,-3 5.6,0 Z" fill="#d9b25d" stroke="#8a6125" stroke-width=".5"/><circle cx="0" cy="-2.6" r="1.3" fill="#8f1a17"/>');
       s += box(TX + 0.11, 2.8, 0.24, 0.05, 12, '#a87c35', zb); // dalsza poręcz
@@ -432,6 +493,7 @@
       s += box(TX + 0.11, 3.15, 0.24, 0.05, 12, '#c99a45', zb); // bliższa poręcz
       s += at(P(TX + 0.35, 3.175, zb + 12), '<circle r="1.6" fill="#e6c27a" stroke="#8a6125" stroke-width=".4"/>') + at(P(TX + 0.35, 2.825, zb + 12), '<circle r="1.5" fill="#c99a45" stroke="#8a6125" stroke-width=".4"/>');
       s += box(TX + 0.36, 2.9, 0.08, 0.2, 2.4, '#b98a3c', zb); // podnóżek
+      }
       // baldachim: purpurowy daszek ze złotą frędzlą nad tronem
       const ZB = UZ - 4;
       const bx = TX + 0.26;
@@ -449,6 +511,8 @@
     // ogród na tarasie: cyprysy w donicach w przednich narożach
     for (const [gx, gy] of [[3.93, 0.82], [3.52, 5.2], [1.05, 5.18]]) {
       const [x, y] = P(gx, gy, ZT);
+      const cy = A.blaSprite?.('cypress', [x, y + 0.6], 33);
+      if (cy) { s += `<ellipse cx="${n1(x - 2)}" cy="${n1(y + 0.6)}" rx="7" ry="2.6" fill="rgba(40,28,12,.22)"/>` + cy; continue; }
       s += `<ellipse cx="${n1(x - 2)}" cy="${n1(y + 0.6)}" rx="7" ry="2.6" fill="rgba(40,28,12,.22)"/>`
         + at([x, y], '<path d="M-4.2,-6.4 L-3.2,0 H3.2 L4.2,-6.4 Z" fill="#a8562f"/><path d="M.6,-6.4 L1.2,0 H3.2 L4.2,-6.4 Z" fill="#c26a3c"/><rect x="-4.8" y="-7.6" width="9.6" height="1.6" rx=".6" fill="#c47a4a"/>'
           + '<path d="M0,-30 C4.4,-24 4.6,-14 .6,-7.4 H-.6 C-4.6,-14 -4.4,-24 0,-30 Z" fill="#2c4b2e"/><path d="M0,-30 C-4.4,-24 -4.6,-14 -.8,-7.6 C-1.8,-15 -1.6,-23 0,-30 Z" fill="#3e6a40"/>');
@@ -472,10 +536,13 @@
       pieces.push({ d: x0 + gx + y0 + gy, s: defs('Brz', 'Fire') + base + brazier(P(gx, gy, 4)) });
     }
     // skała akropolu wychodząca spod muru i cyprysy po lewej stronie
+    // stos zdobycznych tarcz i hełmów między cyprysami u stóp akropolu (img/bla-trophy)
+    const tro = A.blaSprite?.('trophy', P(2.02, 6.42), 22, { shadow: 9 });
+    if (tro) pieces.push({ d: x0 + 2.02 + y0 + 6.42, s: tro });
     pieces.push({ d: x0 + 0.2 + y0 + 6.15, s: A.rock(x0 + 0.25, y0 + 6.2, 1.5) + A.rock(x0 - 0.15, y0 + 5.8, 1.1) + A.bush(x0 + 0.85, y0 + 6.35, 0.9) });
     pieces.push({ d: x0 + 1.6 + y0 + 6.55, s: A.cypress(x0 + 1.6, y0 + 6.55, 1.15) });
     pieces.push({ d: x0 + 2.45 + y0 + 6.6, s: A.cypress(x0 + 2.45, y0 + 6.6, 0.95) });
-    return pieces;
+    return A.blaWarm ? A.blaWarm(pieces) : pieces;
   }
 
   (window.Places = window.Places || {}).palace = {

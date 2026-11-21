@@ -77,6 +77,13 @@ if (document.documentElement.dataset.theme === 'antyk') {
     wordsEn: { tiers: { poor: 'perioikos', modest: 'hoplite', rich: 'lochagos', royal: 'king' } },
     // Malowane materiały słabo się kompresują: wypiek w WebP 0,9 zamiast 1 (różnicy na oko nie widać, bloby ok. o połowę mniejsze).
     // Ziarno wypieku 0,1 zamiast 0,2: malowane faktury i duszki mają już swój detal, pełne ziarno robiło z nich papier ścierny.
-    look: { bake: { quality: 0.9, grain: 0.1 } },
+    look: {
+      bake: { quality: 0.9, grain: 0.1 },
+      // Brzeg pod malowaną plażę (textures.js, gr-sand/gr-wetSand): cieńsza, rzadsza piana zamiast grubej białej
+      // obwódki, wyraźniejszy mokry pas i jeszcze jeden, turkusowy pas płycizny przy samym brzegu.
+      foam: { alpha: [0.3, 0.2], dashes: [[[10, 7, 4, 12, 16, 6], 0.22, 1.5], [[5, 13, 12, 6], 0.15, 2], [[3, 9, 7, 6], 0.2, 1]] },
+      wetEdge: [[30, 'rgba(84,66,40,.36)'], [12, 'rgba(70,56,36,.28)']],
+      shallows: [[124, 'rgba(44,128,146,.2)'], [80, 'rgba(66,154,166,.24)'], [44, 'rgba(108,186,184,.28)'], [26, 'rgba(118,196,186,.22)'], [12, 'rgba(170,218,200,.26)']],
+    },
   });
 }

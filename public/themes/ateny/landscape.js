@@ -2089,7 +2089,7 @@
       const foot = iso(gx, gy, -4);
       let opt;
       if (kind === 'plain') {
-        opt = { kind, scale: 1, rs: 0.6, dist: d, fog: 0, pri: 1, clip: [14, 34], veg: m.veg, rot: m.rot, terr: 0 };
+        opt = { kind, scale: 1, rs: 1.2, dist: d, fog: 0, pri: 1, clip: [14, 34], veg: m.veg, rot: m.rot, terr: 0 };
       } else if (kind === 'akropol' || kind === 'kolonos') {
         opt = { kind, scale: 1, rs: 1.5, dist: m.dist, fog: 0.02, pri: 0, clip: [14, 34], veg: m.veg, temple: m.temple, terr: kind === 'kolonos' ? 0.5 : null, rot: m.rot };
       } else if (band === 0) {
@@ -2119,4 +2119,52 @@
   L.mountains = mountains;
   Art.mountain = mountain;
   if (typeof window.NatureMountainsPending !== 'number') window.NatureMountainsPending = 0;
+})();
+
+// Drzewa, krzewy i skały Aten: malowane obrazy (AT_IMG tr-* i rk-*, gpt-image-2) zamiast rysunków z płótna Antyku —
+// siedem oliwek, platan w miejscu dębu, sosna alepska, dwa cyprysy, pięć krzewów makii, pięć głazów wapienia. Ten plik
+// idzie po antyk/nature.js, więc podmienia A.olive, A.oak, A.pine, A.cypress, A.bush i A.rock tylko w Atenach (Antyk
+// zostaje przy swoich). Sygnatura jak w Antyku (gx, gy, k): skala gatunku z A.NATURE_SCALE, wysokości jak w Antyku
+// (skały: szerokość), obraz stoi pniem w punkcie pola (stopa z AT_IMG), odmiana i lekki rozrzut wielkości ze skrótu
+// położenia; bez odbić (światło zostaje z prawej). Silnik wypieka każde drzewo jak dotąd (jeden <image> z data URI),
+// więc w klatce jest tyle samo obrazów. Odmiana: [klucz, mnożnik wysokości].
+(() => {
+  const A = window.Art;
+  const IMG = window.AT_IMG;
+  if (!A || !IMG || typeof A.iso !== 'function') return;
+  const KINDS = {
+    olive: { h: 50, v: [['tr-olive1', 1], ['tr-olive2', 0.9], ['tr-olive3', 1], ['tr-olive4', 1], ['tr-olive5', 0.82], ['tr-olive6', 1.05], ['tr-olive7', 0.8]] },
+    oak: { h: 79, v: [['tr-plane', 1]] },
+    pine: { h: 91, v: [['tr-pine', 1.12]] },
+    cypress: { h: 85, v: [['tr-cyp1', 1], ['tr-cyp2', 0.95]] },
+    bush: { h: 21.5, v: [['tr-bush1', 1], ['tr-bush2', 1], ['tr-bush3', 0.95], ['tr-bush4', 1.1], ['tr-bush5', 0.9]] },
+    // skały: w (szerokość w px mapy przy k = 1) zamiast wysokości, z cieniem kontaktowym pod spodem
+    rock: { w: 25, v: [['rk-1', 1.05], ['rk-2', 1.1], ['rk-3', 1.05], ['rk-4', 0.9], ['rk-5', 0.8]] },
+  };
+  const SCALE = A.NATURE_SCALE || {};
+  const f = (v) => Math.round(v * 10) / 10;
+  const hash = (a, b, c) => {
+    let h = (Math.imul(a | 0, 374761393) + Math.imul(b | 0, 668265263) + Math.imul(c, 2147483647)) | 0;
+    h = Math.imul(h ^ (h >>> 13), 1274126177);
+    return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+  };
+  for (const [kind, K] of Object.entries(KINDS)) {
+    const old = A[kind];
+    const list = K.v.filter(([k]) => IMG[k]);
+    if (!list.length || typeof old !== 'function') continue;
+    A[kind] = (gx, gy, k = 1) => {
+      const ix = Math.round(gx * 1000);
+      const iy = Math.round(gy * 1000);
+      const [key, mul] = list[Math.floor(hash(ix, iy, 7) * list.length) % list.length];
+      const [w, h, href, foot] = IMG[key];
+      const s = (SCALE[kind] || 1) * k * mul * (0.92 + hash(ix, iy, 11) * 0.16);
+      const W = K.w ? K.w * s : (K.h * s * w) / h;
+      const H = (W * h) / w;
+      const [x, y] = A.iso(gx, gy);
+      const x0 = x - W * (foot ?? 0.5);
+      const sh = K.w ? `<ellipse cx="${f(x - W * 0.08)}" cy="${f(y + 0.4)}" rx="${f(W * 0.55)}" ry="${f(W * 0.16)}" fill="rgba(29,23,11,.3)"/>` : '';
+      return `${sh}<image x="${f(x0)}" y="${f(y + (K.w ? H * 0.12 : 1.2) - H)}" width="${f(W)}" height="${f(H)}" preserveAspectRatio="none" href="${href}"/>`;
+    };
+    A[kind].vector = old; // rysunek Antyku (podgląd porównawczy)
+  }
 })();

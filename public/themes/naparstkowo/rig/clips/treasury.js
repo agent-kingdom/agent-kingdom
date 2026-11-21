@@ -23,6 +23,8 @@
 //    kłykciem, wraca na miejsce.
 (() => {
   const NR = window.NapRig;
+  // rekwizyt malowany jak część (NapRig.paintProp; bez malunku wektor)
+  const PP = (n, svg) => (window.NapRig?.paintProp || ((m, s) => (c) => (typeof s === 'function' ? s(c) : s)))(n, svg);
   const B = window.NP_RIG_BONES;
   const D = window.NpDraw;
   if (!NR || typeof NR.clip !== 'function' || !B || !D) return;
@@ -322,7 +324,7 @@
       return `<g transform="rotate(${-FA}) translate(${rd(q[0])},${rd(q[1] + 0.2)}) scale(${sc})">${btnSvg(BTN[i])}</g>`;
     };
     const props = {
-      drawer: { slot: 'toolF', front: true, svg: `<g transform="rotate(${-FA})">${DRAWER(k)}</g>` },
+      drawer: { slot: 'toolF', front: true, svg: ((p) => (c) => `<g transform="rotate(${-FA})">${p(c)}</g>`)(PP('tr-drawer', DRAWER(k))) },
       d0: { slot: 'toolF', front: true, svg: dBtn(0) },
       d1: { slot: 'toolF', front: true, svg: dBtn(1) },
       d2: { slot: 'toolF', front: true, svg: dBtn(2) },
@@ -330,10 +332,10 @@
       jarBack: { z: 'propsF', scale: sc, svg: `<g transform="translate(${JAR_X},0)">${JAR_BACK}${JAR_PILE}</g>` },
       pileTop: { z: 'propsF', scale: sc, svg: JAR_TOP, anim: anim.pileTop },
       cordsF: { z: 'propsB', scale: sc, svg: CORDS, anim: anim.cordsF },
-      dishF: { z: 'propsB', scale: sc, svg: DISH(FAR_LOAD), anim: anim.dishF },
-      beam: { z: 'propsB', scale: sc, svg: BEAM, anim: anim.beam },
+      dishF: { z: 'propsB', scale: sc, svg: PP('tr-dishF', DISH(FAR_LOAD)), anim: anim.dishF },
+      beam: { z: 'propsB', scale: sc, svg: PP('tr-beam', BEAM), anim: anim.beam },
       cordsN: { z: 'propsB', scale: sc, svg: CORDS, anim: anim.cordsN },
-      dishN: { z: 'propsF', scale: sc, svg: DISH(), anim: anim.dishN },
+      dishN: { z: 'propsF', scale: sc, svg: PP('tr-dish', DISH()), anim: anim.dishN },
       b0: { z: 'propsF', scale: sc, svg: btnSvg(BTN[0]), anim: anim.b0 },
       b1: { z: 'propsF', scale: sc, svg: btnSvg(BTN[1]), anim: anim.b1 },
       b2: { z: 'propsF', scale: sc, svg: btnSvg(BTN[2]), anim: anim.b2 },
@@ -359,9 +361,9 @@
     + `<path d="${D.ell([[-RB * 0.2, -RB * 0.2, RB * 0.11], [RB * 0.2, -RB * 0.2, RB * 0.11], [-RB * 0.2, RB * 0.2, RB * 0.11], [RB * 0.2, RB * 0.2, RB * 0.11]])}" fill="#2e1c10"/>`
     + `<path d="M${rd(-RB * 0.2)},${rd(-RB * 0.2)} L${rd(RB * 0.2)},${rd(RB * 0.2)} M${rd(RB * 0.2)},${rd(-RB * 0.2)} L${rd(-RB * 0.2)},${rd(RB * 0.2)}" stroke="#f3e6c8" stroke-width="${rd(RB * 0.066)}" stroke-linecap="round"/>`;
   // Wiklinowa tacka z kilkoma guzikami na płasko (pod guzikiem toczonym).
+  const TRAY_SHD = '<ellipse cx="0" cy=".3" rx="10.4" ry="2.7" fill="rgba(58,36,30,.22)"/>';
   const TRAY = (() => {
-    let s = '<ellipse cx="0" cy=".3" rx="10.4" ry="2.7" fill="rgba(58,36,30,.22)"/>'
-      + `${D.olP('M-9.6,-1.4 L9.6,-1.4 L8.8,.6 L-8.8,.6 Z')}<path d="M-9.6,-1.4 L9.6,-1.4 L8.8,.6 L-8.8,.6 Z" fill="#c9a675" stroke="#6e5232" stroke-width=".3"/>`;
+    let s = `${D.olP('M-9.6,-1.4 L9.6,-1.4 L8.8,.6 L-8.8,.6 Z')}<path d="M-9.6,-1.4 L9.6,-1.4 L8.8,.6 L-8.8,.6 Z" fill="#c9a675" stroke="#6e5232" stroke-width=".3"/>`;
     for (let x = -8.6; x < 9; x += 1.4) s += `<path d="M${rd(x)},-1.3 L${rd(x + 0.5)},.5" stroke="#9c7a4a" stroke-width=".25"/>`;
     s += '<path d="M-9.6,-1.4 L9.6,-1.4" stroke="#e6cfa4" stroke-width=".4"/>';
     [[-6.6, '#f48270'], [6.2, '#8fae8a'], [7.6, '#efe3c8']].forEach(([x, c]) => {
@@ -460,9 +462,9 @@
     return {
       keys,
       props: still({
-        tray: { z: 'propsB', at: [BX, 0], svg: TRAY },
-        buttonB: { z: 'propsB', svg: bigDisc(), anim: aBtn },
-        button: { z: 'propsF', svg: bigDisc(), anim: aBtn },
+        tray: { z: 'propsB', at: [BX, 0], svg: ((p) => (c) => TRAY_SHD + p(c))(PP('tr-tray', TRAY)) },
+        buttonB: { z: 'propsB', svg: PP('tr-disc', bigDisc()), anim: aBtn },
+        button: { z: 'propsF', svg: PP('tr-disc', bigDisc()), anim: aBtn },
       }),
     };
   }

@@ -104,6 +104,8 @@ KISThemes.register('ateny', {
     theme: ['themes/ateny/look.js', 'themes/ateny/theme.js'],
   },
 });
+// ateny-sceneria: malowane obrazy sceny Aten (window.AT_IMG, data URI) — pierwsze w grupie art Aten, przed art.js.
+KISThemes.register('ateny', { files: { art: ['themes/ateny/img/at-img.js', ...KISThemes.get('ateny').files.art] } });
 
 // Pliki lalki Aten (docs/RIG.md; wspólny silnik core/rig.js wczytuje core/boot.js razem z rdzeniem). Listę klipów
 // i strojów trzyma themes/ateny/rig/manifest.js i musi ona być znana, zanim core/boot.js policzy pliki grup. Skrypty

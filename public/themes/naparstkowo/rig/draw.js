@@ -5,9 +5,9 @@
 // y w dół. NpDraw.toBone(d, joint) przenosi taki kształt do układu kości (staw w 0,0).
 //   geometria   r2, xy, L, pinked, ell, mRot, mMove, mMul, mPt, pathT, tube, tubeOpen, bezAtY, splitBez
 //   barwy       INK, SEP, SEP2, TEAM0, OV (nakładka n-sh), OLS (obrys z daleka), olP, olX (obrys wewnętrzny bliższej strony)
-//   wygląd      look(seed, hero) → { skin, skinD, hair, hairD, style, freckles }; SKIN, HAIR, STYLES
+//   wygląd      look(seed, hero) → { skin, skinD, hair, hairD, style, face, freckles, cloth }; SKIN, HAIR, STYLES
 //   kształty    HEAD, EAR, EARIN, BANGS, hairOf(style), HEAD_M, HAT_M, SMOCK, torsoD, apronD, SLEEVE, CUFF, FOREARM,
-//               HAND, THIGH, SHIN, KNEE, SHOE, SOLE, BOW, STOCK, FELT, capeD(hero), capeFolds(hero), CAPE_S
+//               HAND, THIGH, SHIN, KNEE, SHOE, SOLE, BOW, STOCK, FELT, capeD(hero), capeFolds(hero)
 //   rekwizyty   thimble(...) → { ol, fill }, button, btnFig, pinShaft, pencil, GLOW, pinFlag(team, teamD, hero),
 //               parcel(), bigButton(r), spool(), mannequin(fab), scaleBeam(pans)
 // Izolacja (spec §F): tylko na stronie Naparstkowa albo stylu na nim zbudowanym; gdzie indziej plik niczego nie definiuje,
@@ -200,7 +200,10 @@ if (((h) => h.dataset.theme === 'naparstkowo' || (h.dataset.themeBase || '').spl
   // ---------- wygląd z ziarna ----------
   const SKIN = ['#efc39d', '#e0a67b', '#c98c60', '#a56c46', '#7d4e31'];
   const HAIR = ['#2f221b', '#4b3022', '#73462a', '#b05c2c', '#c99752', '#5a3b2a'];
-  const STYLES = ['curls', 'bun', 'tuft', 'bob'];
+  // fryzury projektanta (8) i pomocnika (6); cztery ostatnie dołożone, żeby tłum nie był klonami (warkocz, kucyk,
+  // rozczochrane, krótko ścięte)
+  const STYLES = ['curls', 'bun', 'tuft', 'bob', 'braid', 'pony', 'wild', 'short'];
+  const STYLES_H = ['tuft', 'curls', 'bob', 'short', 'wild', 'pony'];
   function look(seed = 0, hero = true) {
     const sv = seed >>> 0;
     const skin = SKIN[sv % SKIN.length];
@@ -210,8 +213,12 @@ if (((h) => h.dataset.theme === 'naparstkowo' || (h.dataset.themeBase || '').spl
       skinD: shade(skin, -0.45),
       hair,
       hairD: shade(hair, -0.5),
-      style: hero ? STYLES[(sv >>> 6) % STYLES.length] : ['tuft', 'curls', 'bob'][(sv >>> 6) % 3],
-      freckles: ((sv >>> 9) & 3) !== 0,
+      style: hero ? STYLES[(sv >>> 6) % STYLES.length] : STYLES_H[(sv >>> 6) % STYLES_H.length],
+      // twarz 0..7 (rysy: parts/base.js FACES); piegi mają twarze 4 i 6
+      face: (sv >>> 9) & 7,
+      freckles: [4, 6].includes((sv >>> 9) & 7),
+      // odcień lnu fartucha modest i kolor kamizelki rich 0..3 (parts/base.js CLOTH, parts/rich.js VEST_C)
+      cloth: (sv >>> 12) & 3,
     };
   }
 
@@ -248,6 +255,45 @@ if (((h) => h.dataset.theme === 'naparstkowo' || (h.dataset.themeBase || '').spl
     if (style === 'tuft') {
       return { mass: 'M.8,-21.6 C-2.8,-21.4 -5.4,-23.4 -6,-26 L-8.3,-25.6 L-6.4,-27.5 L-8.6,-29.2 L-6.3,-29.8 L-7.6,-32 L-4.8,-31.3 C-3.2,-33.1 -.2,-33.6 1.8,-33.4 C4.4,-33.2 6.2,-32 6.8,-30 L7.9,-29.3 L6.5,-28.6 L4.8,-29 L1.6,-23.2 Z', lines: 'M-4.6,-23.4 q-.8,-.8 -.9,-2 M-5.2,-28.2 q-.2,-.9 .4,-1.6 M-3.4,-31.2 q.8,-.6 1.9,-.6' };
     }
+    if (style === 'braid') {
+      // bob z warkoczem za uchem, do barku; koralowa gumka na końcu (tie)
+      const plait = ell([[-5.5, -20.4, 1.35, 1.1], [-5.8, -18.5, 1.25, 1.05], [-6.05, -16.7, 1.1, 0.95]]);
+      return {
+        mass: `M1.4,-21 L-5.2,-21.2 Q-6.8,-21.4 -6.9,-23.4 C-7.2,-29.8 -3.6,-33.5 .9,-33.5 C4.2,-33.5 6.5,-32 7,-30 L6.6,-28.4 L4.8,-29 L1.6,-23.2 Z ${plait}`,
+        lines: 'M-6.6,-21 q1.1,.5 2.2,-.1 M-6.8,-19.1 q1.1,.5 2.1,-.1 M-6.9,-17.3 q1,.45 1.9,-.1 M-4.8,-22.4 C-5.5,-25.2 -5.2,-28.6 -3.6,-31',
+        tie: 'M-6.8,-15.5 Q-6,-15.1 -5.2,-15.6',
+      };
+    }
+    if (style === 'pony') {
+      // gładko zaczesane z kucykiem odstającym do tyłu
+      return {
+        mass: 'M.6,-21.4 C-3.4,-21.3 -6,-23.5 -6.4,-26.8 C-6.8,-31 -3.2,-33.5 .9,-33.3 C4.3,-33.2 6.4,-31.7 6.9,-29.8 L4.8,-29.2 L1.6,-23.2 Z'
+          + ' M-5.8,-30.6 C-9,-31.6 -12,-29.4 -12.4,-25.6 C-12.6,-23.6 -11.6,-22 -10.6,-21.4 C-10.9,-23.4 -10.2,-26.2 -8.2,-27.6 C-7.4,-28.2 -6.4,-28.4 -5.6,-28.2 Z',
+        lines: 'M-7,-29.6 C-9.4,-29.4 -10.9,-27.6 -11.2,-24.6 M-8,-28.4 C-9.6,-27.6 -10.3,-25.8 -10.4,-23.6 M-4.4,-23.6 C-5.2,-25.6 -5.2,-28 -4,-30.4',
+        tie: 'M-6.6,-30.9 Q-6.1,-29.6 -6.5,-28.3',
+      };
+    }
+    if (style === 'wild') {
+      // rozczochrane: kosmyki sterczą na wszystkie strony
+      const pts = [];
+      const n = 15;
+      for (let i = 0; i <= n; i++) {
+        const a = ((96 + ((342 - 96) * i) / n) * Math.PI) / 180;
+        const r = i % 2 ? 8.4 : 6.5;
+        pts.push([0.3 + r * Math.cos(a), -27.2 + r * 0.95 * Math.sin(a)]);
+      }
+      return {
+        mass: `M${L(pts)} L4.8,-29.4 L1.6,-23 Z`,
+        lines: 'M-5.4,-23.2 l-1.2,-.9 M-6.4,-27 l-1.3,-.3 M-5.4,-30.6 l-1,-1 M-2.2,-32.6 l-.2,-1.3 M2.4,-33 l.6,-1.1 M5.6,-31.4 l1,-.6',
+      };
+    }
+    if (style === 'short') {
+      // krótko ścięte, przy samej czaszce; drobne kreski jak szczecina
+      return {
+        mass: 'M1.2,-21.8 C-2.2,-21.9 -4.4,-23.6 -4.6,-26.4 C-4.9,-30.3 -2.4,-32.5 1,-32.4 C3.9,-32.3 5.8,-31.2 6.3,-29.6 L4.8,-29.2 L1.6,-23.2 Z',
+        lines: 'M-3.6,-24 l-.3,-.5 M-4,-26.2 l-.4,-.4 M-3.8,-28.4 l-.4,-.3 M-2.8,-30.4 l-.3,-.4 M-1,-31.6 l-.1,-.5 M1.2,-31.9 l.1,-.5 M3.2,-31.6 l.3,-.4',
+      };
+    }
     return { mass: 'M1.4,-21 L-5.6,-20.8 Q-7,-21 -7,-23.2 C-7.3,-29.8 -3.6,-33.5 .9,-33.5 C4.2,-33.5 6.5,-32 7,-30 L6.6,-28.4 L4.8,-29 L1.6,-23.2 Z', lines: 'M-5,-21.8 C-5.7,-24.8 -5.3,-28.6 -3.6,-31 M-3.2,-21.3 C-3.9,-23.6 -3.8,-26 -2.9,-27.8' };
   }
   const BANGS = {
@@ -255,6 +301,10 @@ if (((h) => h.dataset.theme === 'naparstkowo' || (h.dataset.themeBase || '').spl
     bun: 'M-1.1,-30.4 Q.2,-27.7 3,-28.2 Q5,-28.5 6.4,-29.2 L6.2,-31 Z',
     tuft: 'M-1.1,-30.4 L-.3,-27.8 L.9,-29.1 L2,-27.5 L3.1,-28.9 L4.3,-27.6 L5.2,-28.9 L6.4,-28.5 L6.2,-31 Z',
     bob: 'M-1.1,-30.4 L-.9,-27.9 Q2.6,-27.4 6.2,-28.1 L6.3,-30.9 Z',
+    braid: 'M-1.1,-30.4 Q1.5,-29.6 3.2,-27.9 Q4.6,-28.6 6.3,-28.4 L6.3,-30.9 Z',
+    pony: 'M-1.1,-30.5 Q.6,-28.4 2.6,-29.2 Q4.4,-28.1 6.3,-29.1 L6.2,-31 Z',
+    wild: 'M-1.1,-30.4 L-.6,-27.3 L.6,-28.9 L1.4,-26.9 L2.6,-28.7 L3.6,-27 L4.6,-28.6 L5.6,-27.6 L6.4,-28.9 L6.2,-31 Z',
+    short: 'M-1.1,-30.6 Q2.6,-29.5 6.3,-30 L6.2,-31 Z',
   };
 
   // ---------- fartuch: napierśnik (tułów) i dół (fartuch) z jednej linii A ----------
@@ -314,9 +364,6 @@ if (((h) => h.dataset.theme === 'naparstkowo' || (h.dataset.themeBase || '').spl
     return (hero ? 'M-7.4,-17.2 C-8.8,-12.8 -9.6,-8.6 -10,-4.9 M-4.6,-19 C-5.4,-14.4 -5.8,-10 -5.8,-5.6 M6.6,-20.4 C8,-17.2 8.9,-14.6 9.6,-11.2' : 'M-6.6,-18 C-7.6,-15 -8.2,-12 -8.5,-8.8 M-4.4,-19 C-5,-15.6 -5.2,-12.4 -5.2,-9.4 M6,-20.6 C7.1,-18.4 7.9,-16.2 8.4,-13.6')
       + ` M${xy([hemX + 0.75, hemY - 0.9])} L${xy([-2.5, hemY - 2.25])} M${xy([rwX - 0.65, rwY - 0.75])} L${xy([6.3, rwY - 1.2])}`;
   }
-  // Naramiennik: płaski płat filcu opięty na barku i opadający na ramię (dawny wąski rożek sterczał nad barkiem
-  // jak hak), ząbkowany dolny brzeg.
-  const CAPE_S = `M2,-21.15 Q4.7,-22.05 7.05,-21 Q8,-20.45 7.85,-19.25 L${L(pinked([7.85, -19.25], [2.45, -18.75], 1.2, -0.5))} Q1.75,-19.8 2,-21.15 Z`;
 
   // ---------- naparstek ----------
   // Mosiężny kubek zwężony ku górze, radełkowanie w szachownicę, rant z rowkiem, jasny czubek. Zwraca { ol, fill }:
@@ -480,11 +527,11 @@ if (((h) => h.dataset.theme === 'naparstkowo' || (h.dataset.themeBase || '').spl
   return {
     shade, r2, xy, L, pinked, ell, mRot, mMove, mMul, mPt, pathT, toBone, tube, tubeOpen, splitBez, bezAtY, rect,
     INK, SEP, SEP2, TEAM0, OV, OLS, olP, olX, okColor,
-    SKIN, HAIR, STYLES, look,
+    SKIN, HAIR, STYLES, STYLES_H, look,
     HEAD_M, HAT_M, HEAD, EAR, EARIN, BANGS, hairOf,
     SMOCK, torsoD, apronD, TORSO_LOW, APRON_TOP,
     SLEEVE, SLEEVE_PTS, CUFF, FOREARM, FOREARM_OL, HAND, THIGH, THIGH_PTS, SHIN, SHIN_OL, SHIN_PTS, KNEE, SHOE, SOLE, BOW, STOCK, FELT,
-    CAPE_AT, capeD, capeFolds, CAPE_S,
+    CAPE_AT, capeD, capeFolds,
     thimble, button, btnFig, pinShaft, GLOW, pencil, pinFlag, parcel, bigButton, spool, mannequin, scaleBeam,
   };
 })();

@@ -7,6 +7,8 @@
 // stronę. Punkty grotu liczone są na płaszczyźnie notesu (w px mapy, potem przez k), więc grafit zostaje na kartce.
 (() => {
   const R = window.NapRig;
+  // rekwizyt malowany jak część (NapRig.paintProp; bez malunku wektor)
+  const PP = (n, svg) => (window.NapRig?.paintProp || ((m, s) => (c) => (typeof s === 'function' ? s(c) : s)))(n, svg);
   if (!R || typeof R.clip !== 'function') return;
   const D = window.NpDraw;
 
@@ -429,7 +431,7 @@
     for (let t = 15.2; t <= 20.3; t = r2(t + 0.05)) cardAnim[pct(t, DUR)] = cardAt(t);
     cardAnim['0%'] = cardAt(TT);
     cardAnim['100%'] = cardAt(20.3);
-    props.card = { slot: 'toolN', svg: CARD, anim: cardAnim };
+    props.card = { slot: 'toolN', svg: PP('sc-card', CARD), anim: cardAnim };
     // ołówek w dłoni i odłożony na blat (na prawej stronie notesu, wzdłuż v)
     props.pencil = { slot: 'toolN', front: true, svg: PENCIL };
     props.penDesk = { at: [0, 0], z: 'propsB', svg: `<g transform="${plane}"><g transform="translate(10.5,9.4) rotate(-90)">${D.pencil(0, -7, 1, '#5d5868', null, true)}</g></g>` };

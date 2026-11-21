@@ -122,6 +122,17 @@
       + (R.kit?.episema ? R.kit.episema(0, 0, 0.55, 0.52) : '');
   };
 
+  // Malowana łódź (props.js, img/prop-boat: smołowane klepki, oko na dziobie, taran z brązu; dziób w +x figury): cały
+  // obraz z wnętrzem i dalszą burtą za wioślarzem (propsB), sama bliższa burta pod linią nadburcia przed nim (propsF,
+  // prop-boatFront). Nadburcie w środku łodzi na y −7 (jak art.js), dulka siedzi na nim. Rysunek łodzi z art.js
+  // (.boatb/.boatf) chowa wtedy reguła niżej. Aspis na burcie też malowana (lico drużyny z lambdą).
+  const PK = R.kit || {};
+  const PNT = !!PK.painted?.();
+  const BOAT = [-23.3, -17.9, 48, 17.34];
+  const boatB = () => '<ellipse cx="0" cy=".7" rx="27" ry="3.2" fill="rgba(235,247,252,.32)"/>' + PK.pimg('boat', BOAT);
+  const boatF = () => PK.pimg('boatFront', BOAT);
+  const aspisHungP = (c) => '<path d="M0,-4.4 L0,-3.4" stroke="#4a2e14" stroke-width=".5" stroke-linecap="round"/>' + PK.pimg(c?.tier === 'royal' ? 'aspisFaceR' : 'aspisFace', [-3.9, -3.75, 7.8, 7.5], c);
+
   // bk: skala łodzi w jednostkach postaci (1 hoplita, 1,16 peltast).
   function build(bk) {
     const P = [3.2 * bk, -7.6 * bk]; // dulka w układzie wioślarza (+x ku rufie)
@@ -211,7 +222,9 @@
       rock[pct] = `translateY(${rnd(HEAVE(u) * amp * bk)}px) rotate(${rnd(-PITCH(u) * amp)}deg)`;
     }
     const props = {
-      aspisHung: { at: [-12.5 * bk, -3.4 * bk], z: 'propsF', scale: bk, svg: aspisHung },
+      ...(PNT ? { boatB: { at: [0, 0], z: 'propsB', scale: bk, svg: boatB }, boatF: { at: [0, 0], z: 'propsF', scale: bk, svg: boatF } } : {}),
+      // malowana łódź ma niższą burtę niż art.js: tarcza wisi wyżej, cała na kadłubie
+      aspisHung: { at: [-12.5 * bk, (PNT ? -4.9 : -3.4) * bk], z: 'propsF', scale: bk, svg: PNT ? aspisHungP : aspisHung },
       oarIn: { z: 'propsB', svg: oarIn, anim: aIn },
       swirl: { z: 'propsF', svg: swirlSvg, anim: aSwirl },
       tholePin: { at: [-P[0], P[1]], z: 'propsF', scale: bk, svg: thole },
@@ -244,6 +257,7 @@
   R.css(still('sail', hero.props, '.hero') + still('sail-pom', helper.props, '.peltast'));
   // Rekwizyty innych klipów (np. dory klipu idle z act '*', który pasuje do każdej czynności) nie mają co robić w łodzi.
   R.css(`${A}.act-sail .ak-rig .ak-rp:not([class*="ak-rp-sail"]){display:none}`);
+  if (PNT) R.css(`${A}.act-sail .ak-rig>:is(.boatb,.boatf){display:none}`); // łódź malowana w rekwizytach klipu
   R.css(`${A}.act-sail .ak-rig>:is(.boatb,.boatf,.propsB,.propsF,.ak-mirror){transform-box:view-box;transform-origin:0 2px}`
     + `${A}.peltast.act-sail .ak-rig>:is(.boatb,.boatf){transform:${sc}}`
     + '@media (prefers-reduced-motion: no-preference){'

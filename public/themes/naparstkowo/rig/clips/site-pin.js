@@ -11,6 +11,8 @@
 // 20 u, więc wykrój leży na x 7–19 u, a szpilki w [11,6], [15,8], [13,8] (spec: 12, 16, 14).
 (() => {
   const R = window.NapRig;
+  // rekwizyt malowany jak część (NapRig.paintProp; bez malunku wektor)
+  const PP = (n, svg) => (window.NapRig?.paintProp || ((m, s) => (c) => (typeof s === 'function' ? s(c) : s)))(n, svg);
   const D = window.NpDraw;
   const K = window.NpSite;
   if (!R || !D || !K) return;
@@ -30,8 +32,8 @@
 
   // Papier pakowy na podłodze (rzut podłogi: równoległobok), przerywany kontur rękawa, nacięcia, linia nitki.
   const PAPER = 'M7.6,-2.6 L19.9,-2.9 L18.6,1.3 L6.3,1.5 Z';
-  const paperSvg = () => '<ellipse cx="13" cy=".9" rx="7.8" ry="1.3" fill="rgba(58,36,30,.18)"/>'
-    + `${D.olP(PAPER)}<path d="${PAPER}" fill="#d2b183" stroke="#8a6a44" stroke-width=".22" stroke-linejoin="round"/>`
+  const PAPER_SHD = '<ellipse cx="13" cy=".9" rx="7.8" ry="1.3" fill="rgba(58,36,30,.18)"/>';
+  const paperBody = () => `${D.olP(PAPER)}<path d="${PAPER}" fill="#d2b183" stroke="#8a6a44" stroke-width=".22" stroke-linejoin="round"/>`
     + '<path d="M8.6,-1.9 Q12.8,-2.9 18.3,-1.7 L17.5,.6 Q12.3,1.1 7.6,.8 Z" fill="none" stroke="#e8705a" stroke-width=".22" stroke-dasharray=".6 .38"/>'
     + '<path d="M9.6,-.4 L16.6,-.6" stroke="#7f549e" stroke-width=".14" stroke-dasharray="1 .3 .2 .3"/>'
     + '<path d="M12.6,-2.36 l.2,.3 l.2,-.3 M12.1,.9 l.2,-.3 l.2,.3" fill="none" stroke="#8a6a44" stroke-width=".14"/>'
@@ -158,14 +160,14 @@
     v: 1,
     dur: DUR,
     props: {
-      paper: { z: 'propsB', svg: paperSvg, anim: props.paper.anim },
+      paper: { z: 'propsB', svg: ((p) => (c) => PAPER_SHD + p(c))(PP('sp-paper', paperBody())), anim: props.paper.anim },
       s0: { z: 'propsF', at: PINS[0], svg: stuckPin(0) },
       s2: { z: 'propsF', at: PINS[2], svg: stuckPin(2) },
       s1: { z: 'propsF', at: PINS[1], svg: stuckPin(1) },
       h0: { slot: 'toolN', front: true, svg: handPin(0) },
       h1: { slot: 'toolN', front: true, svg: handPin(1) },
       h2: { slot: 'toolN', front: true, svg: handPin(2) },
-      cush: { slot: 'toolF', front: true, svg: cushSvg },
+      cush: { slot: 'toolF', front: true, svg: PP('sp-cush', cushSvg()) },
     },
     keys,
   });

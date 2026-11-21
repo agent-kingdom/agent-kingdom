@@ -170,6 +170,8 @@
   // Skytale w układzie dłoni (pięść: oś laski wzdłuż +x dłoni, środek w chwycie): drewniany wałek 5 u z gałkami,
   // rzemień nawinięty spiralnie (jasne i ciemne pasy na przemian).
   function skytale() {
+    // malowana laska (props.js, img/prop-skytale) obrócona wzdłuż +x dłoni; bez malunku wektor niżej
+    if (R.kit?.painted?.()) return `<g transform="translate(0,.1) rotate(-90)">${R.kit.pimg('skytale', [-0.48, -3.0, 0.96, 6.0])}</g>`;
     let wrap = '';
     for (let x = -1.7; x < 1.75; x += 0.5) wrap += `M${round(x)},-.42 L${round(x + 0.32)},.42 `;
     return '<g transform="translate(0,.1)"><rect x="-2.5" y="-.36" width="5" height=".72" rx=".3" fill="#7a4e24" stroke="#3a2412" stroke-width=".12"/>'

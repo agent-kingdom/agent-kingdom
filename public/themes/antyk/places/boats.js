@@ -1,6 +1,8 @@
 'use strict';
 // Przystań łodzi (sieć i przeglądarka): szopa na łodzie z pochylnią, sieci na tyczkach, drewniany pomost
 // z trzema łodziami zwiadowców i ogniem sygnałowym na kamiennym słupie. Z pomostu wypływa się na morze.
+// Łódź na kozłach, łódź na piasku, wiosła, liny, kosze, sieć, smoła, kotwica i kołowrót są malowane (art.js,
+// img/blb-*.webp); przycumowane łodzie zostają wektorem (kołyszą się). Bez obrazów wektor.
 (() => {
   const WL = -8; // poziom wody pod pomostem (px)
   // Przycumowane łodzie stoją od południa pomostu (przed nim, zawsze widoczne), dziobem ku otwartemu morzu,
@@ -13,7 +15,7 @@
     sub: 'sieć i przeglądarka',
     plot: [5, 5],
     ground: [{ rect: [0, 0, 5, 5], type: 'sand' }],
-    block: [[1, 0, 4, 2], [0, 2, 2, 1], [0, 3, 2, 1], [9, 3, 1, 1]],
+    block: [[1, 0, 4, 2], [0, 2, 2, 1], [0, 3, 2, 1], [9, 3, 1, 1], [0, 4, 1, 1]], // [0,4]: łódź na piasku
     walk: [[5, 3, 5, 1]],
     water: [[5, 0, 7, 3], [5, 4, 6, 1]],
     door: [2, 4],
@@ -80,7 +82,8 @@
       }
       // Kamienie przy brzegu i zwój liny na piasku.
       for (const [x, y, k] of [[4.85, 2.25, 0.55], [4.9, 4.6, 0.6], [4.7, 2.7, 0.4], [4.88, 0.25, 0.5]]) g += A.rock(x0 + x, y0 + y, k);
-      g += ell(P(4.5, 3.55), 6.5, 2.8, 'none', ' stroke="#7b5a33" stroke-width="2"') + ell(P(4.5, 3.55), 3.2, 1.4, 'none', ' stroke="#7b5a33" stroke-width="1.5"');
+      if (A.blbHas?.('rope')) g += A.blb('rope', P(4.5, 3.6), 9, { shadow: 7 });
+      else g += ell(P(4.5, 3.55), 6.5, 2.8, 'none', ' stroke="#7b5a33" stroke-width="2"') + ell(P(4.5, 3.55), 3.2, 1.4, 'none', ' stroke="#7b5a33" stroke-width="1.5"');
       out.push({ ground: true, s: g });
 
       // ---------- szopa na łodzie: kamienny parter z ciosów, drewniane piętro, dach z dachówką ----------
@@ -122,9 +125,11 @@
         s += poly(fR(Xs, ya + 0.16, Ys - 0.16, 6, 13), '#3a2a1c');
         {
           const c = P(Xs, ya + d / 2, 6);
-          s += `<path d="M${n1(c[0] - 10)},${n1(c[1] - 20)} Q${n1(c[0] - 9)},${n1(c[1] - 6)} ${n1(c[0])},${n1(c[1] - 3)} Q${n1(c[0] + 9)},${n1(c[1] - 6)} ${n1(c[0] + 10)},${n1(c[1] - 20)} Z" fill="#7a4e28" stroke="#4a2e14" stroke-width=".8"/>`;
-          s += `<path d="M${n1(c[0] - 10)},${n1(c[1] - 20)} L${n1(c[0] + 10)},${n1(c[1] - 20)} L${n1(c[0] + 9.6)},${n1(c[1] - 17.2)} L${n1(c[0] - 9.6)},${n1(c[1] - 17.2)} Z" fill="#b39e6e"/>`;
-          s += `<path d="M${n1(c[0])},${n1(c[1] - 3)} L${n1(c[0])},${n1(c[1] - 27)} Q${n1(c[0] + 1)},${n1(c[1] - 31)} ${n1(c[0] + 4.5)},${n1(c[1] - 31)}" fill="none" stroke="#4a2e14" stroke-width="1.8" stroke-linecap="round"/>`;
+          // malowany dziób łodzi na pochylni (art.js, img/blb-boatF.webp), przyciemniony półmrokiem szopy
+          if (A.blbHas?.('boatF')) s += A.blb('boatF', [c[0], c[1] + 1], 30) + poly(fR(Xs, ya + 0.16, Ys - 0.16, 6, ZW - 4), 'rgba(20,12,6,.28)');
+          else s += `<path d="M${n1(c[0] - 10)},${n1(c[1] - 20)} Q${n1(c[0] - 9)},${n1(c[1] - 6)} ${n1(c[0])},${n1(c[1] - 3)} Q${n1(c[0] + 9)},${n1(c[1] - 6)} ${n1(c[0] + 10)},${n1(c[1] - 20)} Z" fill="#7a4e28" stroke="#4a2e14" stroke-width=".8"/>`;
+          if (!A.blbHas?.('boatF')) s += `<path d="M${n1(c[0] - 10)},${n1(c[1] - 20)} L${n1(c[0] + 10)},${n1(c[1] - 20)} L${n1(c[0] + 9.6)},${n1(c[1] - 17.2)} L${n1(c[0] - 9.6)},${n1(c[1] - 17.2)} Z" fill="#b39e6e"/>`
+            + `<path d="M${n1(c[0])},${n1(c[1] - 3)} L${n1(c[0])},${n1(c[1] - 27)} Q${n1(c[0] + 1)},${n1(c[1] - 31)} ${n1(c[0] + 4.5)},${n1(c[1] - 31)}" fill="none" stroke="#4a2e14" stroke-width="1.8" stroke-linecap="round"/>`;
         }
         for (const y of [ya - 0.02, Ys - 0.2]) {
           s += boxM(Xs - 0.06, y, 0.22, 0.22, ZW - 10, '#d6c9a8', 6, 'stone');
@@ -138,7 +143,9 @@
           s += poly([P(Xg, ya - 0.22, ZW), P(Xg, Ys + 0.22, ZW), P(Xg, ya + d / 2, ZW + 28)], 'url(#plankR)');
           s += seg(P(Xg, ya - 0.22, ZW), P(Xg, Ys + 0.22, ZW), '#4a2e14', 1.8);
           const e = P(Xg, ya + d / 2, ZW + 10);
-          s += ell(e, 5.4, 3.2, '#efe3c6', ' stroke="#4a2e14" stroke-width=".8"') + ell(e, 2, 2, '#1d1712');
+          // w szczycie terakotowy medalion z delfinem (malowany) zamiast wielkiego oka; bez obrazu małe oko
+          if (A.blbHas?.('medD')) s += A.blbWall('medD', e, 13, 'R');
+          else s += ell(e, 2.7, 1.6, '#efe3c6', ' stroke="#4a2e14" stroke-width=".6"') + ell(e, 1, 1, '#1d1712');
           const r = P(Xg, ya + d / 2, ZW + 28);
           s += `<path d="M${n1(r[0] - 2)},${n1(r[1])} C${n1(r[0] - 3)},${n1(r[1] - 8)} ${n1(r[0] + 6)},${n1(r[1] - 12)} ${n1(r[0] + 9)},${n1(r[1] - 6)} C${n1(r[0] + 6)},${n1(r[1] - 8)} ${n1(r[0] + 2)},${n1(r[1] - 6)} ${n1(r[0] + 2)},${n1(r[1])} Z" fill="#c99a45" stroke="#8a6125" stroke-width=".6"/>`;
           for (let t = 0.1; t < w + 0.2; t += 0.3) {
@@ -150,7 +157,9 @@
       }
 
       // ---------- kołowrót przy pochylni ----------
-      {
+      if (A.blbHas?.('winch')) {
+        out.push({ d: D(4.75, 1.95), s: A.blb('winch', P(4.74, 2.02), 19, { shadow: 9 }) + seg(P(4.72, 1.89, 11), P(4.72, 1.4, 6), '#8a7650', 0.8) });
+      } else {
         let s = A.shadow(P(4.7, 1.95), 7, 2.6);
         s += box(4.55, 1.85, 0.08, 0.08, 14, '#5a3b1c') + box(4.85, 1.85, 0.08, 0.08, 14, '#5a3b1c');
         s += seg(P(4.55, 1.89, 13), P(4.93, 1.89, 13), '#8b5a2b', 4.5);
@@ -164,7 +173,10 @@
       BOATS.forEach(([bx, by], i) => {
         const [sx, sy] = P(bx, by, WL);
         const K = 1.45;
-        let s = `<g class="moored m${i}"><g class="bob"><g transform="translate(${n1(sx)},${n1(sy)}) scale(${K})">${A.boatBack(PAINT[i])}${oarsIn}${hull(PAINT[i])}</g></g>`;
+        // Malowana łódź z klipu rejsu (img/prop-boat.webp, ta sama ramka co w rig/clips/sail.js), żeby łódź przycumowana
+        // i wypływająca wyglądały tak samo; zwykły <image> (kołysze się, zostaje poza wypiekiem). Bez obrazu wektor.
+        const body = A.blbHas?.('mboat') ? A.blbImage('mboat', -23.3, -17.9, 48, 17.34) + oarsIn : A.boatBack(PAINT[i]) + oarsIn + hull(PAINT[i]);
+        let s = `<g class="moored m${i}"><g class="bob"><g transform="translate(${n1(sx)},${n1(sy)}) scale(${K})">${body}</g></g>`;
         // Liny z rufy i dziobu do pachołków na południowej krawędzi pomostu.
         s += curve([sx - 19 * K, sy - 6.5 * K], P(bx - 0.35, 3.93, 5), 3) + curve([sx + 19 * K, sy - 9.5 * K], P(bx + 0.62, 3.93, 5), 3);
         s += '</g>';
@@ -182,6 +194,14 @@
         const bx = 9.72;
         const by = 3.5;
         let s = A.shadow(P(bx, by), 9, 3.5);
+        // malowany słup z misą z brązu (art.js, img/blb-pillar.webp); ogień i dym zostają wektorem (ruszają się)
+        if (A.blbHas?.('pillar')) {
+          const PH = 52;
+          s += A.blb('pillar', P(bx, by + 0.06), PH);
+          const t = P(bx, by + 0.06, PH - 0.06 * PH);
+          s += A.fire([t[0], t[1] + 1], 1.05) + A.smoke([t[0] + 2, t[1] - 20]);
+          out.push({ d: D(bx, by) + 0.1, s });
+        } else {
         s += boxM(bx - 0.25, by - 0.25, 0.5, 0.5, 6, '#9c907c', 0, 'stone');
         s += boxM(bx - 0.18, by - 0.18, 0.36, 0.36, 34, '#b9ab8e', 6, 'stone');
         s += box(bx - 0.23, by - 0.23, 0.46, 0.46, 3, '#cfc3a8', 40);
@@ -191,6 +211,7 @@
         s += A.fire([t[0], t[1] - 5], 1.05);
         s += A.smoke([t[0] + 2, t[1] - 26]);
         out.push({ d: D(bx, by) + 0.1, s });
+        }
       }
 
       // ---------- sieci rybackie suszące się na tyczkach ----------
@@ -217,7 +238,12 @@
       }
 
       // ---------- łódź do góry dnem na kozłach (smołowanie) i kociołek ze smołą ----------
-      {
+      if (A.blbHas?.('hullup')) {
+        let s = sh(0.3, 3.35, 1.5, 0.5, 18, 0.18);
+        s += A.blb('hullup', P(1.12, 3.78), 46, { ax: 0.5 });
+        out.push({ d: D(1.05, 3.6), s });
+        if (A.blbHas('pitch')) out.push({ d: D(2.0, 3.25), s: A.blb('pitch', P(2.0, 3.3), 13, { shadow: 6 }) });
+      } else {
         let s = sh(0.3, 3.35, 1.5, 0.5, 18, 0.18);
         for (const x of [0.6, 1.45]) s += seg(P(x, 3.4), P(x, 3.6, 11), '#5a3b1c', 1.8) + seg(P(x, 3.8), P(x, 3.6, 11), '#5a3b1c', 1.8) + seg(P(x, 3.42, 11), P(x, 3.78, 11), '#6b4421', 2);
         const [sx, sy] = P(1.02, 3.6, 12);
@@ -234,24 +260,33 @@
         let b = '';
         for (const [x, y] of [[4.25, 2.3], [4.5, 2.5]]) {
           const q = P(x, y);
+          const img = A.blb?.('basket', [q[0], q[1] + 1], 12, { shadow: 5.5 });
+          if (img) { b += img; continue; }
           b += ell(q, 5.5, 2.3, 'rgba(30,20,8,.25)') + `<path d="M${n1(q[0] - 5)},${n1(q[1] - 9)} L${n1(q[0] + 5)},${n1(q[1] - 9)} L${n1(q[0] + 4)},${n1(q[1])} L${n1(q[0] - 4)},${n1(q[1])} Z" fill="#b39060"/>`
             + `<path d="M${n1(q[0] - 4.6)},${n1(q[1] - 6)} H${n1(q[0] + 4.6)} M${n1(q[0] - 4.3)},${n1(q[1] - 3)} H${n1(q[0] + 4.3)}" stroke="#7a5a34" stroke-width=".8"/>` + ell([q[0], q[1] - 9], 5, 1.8, '#8a6b3c');
         }
         out.push({ d: D(4.38, 2.4), s: b });
         // Suszarnia ryb: rama z wiszącymi rybami.
         let f = A.shadow(P(2.6, 2.35), 12, 3);
-        f += seg(P(2.2, 2.3), P(2.2, 2.3, 26), '#6b4421', 1.8) + seg(P(3.0, 2.3), P(3.0, 2.3, 26), '#6b4421', 1.8) + seg(P(2.15, 2.3, 25), P(3.05, 2.3, 25), '#7a5230', 1.6);
-        for (let i = 0; i < 6; i++) {
+        if (A.blbHas?.('fishes')) f += A.blb('fishes', P(2.6, 2.36), 27);
+        else f += seg(P(2.2, 2.3), P(2.2, 2.3, 26), '#6b4421', 1.8) + seg(P(3.0, 2.3), P(3.0, 2.3, 26), '#6b4421', 1.8) + seg(P(2.15, 2.3, 25), P(3.05, 2.3, 25), '#7a5230', 1.6);
+        if (!A.blbHas?.('fishes')) for (let i = 0; i < 6; i++) {
           const q = P(2.3 + i * 0.12, 2.3, 24);
           f += seg(q, [q[0], q[1] + 2], '#6b5233', 0.6) + `<path d="M${n1(q[0])},${n1(q[1] + 2)} q-2,4 0,9 q2,-5 0,-9 Z M${n1(q[0] - 1.5)},${n1(q[1] + 12)} l1.5,-1.5 l1.5,1.5 Z" fill="${i % 2 ? '#b9b2a2' : '#a59d8b'}"/>`;
         }
         out.push({ d: D(2.6, 2.3), s: f });
         const an = P(0.5, 4.5);
-        out.push({ d: D(0.5, 4.5), s: ell(an, 7, 2.6, 'rgba(30,20,8,.25)') + `<path d="M${n1(an[0] - 6)},${n1(an[1])} Q${n1(an[0] - 7)},${n1(an[1] - 10)} ${n1(an[0])},${n1(an[1] - 12)} Q${n1(an[0] + 7)},${n1(an[1] - 10)} ${n1(an[0] + 6)},${n1(an[1])} Z" fill="#a39a88"/><path d="M${n1(an[0] + 1)},${n1(an[1])} Q${n1(an[0] + 7)},${n1(an[1] - 10)} ${n1(an[0])},${n1(an[1] - 12)} Q${n1(an[0] + 6)},${n1(an[1] - 10)} ${n1(an[0] + 6)},${n1(an[1])} Z" fill="#8c8474"/>` + ell([an[0], an[1] - 7], 2, 2, '#5a5248') });
+        if (A.blbHas?.('anchor')) {
+          out.push({ d: D(0.5, 4.5), s: A.blb('beached', P(0.62, 4.62), 30, { shadow: 0 }) });
+          out.push({ d: D(1.55, 4.0), s: A.blb('anchor', P(1.6, 4.02), 11, { shadow: 7 }) });
+          if (A.blbHas('net')) out.push({ d: D(1.5, 2.62), s: A.blb('net', P(1.45, 2.7), 12) });
+        } else out.push({ d: D(0.5, 4.5), s: ell(an, 7, 2.6, 'rgba(30,20,8,.25)') + `<path d="M${n1(an[0] - 6)},${n1(an[1])} Q${n1(an[0] - 7)},${n1(an[1] - 10)} ${n1(an[0])},${n1(an[1] - 12)} Q${n1(an[0] + 7)},${n1(an[1] - 10)} ${n1(an[0] + 6)},${n1(an[1])} Z" fill="#a39a88"/><path d="M${n1(an[0] + 1)},${n1(an[1])} Q${n1(an[0] + 7)},${n1(an[1] - 10)} ${n1(an[0])},${n1(an[1] - 12)} Q${n1(an[0] + 6)},${n1(an[1] - 10)} ${n1(an[0] + 6)},${n1(an[1])} Z" fill="#8c8474"/>` + ell([an[0], an[1] - 7], 2, 2, '#5a5248') });
       }
 
       // ---------- wiosła oparte o ścianę szopy ----------
-      {
+      if (A.blbHas?.('oars')) {
+        out.push({ d: D(3.72, 2.0), s: A.blb('oars', P(3.72, 2.08), 46, { shadow: 6 }) });
+      } else {
         let s = '';
         for (const [x, lean] of [[3.55, 0.12], [3.72, 0.1], [3.9, 0.14]]) {
           const b = P(x, 2.05);
@@ -261,6 +296,8 @@
         out.push({ d: D(3.72, 2.0), s });
       }
 
+      // dachówka szopy zwietrzała (art.js: data-akw -> akm-tileW)
+      if (A.blbWeather) for (const p of out) p.s = A.blbWeather(p.s);
       return out;
     },
   };

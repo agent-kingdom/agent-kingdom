@@ -1,5 +1,7 @@
 'use strict';
 // Przystań (git i wdrożenia): kamienne nabrzeże, magazyn, molo z żurawiem i trirema przycumowana przy molo.
+// Wózek z amforami, bele, stojak z amforami, pachołki, stół zarządcy, deski, liny i szyld z kotwicą są malowane
+// (art.js, img/blb-*.webp); bez obrazów wektor.
 (() => {
   const WL = -10; // poziom wody pod nabrzeżem (px)
   const SHIP = { xs: 6.9, xe: 12.7, yc: 3.78, zg: 8 };
@@ -62,7 +64,8 @@
       // Cienie żurawia i stosów.
       g += sh(10.65, 2.1, 1.2, 0.8, 30, 0.2) + sh(4.05, 0.25, 1.0, 0.9, 46, 0.2) + sh(5.0, 0.15, 0.8, 0.8, 30, 0.18);
       // Zwój liny przy krawędzi nabrzeża.
-      g += ell(P(5.35, 2.05), 7, 3, 'none', ' stroke="#7b5a33" stroke-width="2"') + ell(P(5.35, 2.05), 3.6, 1.6, 'none', ' stroke="#7b5a33" stroke-width="1.6"');
+      if (A.blbHas?.('rope2')) g += A.blb('rope2', P(5.35, 2.1), 9, { shadow: 7 });
+      else g += ell(P(5.35, 2.05), 7, 3, 'none', ' stroke="#7b5a33" stroke-width="2"') + ell(P(5.35, 2.05), 3.6, 1.6, 'none', ' stroke="#7b5a33" stroke-width="1.6"');
       out.push({ ground: true, s: g });
 
       // ---------- magazyn: kamienny parter, drewniane piętro, dach z dachówką ----------
@@ -114,16 +117,23 @@
           const q = P(xa + 2.03, Yf + 0.44, 60);
           s += `<path d="M${n1(q[0] - 4.5)},${n1(q[1] + 1)} Q${n1(q[0] - 5.5)},${n1(q[1] + 9)} ${n1(q[0])},${n1(q[1] + 10)} Q${n1(q[0] + 5.5)},${n1(q[1] + 9)} ${n1(q[0] + 4.5)},${n1(q[1] + 1)} Z" fill="#d8c79d" stroke="#9c8a62" stroke-width=".7"/>`;
         }
-        // Wielkie wrota w kamiennym portalu z frontonem, otwarte, z towarem w ciemnym wnętrzu.
-        s += poly(fL(Ys, xa + 1.05, xa + 2.15, 6, 54), '#e2d6bb');
-        s += poly(fL(Ys + 0.005, xa + 1.05, xa + 1.15, 6, 54), '#d2c4a4') + poly(fL(Ys + 0.005, xa + 2.05, xa + 2.15, 6, 54), '#d2c4a4');
+        // Wielkie wrota w ciężkim portalu: kamienne węgary i drewniane nadproże z wystającymi końcami belek,
+        // otwarte, z towarem w ciemnym wnętrzu; obok malowany szyld z kotwicą.
+        s += poly(fL(Ys + 0.005, xa + 1.0, xa + 1.16, 6, 49), '#b3a283') + poly(fL(Ys + 0.005, xa + 1.0, xa + 1.16, 6, 49), 'url(#stoneL)');
+        s += poly(fL(Ys + 0.005, xa + 2.04, xa + 2.2, 6, 49), '#b3a283') + poly(fL(Ys + 0.005, xa + 2.04, xa + 2.2, 6, 49), 'url(#stoneL)');
+        for (const t of [1.0, 2.2]) s += seg(P(xa + t, Ys + 0.006, 6), P(xa + t, Ys + 0.006, 49), 'rgba(60,44,24,.45)', 0.8);
         s += poly(fL(Ys, xa + 1.15, xa + 2.05, 6, 49), '#22170e');
         s += poly(fL(Ys, xa + 1.15, xa + 2.05, 6, 16), '#3a2a1c');
         s += A.box(x0 + xa + 1.3, y0 + Ys - 0.32, 0.26, 0.24, 11, '#7a5a34', 6) + A.box(x0 + xa + 1.66, y0 + Ys - 0.34, 0.22, 0.22, 9, '#6b4c2c', 6);
-        s += poly([P(xa + 1.0, Ys + 0.01, 54), P(xa + 2.2, Ys + 0.01, 54), P(xa + 1.6, Ys + 0.01, 61)], '#e8dcc2') + pl([P(xa + 1.0, Ys + 0.01, 54), P(xa + 1.6, Ys + 0.01, 61), P(xa + 2.2, Ys + 0.01, 54)], '#b9a986', 0.9);
-        {
-          const c = P(xa + 1.6, Ys + 0.01, 51.5);
-          s += `<path d="M${n1(c[0] - 4)},${n1(c[1] - 1)} Q${n1(c[0])},${n1(c[1] + 2.5)} ${n1(c[0] + 4)},${n1(c[1] - 1)} M${n1(c[0])},${n1(c[1] - 2.6)} V${n1(c[1] + 1.4)}" stroke="#8a7a5c" stroke-width=".9" fill="none"/>`;
+        // nadproże: belka dębowa (czoło, spód w cieniu), końce belek wystają za węgary
+        s += poly(fL(Ys + 0.04, xa + 0.88, xa + 2.32, 49, 55), '#6b4626') + poly(fL(Ys + 0.04, xa + 0.88, xa + 2.32, 49, 55), 'url(#plankL)');
+        s += poly([P(xa + 0.88, Ys + 0.04, 55), P(xa + 2.32, Ys + 0.04, 55), P(xa + 2.32, Ys - 0.04, 55), P(xa + 0.88, Ys - 0.04, 55)], '#8a6038');
+        s += seg(P(xa + 0.88, Ys + 0.04, 49), P(xa + 2.32, Ys + 0.04, 49), '#3a2412', 1.1);
+        for (const t of [0.88, 2.32]) s += poly(fR(xa + t, Ys - 0.04, Ys + 0.04, 49, 55), '#4e321a');
+        if (A.blbHas?.('sign')) s += A.blbWall('sign', P(xa + 2.62, Ys + 0.02, 40), 17, 'L');
+        else {
+          const c = P(xa + 1.6, Ys + 0.05, 52);
+          s += `<path d="M${n1(c[0] - 4)},${n1(c[1] - 1)} Q${n1(c[0])},${n1(c[1] + 2.5)} ${n1(c[0] + 4)},${n1(c[1] - 1)} M${n1(c[0])},${n1(c[1] - 2.6)} V${n1(c[1] + 1.4)}" stroke="#c9b48a" stroke-width=".9" fill="none"/>`;
         }
         // Skrzydła wrót odchylone na ścianę.
         for (const [a, b] of [[0.7, 1.05], [2.15, 2.5]]) {
@@ -161,14 +171,21 @@
       };
       {
         let s = '';
-        s += crate(4.1, 0.3) + crate(4.56, 0.3, 0.44, 15, 0, '#9a6a36') + crate(4.1, 0.76, 0.44, 15, 0, '#9a6a36') + crate(4.56, 0.76);
-        s += crate(4.3, 0.5, 0.44, 15, 15, '#b07f48') + crate(4.33, 0.53, 0.38, 13, 30, '#9a6a36');
+        if (A.blbHas?.('bales')) {
+          s += A.blb('bales', P(4.38, 0.72), 30, { shadow: 12 });
+          s += A.crate(x0 + 4.78, y0 + 0.62, 0.42) + A.crate(x0 + 4.72, y0 + 1.02, 0.44);
+        } else {
+          s += crate(4.1, 0.3) + crate(4.56, 0.3, 0.44, 15, 0, '#9a6a36') + crate(4.1, 0.76, 0.44, 15, 0, '#9a6a36') + crate(4.56, 0.76);
+          s += crate(4.3, 0.5, 0.44, 15, 15, '#b07f48') + crate(4.33, 0.53, 0.38, 13, 30, '#9a6a36');
+        }
         out.push({ d: D(4.6, 0.8), s });
         // Stojak z amforami (dwie kozły i belka).
-        let r = '';
+        let r = A.blb?.('arack', P(5.42, 0.72), 24, { shadow: 14 }) || '';
+        if (!r) {
         for (const y of [0.22, 0.88]) r += seg(P(5.05, y), P(5.4, y, 24), '#6b4421', 1.8) + seg(P(5.75, y), P(5.4, y, 24), '#6b4421', 1.8);
         r += seg(P(5.4, 0.2, 24), P(5.4, 0.9, 24), '#5a3b1c', 2);
         for (const [ax, ay, c] of [[5.2, 0.38, '#b5602f'], [5.52, 0.36, '#9a4e2a'], [5.22, 0.68, '#9a4e2a'], [5.55, 0.66, '#b5602f']]) r += A.amphora(x0 + ax, y0 + ay, 1.05, c);
+        }
         out.push({ d: D(5.4, 0.62), s: r });
         // Worki z ziarnem pod ścianą.
         let w = '';
@@ -188,13 +205,15 @@
       // ---------- przód nabrzeża: niskie rzeczy, które nie zasłaniają pracy ----------
       {
         // Wózek z amforami.
-        let s = '';
+        let s = A.blb?.('cart', P(4.62, 3.95), 27, { shadow: 16 }) || '';
+        if (!s) {
         s += A.wheel(x0 + 4.75, y0 + 3.47, 7, 0.2, '#5a3b1c');
         s += A.box(x0 + 4.25, y0 + 3.45, 1.0, 0.5, 3, '#7a5230', 7);
         s += A.box(x0 + 4.25, y0 + 3.45, 1.0, 0.05, 6, '#6b4421', 10) + A.box(x0 + 4.25, y0 + 3.9, 1.0, 0.05, 6, '#6b4421', 10);
         s += seg(P(4.25, 3.6, 9), P(3.8, 3.6, 3), '#6b4421', 1.8) + seg(P(4.25, 3.8, 9), P(3.8, 3.8, 3), '#6b4421', 1.8);
         for (const [ax, ay] of [[4.45, 3.6], [4.75, 3.6], [5.05, 3.6], [4.6, 3.8], [4.9, 3.8]]) s += lift(A.amphora(x0 + ax, y0 + ay, 0.85, '#a9562b').replace(/<ellipse[^>]*\/>/, ''), 10);
         s += A.wheel(x0 + 4.75, y0 + 3.97, 7, 0.2, '#6b4421');
+        }
         out.push({ d: D(4.75, 3.7), s });
         // Amfory stojące przy krawędzi nabrzeża i pachołek.
         let r = '';
@@ -203,7 +222,8 @@
         out.push({ d: D(5.82, 3.4), s: bollard(5.82, 3.4) });
         out.push({ d: D(0.55, 3.4), s: barrel(0.5, 3.35) + barrel(0.78, 3.62) });
         // Stół zarządcy portu: tabliczka, waga i stołek — tu spisuje się ładunek.
-        {
+        if (A.blbHas?.('table')) out.push({ d: D(1.05, 2.95), s: A.blb('table', P(1.0, 3.14), 28, { shadow: 14 }) });
+        else {
           let r = A.shadow(P(1.05, 2.95), 14, 5);
           r += box(0.8, 2.78, 0.04, 0.04, 13, '#5a3b1c') + box(1.26, 2.78, 0.04, 0.04, 13, '#5a3b1c') + box(0.8, 3.08, 0.04, 0.04, 13, '#5a3b1c') + box(1.26, 3.08, 0.04, 0.04, 13, '#5a3b1c');
           r += boxM(0.76, 2.74, 0.58, 0.4, 2.5, '#8b5a2b', 13, 'plank', 'plank');
@@ -216,7 +236,8 @@
           out.push({ d: D(1.05, 2.95), s: r });
         }
         // Stos desek na naprawy przy bramie (nisko, z lewej strony wejścia).
-        {
+        if (A.blbHas?.('timber')) out.push({ d: D(1.4, 4.65), s: A.blb('timber', P(1.42, 4.92), 23, { shadow: 15 }) });
+        else {
           let r = sh(1.0, 4.45, 0.85, 0.4, 10, 0.18);
           for (let k = 0; k < 4; k++) r += boxM(1.0 + (k % 2) * 0.04, 4.45 + 0.02 * k, 0.85, 0.36, 2.6, k % 2 ? '#a07a4f' : '#8f6a42', k * 2.6, 'plank');
           r += box(1.08, 4.45, 0.06, 0.38, 2, '#5a3b1c', 10.4) + box(1.68, 4.45, 0.06, 0.38, 2, '#5a3b1c', 10.4);
@@ -274,6 +295,16 @@
         // Wiosło sterowe przy rufie.
         s += seg(S(0.1, 0.85, zg + 14), A.iso(x0 + xs + 0.15, Yc + 0.78, WL - 2), '#5a3b1c', 2);
         s += poly([A.iso(x0 + xs + 0.2, Yc + 0.73, WL + 2), A.iso(x0 + xs + 0.1, Yc + 0.8, WL - 2), A.iso(x0 + xs + 0.22, Yc + 0.84, WL - 6), A.iso(x0 + xs + 0.3, Yc + 0.76, WL - 3)], '#6b4421');
+        // Malowana trirema (art.js, img/blb-trireme.webp): taranem w punkcie dziobu na linii wody, rufa przy xs; zwykły
+        // <image>, bo kołysząca się grupa zostaje w DOM poza wypiekiem. Bez obrazu — wektor A.trireme z pokładem.
+        if (A.blbHas?.('trireme')) {
+          const bow = A.iso(x0 + xe - 0.05, Yc + 0.05, WL + 1);
+          const stern = A.iso(x0 + xs + 0.12, Yc, WL + 2);
+          const k = (bow[0] - stern[0]) / (1316 - 380); // px arkusza: taran (1316, 918), rufa na wodzie (380, 455)
+          const w = 1047 * k;
+          const h = 823 * k;
+          s = A.blbImage('trireme', bow[0] - w, bow[1] - h, w, h);
+        }
         out.push({ d: D((xs + xe) / 2, yc), s: `<g class="bob">${s}</g>` });
         // Trap z molo na burtę i liny cumownicze.
         const ga = 7.3;
@@ -306,8 +337,17 @@
         const W2 = '#8b5a2b';
         const W3 = '#6b4421';
         let s = '';
+        // Malowany żuraw (art.js, img/blb-crane.webp, odbity: kozioł wychyla się ku statkowi): bloczek na szczycie
+        // kozła trafia w ten sam punkt co w wektorze, więc lina i ładunek (hoist) zostają bez zmian.
+        const CR = A.blbHas?.('crane');
+        if (CR) {
+          const tp = P(10.95, 3.62, 106);
+          const h = 88;
+          const w = (h * 312) / 300;
+          s += A.blb('crane', [tp[0] - (1 - 0.934) * w + w / 2, tp[1] - 0.147 * h + h], h, { flip: true, shadow: 0 });
+        }
         // Podest z desek.
-        s += boxM(10.62, 2.1, 1.3, 0.8, 4, '#7a5230', 0, 'plank', 'plank');
+        if (!CR) s += boxM(10.62, 2.1, 1.3, 0.8, 4, '#7a5230', 0, 'plank', 'plank');
         // Koło deptakowe (oś wzdłuż y, koło w płaszczyźnie x–z), na końcu podestu.
         const cx = 11.48;
         const cz = 27;
@@ -322,6 +362,8 @@
         };
         const back = ring(2.3);
         const front = ring(2.62);
+        const tip = P(10.95, 3.62, 106);
+        if (!CR) {
         // Kozły osi.
         for (const y of [2.22, 2.7]) s += seg(P(cx - 0.32, y, 4), P(cx, y, cz), W3, 2.4) + seg(P(cx + 0.32, y, 4), P(cx, y, cz), W3, 2.4);
         s += `<polygon points="${A.pts(back)}" fill="none" stroke="${shade(W2, -0.3)}" stroke-width="2.6"/>`;
@@ -331,13 +373,13 @@
         for (let i = 0; i < 24; i += 4) s += seg(front[i], front[(i + 12) % 24], W3, 1.4);
         s += seg(P(cx, 2.22, cz), P(cx, 2.72, cz), '#45464e', 2.6);
         // Kozioł z dwóch belek wychylony nad pokład statku.
-        const tip = P(10.95, 3.62, 106);
         s += seg(P(10.75, 2.82, 4), tip, '#7a5230', 3.6) + seg(P(11.2, 2.82, 4), tip, W2, 3.6);
         s += seg(P(10.79, 3.05, 34), P(11.17, 3.05, 34), W3, 2.2) + seg(P(10.84, 3.3, 66), P(11.08, 3.3, 66), W3, 2);
         // Odciąg do pachołka na molo i lina od bloczka do koła.
         s += seg(tip, P(10.68, 2.08, 3), '#4a3a2a', 0.9);
         s += seg(tip, P(cx - 0.12, 2.46, cz + 4), '#3d2a18', 0.9);
         s += ell(tip, 2.6, 2.6, '#5a3b1c');
+        }
         // Lina i ładunek nad lukiem (rusza się, gdy ktoś pracuje).
         const zl = 34;
         const bot = P(10.95, 3.62, zl);
@@ -350,11 +392,15 @@
         out.push({ d: D(11.3, 3.1), s });
       }
 
+      // dachówka magazynu zwietrzała od soli (art.js: data-akw -> akm-tileW)
+      if (A.blbWeather) for (const p of out) p.s = A.blbWeather(p.s);
       return out;
 
       // ---------- drobne rekwizyty ----------
       function bollard(x, y) {
         const q = P(x, y);
+        const img = A.blb?.('bollard', [q[0], q[1] + 1], 10, { shadow: 4.2 });
+        if (img) return img;
         return ell([q[0], q[1]], 4.2, 2, 'rgba(40,28,12,.25)')
           + `<rect x="${n1(q[0] - 2.8)}" y="${n1(q[1] - 8)}" width="5.6" height="8" fill="#6f665a"/><rect x="${n1(q[0] + 0.6)}" y="${n1(q[1] - 8)}" width="2.2" height="8" fill="#5c544a"/>`
           + ell([q[0], q[1] - 8], 3.6, 1.8, '#8f8574');
@@ -373,6 +419,7 @@
         // Herma Posejdona na kamiennym słupku, z trójzębem i wieńcem.
         const q = P(x, y);
         let s = A.shadow([q[0] - 6, q[1]], 9, 3.5);
+        if (A.blbHas?.('pherm')) return s + A.blb('pherm', [q[0], q[1] + 2], 40);
         s += A.box(x0 + x - 0.2, y0 + y - 0.2, 0.4, 0.4, 5, '#b9ab8e');
         s += A.box(x0 + x - 0.13, y0 + y - 0.13, 0.26, 0.26, 28, '#d9ccb0', 5);
         const h = P(x, y, 33);

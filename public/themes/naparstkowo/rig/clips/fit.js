@@ -15,6 +15,8 @@
 // przy parze z dwóch drużyn kolor zmieniałby się przy przekazaniu.
 (() => {
   const NR = window.NapRig;
+  // rekwizyt malowany jak część (NapRig.paintProp; bez malunku wektor)
+  const PP = (n, svg) => (window.NapRig?.paintProp || ((m, s) => (c) => (typeof s === 'function' ? s(c) : s)))(n, svg);
   const B = window.NP_RIG_BONES;
   const D = window.NpDraw;
   if (!NR || typeof NR.clip !== 'function' || !B || !D) return;
@@ -228,9 +230,9 @@
     }
     keys.sort((x, y) => x.t - y.t);
     const props = {
-      cloth: { z: 'propsF', at: M, anim: ordered, svg: CLOTH },
+      cloth: { z: 'propsF', at: M, anim: ordered, svg: PP('fit-cloth', CLOTH) },
       held: { slot: 'toolN', front: true, svg: PIN(HEADS[0]) },
-      tin: { slot: 'toolF', front: true, svg: TIN },
+      tin: { slot: 'toolF', front: true, svg: PP('pin-tin', TIN) },
     };
     contacts.pins.forEach((p, i) => { props[`in${i}`] = { z: 'propsF', at: p, svg: PIN_IN(HEADS[i], k) }; });
     // Pola testowe (silnik je pomija): grot szpilki w punkcie wpięcia, chwyty trzymającego na krawędzi próbki.

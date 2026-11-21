@@ -430,7 +430,14 @@
         s += K.onL(sy + 0.27, sx - 0.27, 4.5, `<path d="${h}" stroke="rgba(70,56,36,.5)" stroke-width=".6"/>`);
         s += K.box(sx - 0.31, sy - 0.31, 0.62, 0.62, 2.6, C.marbleL, 17.5);
         const top = P(sx + 0.02, sy - 0.02, 20.1);
-        s += K.at(top, `<g transform="scale(1.95)">${discobolus()}</g>`);
+        // malowany dyskobol (AT_IMG['sta-disc'], twarzą w lewo jak wektor; dysk ok. 58 px nad cokołem), wektor to zapas
+        const dimg = window.AT_IMG?.['sta-disc'];
+        if (dimg) {
+          const H = 57;
+          const W = (H * dimg[0]) / dimg[1];
+          s += `<ellipse cx="${n1(top[0] - 1)}" cy="${n1(top[1] + 0.3)}" rx="11" ry="2" fill="rgba(18,12,6,.3)"/>`
+            + `<image href="${dimg[2]}" x="${n1(top[0] + 1 - W / 2)}" y="${n1(top[1] + 0.8 - H)}" width="${n1(W)}" height="${H}" preserveAspectRatio="none"/>`;
+        } else s += K.at(top, `<g transform="scale(1.95)">${discobolus()}</g>`);
         out.push(K.piece(sx, sy, s));
       }
 

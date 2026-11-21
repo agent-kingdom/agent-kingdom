@@ -458,6 +458,8 @@
     return Z;
   }
 
+  // Faktura malowana dla strefy ściany: [materiał, krycie].
+  const MAT_TEX = { ash: ['stone', 0.85], ortho: ['stone', 0.42], poly: ['stone', 0.8], rubble: ['stone', 0.8], plain: ['stone', 0.45], cope: ['stone', 0.6], stucco: ['plaster', 0.6], plaster: ['plaster', 0.6], dado: ['plaster', 0.5] };
   function wall(K, x, y, w, d, h, kind = 'ashlar', o = {}) {
     const z0 = o.z || 0;
     const X = x + w;
@@ -481,7 +483,10 @@
       const lenL = (xb - xa) * U;
       const lenR = (yb - ya) * U;
       const sd = seed + i * 31;
-      const tex = (len, lit, base, sdd) => {
+      // malowana faktura materiału pod rysunkiem lica (Art.atMatTex z art.js; marmur i tynk delikatniej)
+      const mt = MAT_TEX[Z.tex] || ['stone', 0.5];
+      const tex = (len, lit, base, sdd) => (ART.atMatTex ? ART.atMatTex(len, 0, Z.h, mt[0], sdd, mt[1]) : '') + texOf(len, lit, base, sdd);
+      const texOf = (len, lit, base, sdd) => {
         switch (Z.tex) {
           case 'ash': return ashFace(len, Z.h, sdd, lit, o.ch ?? 7, o.blk ?? 26);
           case 'stucco': return ashFace(len, Z.h, sdd, lit, o.ch ?? 7, o.blk ?? 26, 0.32);
@@ -568,7 +573,9 @@
         u = u2;
       }
     }
-    return fills + (hl ? `<path d="${hl}"${st('rgba(255,250,234,.3)', 0.6)}/>` : '') + (jn ? `<path d="${jn}"${st('rgba(60,44,24,.32)', 0.75)}/>` : '');
+    // malowana faktura kamienia na całej posadzce (Art.AT_TEX z art.js), pod spoinami
+    const tx = ART.AT_TEX?.stone && !o.joints ? K.poly(q(0, 0, len, span), 'url(#at-tx-stoneT)', ' opacity=".7"') : '';
+    return fills + tx + (hl ? `<path d="${hl}"${st('rgba(255,250,234,.3)', 0.6)}/>` : '') + (jn ? `<path d="${jn}"${st('rgba(60,44,24,.32)', 0.75)}/>` : '');
   }
 
   // ---------- stopnie ----------
@@ -1518,8 +1525,22 @@
     return d ? `<path d="${d}"${st('rgba(70,52,32,.5)', 0.5)}/>` : '';
   }
 
+  // Malowany marmur (AT_IMG mb-*, jeden arkusz w rzucie mapy): obraz stoi stopą w punkcie (gx, gy, z), wysokość jak
+  // wektor; cień jak w wektorze. Wariant bez obrazu (inna strona lica, własna barwa, inne zwieńczenie) zostaje wektorem.
+  function marbleImg(K, key, gx, gy, z, H, sh) {
+    const im = window.AT_IMG?.[key];
+    if (!im) return '';
+    const [x, y] = K.P(gx, gy, z);
+    const W = (H * im[0]) / im[1];
+    return sh + `<image href="${im[2]}" x="${n1(x - W * (im[3] ?? 0.5))}" y="${n1(y + H * 0.04 - H)}" width="${n1(W)}" height="${n1(H)}" preserveAspectRatio="none"/>`;
+  }
   function stele(K, gx, gy, h = 34, o = {}) {
     const face = o.face === 'x' ? 'x' : 'y';
+    if (face === 'y' && !o.c && (o.crown || 'palmette') === 'palmette' && o.base !== false && o.relief !== false) {
+      const sh = o.shadow === false ? '' : K.sh(gx - 0.1, gy - 0.04, 0.2, 0.08, h, 0.16);
+      const r = marbleImg(K, 'mb-stele', gx, gy, o.z || 0, h * 1.12, sh);
+      if (r) return r;
+    }
     const z = o.z || 0;
     const sw = o.w ?? 0.2;
     const sd = o.t ?? 0.05;
@@ -1569,6 +1590,11 @@
     paws: 'M-1.2,-1.4 C0,-0.6 1.4,-0.6 2.4,-1.6 L2.8,-0.4 C1.6,0.6 -0.4,0.7 -1.6,-0.2 Z',
   };
   function herm(K, gx, gy, kind = 'hermes', o = {}) {
+    if (kind === 'hermes' && o.wreath && !o.c) {
+      const sh = o.shadow === false ? '' : K.sh(gx - 0.08, gy - 0.08, 0.16, 0.16, o.h ?? 34, 0.16);
+      const r = marbleImg(K, o.face === 'x' ? 'mb-herm-x' : 'mb-herm-y', gx, gy, o.z || 0, (o.h ?? 34) * 1.05, sh);
+      if (r) return r;
+    }
     const z = o.z || 0;
     const H = o.h ?? 34;
     const k = H / 34;
@@ -1621,7 +1647,26 @@
     lekythos: { h: 9.4, c: '#1e1712', glaze: true, d: 'M-1.3,0 L-1.2,-0.5 L-0.6,-0.9 C-1.4,-2.2 -1.9,-4 -1.9,-5.6 L-2,-6.6 C-1.6,-7 -0.8,-7.1 -0.5,-7.2 L-0.5,-8.4 L-0.9,-8.6 L-0.9,-9.4 L0.9,-9.4 L0.9,-8.6 L0.5,-8.4 L0.5,-7.2 C0.8,-7.1 1.6,-7 2,-6.6 L1.9,-5.6 C1.9,-4 1.4,-2.2 0.6,-0.9 L1.2,-0.5 L1.3,0 Z', handles: 'M0.5,-8.2 C1.6,-8.4 1.9,-7.6 1.6,-6.9' },
     kylix: { h: 3.6, c: '#1e1712', glaze: true, d: 'M-1.6,0 L-1.4,-0.5 L-0.4,-0.8 L-0.4,-1.6 C-2.4,-1.8 -4.2,-2.6 -4.8,-3.6 L4.8,-3.6 C4.2,-2.6 2.4,-1.8 0.4,-1.6 L0.4,-0.8 L1.4,-0.5 L1.6,0 Z', handles: 'M-4.2,-3 C-5.8,-3 -6.2,-3.9 -5,-3.9 M4.2,-3 C5.8,-3 6.2,-3.9 5,-3.9', mouth: [0, -3.6, 4.8] },
   };
+  // Malowane naczynia (AT_IMG va-*, jeden arkusz gpt-image-2): ta sama wysokość i stopa w 0,0 co rysunek wektorowy
+  // (wysokości z getBBox wektora), środek w x = 0. Własna barwa o.c (surowa glina w pracowni, cienie naczyń) zostaje
+  // wektorem; zatyczka z pieczęcią (o.sealed) idzie na obraz.
+  const VASE_H = { attic: 22.7, chian: 22.4, thasian: 24.4, panathenaic: 20.8, hydria: 16.9, krater: 16.6, pithos: 33, oinochoe: 10.3, lekythos: 9.4, kylix: 5.3 };
+  function paintedVase(type, o) {
+    const im = window.AT_IMG?.[`va-${type}`];
+    if (!im || o.c || (type === 'lekythos' && o.white === false)) return '';
+    const H = VASE_H[type] * (type === 'kylix' ? 1.25 : 1.04);
+    const W = (H * im[0]) / im[1];
+    let s = `<image href="${im[2]}" x="${n1(-W / 2)}" y="${n1(0.4 - H)}" width="${n1(W)}" height="${n1(H)}" preserveAspectRatio="none"/>`;
+    if (o.sealed && type !== 'kylix') {
+      const my = n1(0.4 - H * 0.985);
+      const mr = n1(W * 0.17);
+      s += `<path d="M${-mr},${my} Q0,${n1(my - mr * 1.3)} ${mr},${my} Z" fill="#cdbb98" stroke="#7d6a4c" stroke-width=".45"/><circle cx=".3" cy="${n1(my - mr * 0.45)}" r="${n1(mr * 0.42)}" fill="#a3201b"/>`;
+    }
+    return s;
+  }
   function vaseSVG(type, o = {}) {
+    const painted = paintedVase(type, o);
+    if (painted) return painted;
     const V = VASE[type] || VASE.attic;
     const c = o.c || (o.white && type === 'lekythos' ? C.slip : V.c);
     const glaze = o.c ? false : V.glaze && !(o.white && type === 'lekythos');
@@ -1667,6 +1712,11 @@
     const z = o.z || 0;
     const h = o.h ?? 26;
     const R = o.r ?? 10;
+    if (o.water !== false) {
+      const sh = o.shadow === false ? '' : K.ell([K.P(gx, gy, z)[0] - R * 0.5, K.P(gx, gy, z)[1] + 0.4], R * 1.1, R * 0.42, `rgba(${SH},.26)`);
+      const r = marbleImg(K, 'mb-louter', gx, gy, z, h * 1.18, sh);
+      if (r) return r;
+    }
     const [x, y] = K.P(gx, gy, z);
     let s = o.shadow === false ? '' : K.ell([x - R * 0.5, y + 0.4], R * 1.1, R * 0.42, `rgba(${SH},.26)`);
     s += K.ell([x, y - 0.6], R * 0.44, R * 0.22, C.hymS) + K.ell([x, y - 1.8], R * 0.4, R * 0.2, C.hym);
@@ -1913,7 +1963,13 @@
     g.push('<path d="M-6.4,-12 C-8.4,-6 -6,-1 -3.6,0 L3.6,0 C6,-1 8.4,-6 6.4,-12 Z" fill="url(#at-kit-vase)"/>');
     g.push(`<rect x="-7.4" y="-13.6" width="14.8" height="2.4" rx="1" fill="${shade(pot, 0.12)}" stroke="${shade(pot, -0.35)}" stroke-width=".4"/><path d="M-6.9,-8 H6.9" stroke="${shade(pot, -0.4)}" stroke-width=".6"/>`);
     const leaf = { laurel: ['#3a5530', '#4c6b3a', '#5f8146', '#7a9b5a'], olive: ['#6b7a52', '#7f8f62', '#93a274', '#b0bd90'], myrtle: ['#2f4a2c', '#3e5e36', '#4f7442', '#68905a'] }[kind] || ['#3a5530', '#4c6b3a', '#5f8146', '#7a9b5a'];
-    if (kind === 'olive') {
+    // malowany krzew z AT_IMG (ten sam co makia na mapie): wawrzyn — lentyszek, oliwka — srebrzysta, mirt — czystek
+    const bush = window.AT_IMG?.[{ laurel: 'tr-bush1', olive: 'tr-bush4', myrtle: 'tr-bush3' }[kind] || 'tr-bush1'];
+    if (bush) {
+      const H = kind === 'olive' ? 23 : 21;
+      const W = (H * bush[0]) / bush[1];
+      g.push(`<image href="${bush[2]}" x="${n1(-W * (bush[3] ?? 0.5))}" y="${n1(-11.6 - H)}" width="${n1(W)}" height="${H}" preserveAspectRatio="none"/>`);
+    } else if (kind === 'olive') {
       g.push('<path d="M0,-13 C-0.6,-17 1.2,-20 0.4,-24 M0.4,-19 C2.4,-21 3.6,-22 4.6,-25" fill="none" stroke="#6b5a40" stroke-width="1.1" stroke-linecap="round"/>');
       g.push(`<circle cx="-4.4" cy="-24" r="5.2" fill="${leaf[0]}"/><circle cx="4.6" cy="-26" r="5.4" fill="${leaf[1]}"/><circle cx="0" cy="-30" r="5.6" fill="${leaf[2]}"/><circle cx="-1.6" cy="-31.6" r="2.4" fill="${leaf[3]}" opacity=".8"/><circle cx="5.6" cy="-27.6" r="1.8" fill="${leaf[3]}" opacity=".7"/>`);
     } else {

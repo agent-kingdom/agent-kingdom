@@ -449,8 +449,22 @@
       add(ax, ay, anvil(ax, ay, sp.work));
     }
 
+    // Malowany rekwizyt (AT_IMG pr-*, jeden arkusz w rzucie mapy): szerokość w px mapy, dół obrazu w (cx, by).
+    const prop = (key, cx, by, W) => {
+      const im = window.AT_IMG?.[key];
+      if (!im) return '';
+      const H = (W * im[1]) / im[0];
+      return `<image href="${im[2]}" x="${n1(cx - W / 2)}" y="${n1(by - H)}" width="${n1(W)}" height="${n1(H)}" preserveAspectRatio="none"/>`;
+    };
+
     // ===================== pryzma węgla drzewnego i kosz =====================
-    {
+    if (window.AT_IMG?.['pr-coal'] && window.AT_IMG?.['pr-basket']) {
+      const [x, y] = P(0.95, 3.35);
+      let c = ell([x - 4, y + 1], 19, 6.5, `rgba(${SH},.26)`) + prop('pr-coal', x - 1, y + 7.5, 34);
+      const [bx, bw] = P(0.3, 3.78);
+      c += ell([bx - 2, bw + 0.5], 8, 3.2, `rgba(${SH},.26)`) + prop('pr-basket', bx, bw + 3, 15);
+      add(0.95, 3.35, c);
+    } else {
       const [x, y] = P(0.95, 3.35);
       let c = ell([x - 4, y + 1], 19, 6.5, `rgba(${SH},.26)`);
       c += path(`M${n1(x - 19)},${n1(y + 1)} Q${n1(x - 13)},${n1(y - 12)} ${n1(x - 2)},${n1(y - 14)} Q${n1(x + 10)},${n1(y - 12)} ${n1(x + 18)},${n1(y + 2)} Q${n1(x)},${n1(y + 8)} ${n1(x - 19)},${n1(y + 1)} Z`, '#29241f');
@@ -496,7 +510,14 @@
       c += K.box(4.64, 0.28, 0.62, 0.44, 6, C.poros) + K.poly(K.topQ(4.66, 0.3, 5.24, 0.7, 6), 'rgba(255,250,236,.12)');
       // posąg z brązu w skali 2 (kanon 7)
       const b = P(SX, SY, 6);
-      c += `<g transform="translate(${n1(b[0])},${n1(b[1])}) scale(2)">${warrior()}</g>`;
+      // malowany tułów bez głowy (AT_IMG['sta-torso'], szyja ok. 50 px nad podestem), wektor to zapas
+      const timg = window.AT_IMG?.['sta-torso'];
+      if (timg) {
+        const H = 51;
+        const W = (H * timg[0]) / timg[1];
+        c += ell([b[0] - 1, b[1] + 0.4], 9, 1.6, 'rgba(18,12,6,.3)')
+          + `<image href="${timg[2]}" x="${n1(b[0] + 0.5 - W / 2)}" y="${n1(b[1] + 0.8 - H)}" width="${n1(W)}" height="${H}" preserveAspectRatio="none"/>`;
+      } else c += `<g transform="translate(${n1(b[0])},${n1(b[1])}) scale(2)">${warrior()}</g>`;
       // liny od poprzeczki do barków (posąg przywiązany do rusztowania)
       const sh1 = [b[0] - 2, b[1] - 47];
       c += `<path d="M${n1(cA[0] + 6)},${n1(cA[1] - 2)} Q${n1(sh1[0] - 4)},${n1(sh1[1] - 3)} ${n1(sh1[0])},${n1(sh1[1])}"${st('#c8b48a', 0.55)}/>`;
@@ -505,7 +526,12 @@
       const [hx, hy] = P(5.58, 0.76);
       let h = ell([hx - 2, hy + 0.6], 9, 3, `rgba(${SH},.28)`);
       h += path(`M${n1(hx - 7)},${n1(hy)} Q${n1(hx - 6)},${n1(hy - 3)} ${n1(hx)},${n1(hy - 3.4)} Q${n1(hx + 6)},${n1(hy - 3)} ${n1(hx + 7)},${n1(hy)} Q${n1(hx)},${n1(hy + 3)} ${n1(hx - 7)},${n1(hy)} Z`, '#a8946c', ' stroke="#6a5a3e" stroke-width=".4"');
-      h += `<g transform="translate(${n1(hx - 0.5)},${n1(hy - 1.6)}) rotate(-14) scale(2) translate(-1,25.7)">${bronzeHead()}</g>`;
+      const himg = window.AT_IMG?.['sta-head'];
+      if (himg) {
+        const HW = 15;
+        const HH = (HW * himg[1]) / himg[0];
+        h += `<image href="${himg[2]}" x="${n1(hx - HW / 2)}" y="${n1(hy - 1.2 - HH)}" width="${HW}" height="${n1(HH)}" preserveAspectRatio="none"/>`;
+      } else h += `<g transform="translate(${n1(hx - 0.5)},${n1(hy - 1.6)}) rotate(-14) scale(2) translate(-1,25.7)">${bronzeHead()}</g>`;
       add(5.58, 0.76, h);
     }
 
@@ -554,7 +580,13 @@
       add(5.0, 5.5, c);
     }
     // ===================== stos polan i pniak z siekierą (lewy przedni róg) =====================
-    {
+    if (window.AT_IMG?.['pr-logs'] && window.AT_IMG?.['pr-stump']) {
+      const [lx, ly] = P(0.5, 5.65);
+      let c = ell([lx, ly], 17, 5, `rgba(${SH},.24)`) + prop('pr-logs', lx + 1, ly + 6.5, 32);
+      const [px, py] = P(0.86, 5.84);
+      c += ell([px - 1.5, py + 0.6], 7, 2.6, `rgba(${SH},.26)`) + prop('pr-stump', px + 1.2, py + 3, 14);
+      add(0.62, 5.68, c);
+    } else {
       let c = ell(P(0.5, 5.65), 17, 5, `rgba(${SH},.24)`);
       for (let r = 0; r < 3; r++) {
         for (let k = 0; k < 4 - r; k++) {

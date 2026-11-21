@@ -66,7 +66,20 @@
     return `<path d="M${n2(x - 1.6)},${n2(y - 6.2)} Q${n2(x + 0.4)},${n2(y - 4.6)} ${n2(x + 2.3)},${n2(y - 6.2)} Q${n2(x + 3.1)},${y} ${n2(x + 1.6)},${n2(y + 6.1)} Q${n2(x - 0.4)},${n2(y + 6.6)} ${n2(x - 2.4)},${n2(y + 5.6)} Q${n2(x - 2.9)},${y} ${n2(x - 1.6)},${n2(y - 6.2)} Z" fill="#8a6234" stroke="#3e2810" stroke-width=".4"/>`
       + `<path d="M${n2(x - 0.2)},${n2(y - 5.2)} Q${n2(x + 0.9)},${n2(y - 4.3)} ${n2(x + 1.8)},${n2(y - 5.3)} Q${n2(x + 2.4)},${y} ${n2(x + 1.2)},${n2(y + 5.2)} Q${n2(x + 0.2)},${n2(y + 5.3)} ${n2(x - 0.6)},${n2(y + 4.8)} Q${n2(x + 0.6)},${y} ${n2(x - 0.2)},${n2(y - 5.2)} Z" fill="${c.team}"/>`;
   };
-  const shieldOf = (hero) => (hero ? { C: C_ASPIS, RX: RX_ASPIS, svg: aspisSvg } : { C: C_PELTA, RX: RX_PELTA, svg: peltaSvg });
+  // Malunki z props.js (img/prop-*): dory (u króla złocona), oszczep, aspis i pelta z ukosa w barwie drużyny, u ubogiego
+  // pleciona tarcza. Ramki w tym samym układzie chwytu co wektor; bez malunku (?paint=0) zostaje wektor.
+  const PK = R.kit || {};
+  const pnt = () => PK.painted?.();
+  const doryP = (c) => (pnt() ? PK.pimg(c?.tier === 'royal' ? 'doryR' : 'dory', [-31.2, -0.93, 40.7, 2.035]) : DORY);
+  const javP = () => (pnt() ? PK.pimg('javelin', [-16.5, -0.753, 26, 3.07]) : JAV);
+  const aspisP = (c) => {
+    if (!pnt()) return aspisSvg(c);
+    const [x, y] = C_ASPIS;
+    if (c?.tier === 'poor') return PK.pimg('wickerSide', [n2(x - 2.9), n2(y - 7.0), 5.8, 14]) + `<ellipse cx="${n2(x + 0.7)}" cy="${y}" rx=".8" ry="1.5" fill="${c.team}" opacity=".9"/>`;
+    return PK.pimg(c?.tier === 'royal' ? 'aspisSideR' : 'aspisSide', [n2(x - 3.5), n2(y - 8.7), 7.0, 17.4], c);
+  };
+  const peltaP = (c) => (pnt() ? PK.pimg('peltaSide', [n2(C_PELTA[0] - 2.75), n2(C_PELTA[1] - 6.2), 5.5, 12.4], c) : peltaSvg(c));
+  const shieldOf = (hero) => (hero ? { C: C_ASPIS, RX: RX_ASPIS, svg: aspisP } : { C: C_PELTA, RX: RX_PELTA, svg: peltaP });
 
   // ---------- krzywe czasu (jak w silniku, żeby obrót rekwizytu szedł razem z dłonią) ----------
   function bezier(x1, y1, x2, y2) {
@@ -327,7 +340,7 @@
     return out;
   }
   // Wspólne narzędzia dla spar.js.
-  const kit = { contactsOf, n2, n3, add, sub, mul, rotv, dirB, near, wrap, palce, build, animOf, clean, tipOf, rimOf, shieldOf, DORY, JAV, EASE, TOE, solveArm, shoulder };
+  const kit = { contactsOf, n2, n3, add, sub, mul, rotv, dirB, near, wrap, palce, build, animOf, clean, tipOf, rimOf, shieldOf, DORY: doryP, JAV: javP, EASE, TOE, solveArm, shoulder }; // DORY i JAV: malunek albo wektor
   Object.defineProperty(R, 'drillKit', { value: kit, configurable: true });
 
   // ---------- rodzaje ----------
@@ -580,7 +593,7 @@
     // na mapie konsola zostaje czysta (prawdziwe przekroczenia zgłasza kompilator rdzenia).
     if (probes.length && /\/dev\//.test(location.pathname || '')) console.warn(`[AkRig] ${name}: ${probes.slice(0, 4).join('; ')}`);
     const props = {
-      [K.hero ? 'dory' : 'jav']: { slot: 'toolN', svg: K.hero ? DORY : JAV, ...animOf(rots, 'N', dur, true) },
+      [K.hero ? 'dory' : 'jav']: { slot: 'toolN', svg: K.hero ? doryP : javP, ...animOf(rots, 'N', dur, true) },
       tarcza: { slot: 'toolF', svg: K.shield.svg, ...animOf(rots, 'F', dur, false) },
       ...(extra.props || {}),
     };
@@ -620,7 +633,7 @@
     anim['0%'] = tr(from, r.ang);
     anim['100%'] = tr(sub(lieTip, mul(dirB(0), 9.5)), 0);
     const sorted = Object.fromEntries(Object.entries(anim).sort((a, b) => parseFloat(a[0]) - parseFloat(b[0])));
-    return { z: 'propsF', svg: JAV, anim: sorted };
+    return { z: 'propsF', svg: javP, anim: sorted };
   }
 
   // ---------- obwody przy kukle ----------
@@ -896,7 +909,9 @@
 
   const SOLO = '[data-role^="spar-"]:not([data-paired])';
   const ath = (v, keys, props, post = (k) => k, raw = keys) => R.clip(`drill-ath-${v}`, { act: 'drill', v, where: SOLO, dur: 16, set: 'athlete', props, keys: post(sieg(skala(raw))) });
-  ath(0, DYSK, { dysk: { slot: 'toolN', svg: DISC } });
+  const discP = () => (pnt() ? PK.pimg('discus', [-1.75, -1.07, 3.9, 3.53]) : DISC);
+  const halterP = () => (pnt() ? PK.pimg('halteres', [-1.86, -0.71, 3.98, 2.07]) : HALTER);
+  ath(0, DYSK, { dysk: { slot: 'toolN', svg: discP } });
   // Oszczep w dłoni: w rozbiegu i rzucie dłoń idzie za przedramieniem, w powrocie (5,3–12,4 s) trzyma oszczep poziomo
   // przy biodrze (kąt dłoni wprost). Silnik przenosi kąt dłoni na wszystkie klucze, więc podajemy go w każdym kluczu.
   const dlon = (keys, rot) => keys.map((k) => {
@@ -907,8 +922,8 @@
     const flat = k.t > 4.9 && k.t < 12.9;
     return { ...k, handNa: n2(flat ? th2 + clamp(wrap(-6 - rot - th2), -85, 85) : th2) };
   });
-  ath(1, null, { oszczep: { slot: 'toolN', svg: JAV, rot: -90 } }, (k) => dlon(k, -90), OSZCZEP);
-  ath(2, SKOK, { halN: { slot: 'toolN', svg: HALTER }, halF: { slot: 'toolF', svg: HALTER } });
+  ath(1, null, { oszczep: { slot: 'toolN', svg: javP, rot: -90 } }, (k) => dlon(k, -90), OSZCZEP);
+  ath(2, SKOK, { halN: { slot: 'toolN', svg: halterP }, halF: { slot: 'toolF', svg: halterP } });
   ath(3, ZAP, {});
 
   // Tarcza z pleców w obwodzie i pchnięciach jest na ramieniu (strój panoply w parts/roles.js chowa ją z torsoB);

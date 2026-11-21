@@ -14,6 +14,9 @@
     const k = K.kit(x0, y0, A);
     const { P, D, U, n1, shade, poly, seg, fL, fR, ell, stroke } = k;
     const pieces = [];
+    // malowane drobiazgi (img/nsa-s-*.webp, z tych wektorów): prostokąt względem tylnego narożnika działki; '' bez obrazu
+    const [ox, oy] = P(0, 0);
+    const spr = (name, b, under = '') => (K.hasSprite?.(name) ? under + K.spriteRect(name, ox + b[0], oy + b[1], b[2], b[3]) : '');
 
     // ---------- wymiary szafy ----------
     const XA = 1.08;
@@ -33,21 +36,30 @@
       const cw = (w - g * (COLS + 1)) / COLS;
       const ch = (h - g * (ROWS + 1)) / ROWS;
       let s = `<rect x="0" y="0" width="${n1(w)}" height="${n1(h)}" fill="${shade(face, -0.25)}"/>`;
+      const grainOv = K.hasMat?.('walnut') ? `<rect x="0" y="0" width="${n1(w)}" height="${n1(h)}" fill="url(#npm-walnutV)"/>` : '';
+      // malowane fronty szufladek (img/nsa-s-drw*.webp: orzech, mosiężna ramka i gałka); bez nich wektor
+      const painted = K.hasSprite?.('drw0');
+      let orn = '';
       for (let r = 0; r < ROWS; r++) {
         for (let c = 0; c < COLS; c++) {
           const x = g + c * (cw + g);
           const y = g + r * (ch + g);
           if (skip.some(([sr, sc]) => sr === r && sc === c)) { s += `<rect x="${n1(x)}" y="${n1(y)}" width="${n1(cw)}" height="${n1(ch)}" fill="${shade(face, -0.45)}"/>`; continue; }
-          s += `<rect x="${n1(x)}" y="${n1(y)}" width="${n1(cw)}" height="${n1(ch)}" fill="${shade(face, 0.05 + R() * 0.05)}"/>`;
-          s += `<path d="M${n1(x)},${n1(y + ch)} H${n1(x + cw)} V${n1(y)}" fill="none" stroke="${shade(face, -0.3)}" stroke-width=".6"/>`;
-          s += `<rect x="${n1(x + cw / 2 - 3.2)}" y="${n1(y + 2.2)}" width="6.4" height="3.6" fill="#efe4cd" stroke="${C.brassS}" stroke-width=".5"/>`;
-          s += `<circle cx="${n1(x + cw / 2)}" cy="${n1(y + ch * 0.62)}" r="1.5" fill="${C.brassL}" stroke="${C.brassD}" stroke-width=".4"/>`;
+          const v = Math.floor(R() * 4);
+          if (painted) orn += `<rect x="${n1(x - 0.3)}" y="${n1(y - 0.3)}" width="${n1(cw + 0.6)}" height="${n1(ch + 0.6)}" fill="url(#nsp-drw${K.hasSprite(`drw${v}`) ? v : 0})"/>`;
+          else {
+            s += `<rect x="${n1(x)}" y="${n1(y)}" width="${n1(cw)}" height="${n1(ch)}" fill="${shade(face, 0.05 + R() * 0.05)}"/>`;
+            orn += `<path d="M${n1(x)},${n1(y + ch)} H${n1(x + cw)} V${n1(y)}" fill="none" stroke="${shade(face, -0.3)}" stroke-width=".6"/>`;
+            orn += `<rect x="${n1(x + cw / 2 - 3.2)}" y="${n1(y + 2.2)}" width="6.4" height="3.6" fill="#efe4cd" stroke="${C.brassS}" stroke-width=".5"/>`;
+            orn += `<circle cx="${n1(x + cw / 2)}" cy="${n1(y + ch * 0.62)}" r="1.5" fill="${C.brassL}" stroke="${C.brassD}" stroke-width=".4"/>`;
+          }
           // próbka przypięta do szufladki: guzik albo pętelka nici
           const col = BTN[Math.floor(R() * BTN.length)];
-          if (R() < 0.55) s += `<circle cx="${n1(x + cw - 3.4)}" cy="${n1(y + ch - 3.2)}" r="1.6" fill="${col}" stroke="${shade(col, -0.4)}" stroke-width=".35"/>`;
-          else s += `<path d="M${n1(x + 3)},${n1(y + ch - 2)} q1.6,-3.4 3.2,0" fill="none" stroke="${col}" stroke-width=".9"/>`;
+          if (R() < 0.55) orn += `<circle cx="${n1(x + cw - 3.4)}" cy="${n1(y + ch - 3.2)}" r="1.6" fill="${col}" stroke="${shade(col, -0.4)}" stroke-width=".35"/>`;
+          else orn += `<path d="M${n1(x + 3)},${n1(y + ch - 2)} q1.6,-3.4 3.2,0" fill="none" stroke="${col}" stroke-width=".9"/>`;
         }
       }
+      s += (painted ? '' : grainOv) + orn;
       return s;
     };
     // Komórka siatki w polach / px (do wysuniętych szuflad).
@@ -69,19 +81,21 @@
 
     // ---------- szafa ----------
     let s = K.DEFS + GRAD;
-    let body = k.box(XA - 0.04, YA - 0.04, XB - XA + 0.08, YB - YA + 0.08, ZP, C.walnutS, 0, { lw: 1.2, iw: 0.5, ink: C.ink });
-    body += k.box(XA, YA, XB - XA, YB - YA, ZT - ZP, WOOD, ZP, { lw: 1.4, iw: 0.6, ink: C.ink });
+    let body = k.box(XA - 0.04, YA - 0.04, XB - XA + 0.08, YB - YA + 0.08, ZP, C.walnutS, 0, { lw: 1.2, iw: 0.5, ink: C.ink, mat: 'walnut' });
+    body += k.box(XA, YA, XB - XA, YB - YA, ZT - ZP, WOOD, ZP, { lw: 1.4, iw: 0.6, ink: C.ink, mat: 'walnut' });
     s += `<g filter="url(#nap-treasury-w)">${body}</g>`;
     // szufladki na obu widocznych ścianach (dwie komórki z przodu puste: z nich wysunięto szuflady-tarasy)
     s += k.onL(YB, XA, ZT, drawers(WL, HF, shade(WOOD, -0.16), 3, [[1, 1], [3, 4]]));
     s += k.onR(XB, YB, ZT, drawers(WR, HF, shade(WOOD, 0), 4, [[4, 1]]));
     s += poly(fL(YB, XA, XB, ZP, ZT), 'url(#nap-kit-ao)') + poly(fR(XB, YA, YB, ZP, ZT), 'url(#nap-kit-lit)');
     // gzyms z orzecha i słoje z guzikami na wierzchu
-    s += k.slab(XA - 0.12, YA - 0.12, XB - XA + 0.24, YB - YA + 0.24, 6, C.walnutL, ZT, 0.08, { lw: 1.2, iw: 0.5, ink: C.ink });
+    s += k.slab(XA - 0.12, YA - 0.12, XB - XA + 0.24, YB - YA + 0.24, 6, C.walnutL, ZT, 0.08, { lw: 1.2, iw: 0.5, ink: C.ink, mat: 'walnut' });
     s += k.rug(XA + 0.35, YA + 1.2, 3.1, 1.2, { c: '#d9cdb4', border: C.linenS, z: ZC, along: 'x', fringe: C.linen, bw: 0.08, stripes: ['#cfc2a6', '#e3d8c2', '#cfc2a6'] });
     const jar = (x, y, r, h, seed) => {
       const R = k.rng(seed);
       const [cx, cy] = P(x, y, ZC);
+      // malowany słój z guzikami (img/nsa-s-jar.webp): szerokość z promienia, spód na brzegu dna
+      if (K.hasSprite?.('jar')) return k.ao(x, y, r * 50, r * 25, 0.3, ZC) + K.sprite('jar', [cx, cy + r * 22.63], r * 83 / 0.545, { flip: seed % 2 === 0 });
       const rx = r * 45.25;
       const ry = r * 22.63;
       let t = k.ao(x, y, rx * 1.1, ry * 1.1, 0.3, ZC);
@@ -96,7 +110,7 @@
       t += `<path d="M${n1(cx + rx * 0.45)},${n1(cy - h + 3)} V${n1(cy - 3)}" stroke="#fffdf4" stroke-width="1.6" stroke-opacity=".75"/>`;
       t += `<path d="M${n1(cx - rx)},${n1(cy - h)} V${n1(cy)} A${n1(rx)},${n1(ry)} 0 0 0 ${n1(cx + rx)},${n1(cy)} V${n1(cy - h)}" fill="none"${stroke(C.ink, 0.9)}/>`;
       t += k.cyl(x, y, r * 0.84, 3, C.brass, ZC + h, { lw: 0.7 }) + k.cyl(x, y, r * 0.5, 2.5, C.brassL, ZC + h + 3, { lw: 0.6 });
-      return t;
+      return `<g data-nsa="jar${seed}">${t}</g>`;
     };
     s += jar(1.75, 0.7, 0.34, 30, 5) + jar(2.75, 0.62, 0.3, 26, 6) + jar(3.75, 0.72, 0.36, 33, 7);
     s += k.pot(4.35, 1.8, 'succulents', 0.7, ZC, 12) + k.spool(1.6, 2.2, 0.9, C.coral, ZC) + k.spool(1.92, 2.45, 0.8, C.violet, ZC);
@@ -118,8 +132,10 @@
     const terrace = (c, r, depth) => {
       const [xa, xb] = cellX(c, WL).map((v) => XA + v);
       const [za, zb] = cellZ(r, HF);
-      let t = k.box(xa, YB, xb - xa, depth, zb - za, shade(WOOD, 0.08), za, { lw: 0.9, iw: 0.45, ink: C.ink, top: '#5a3a24' });
-      t += k.onL(YB + depth, xa, zb, `<rect x="${n1((xb - xa) * U / 2 - 3.2)}" y="2.4" width="6.4" height="3.6" fill="#efe4cd" stroke="${C.brassS}" stroke-width=".5"/><circle cx="${n1((xb - xa) * U / 2)}" cy="${n1((zb - za) * 0.62)}" r="1.5" fill="${C.brassL}" stroke="${C.brassD}" stroke-width=".4"/>`);
+      let t = k.box(xa, YB, xb - xa, depth, zb - za, shade(WOOD, 0.08), za, { lw: 0.9, iw: 0.45, ink: C.ink, top: '#5a3a24', mat: 'walnut', matTop: false });
+      // front szuflady: malowany (jak w szafie) albo wektor
+      if (K.hasSprite?.('drw2')) t += k.onL(YB + depth, xa, zb, `<rect x="0" y="0" width="${n1((xb - xa) * U)}" height="${n1(zb - za)}" fill="url(#nsp-drw2)"/>`);
+      else t += k.onL(YB + depth, xa, zb, `<rect x="${n1((xb - xa) * U / 2 - 3.2)}" y="2.4" width="6.4" height="3.6" fill="#efe4cd" stroke="${C.brassS}" stroke-width=".5"/><circle cx="${n1((xb - xa) * U / 2)}" cy="${n1((zb - za) * 0.62)}" r="1.5" fill="${C.brassL}" stroke="${C.brassD}" stroke-width=".4"/>`);
       // w środku: kremowy filc, skrzynka z kwiatkami i barierka z tralek
       t += poly(k.quad(xa + 0.04, YB + 0.03, xb - xa - 0.08, depth - 0.06, zb - 1), C.boucle);
       const [fx, fy] = P(xa + 0.22, YB + depth * 0.4, zb);
@@ -136,7 +152,7 @@
     {
       const [ya, yb] = cellX(1, WR).map((v) => YB - v).sort((a, b) => a - b);
       const [za, zb] = cellZ(4, HF);
-      let t = k.box(XB, ya, 0.22, yb - ya, zb - za, shade(WOOD, 0.1), za, { lw: 0.9, iw: 0.4, ink: C.ink, top: '#5a3a24' });
+      let t = k.box(XB, ya, 0.22, yb - ya, zb - za, shade(WOOD, 0.1), za, { lw: 0.9, iw: 0.4, ink: C.ink, top: '#5a3a24', mat: 'walnut', matTop: false });
       const R = k.rng(4);
       for (let i = 0; i < 7; i++) t += k.button(P(XB + 0.1 + R() * 0.1, ya + 0.08 + R() * (yb - ya - 0.16), zb + 1), 1.7 + R(), BTN[(i + 3) % BTN.length]);
       t += k.button(P(XB + 0.26, (ya + yb) / 2, zb - 6), 2.2, C.coral) + k.button(P(XB + 0.3, (ya + yb) / 2 + 0.12, zb - 14), 2, C.violet);
@@ -146,31 +162,31 @@
     // ---------- stojak ze szpulkami nici (tylny narożnik po prawej) ----------
     {
       const T = ['#e6d8bf', '#b7c2a2', '#e9c4b8', '#7d5c7a', '#6b7480', '#d1a031', '#c3549d', '#a9b496', '#f48270', '#efe6d6', '#8c7a9a', '#4a4f6a', '#c98f8f', '#7f549e', '#d9a9a0'];
-      let t = k.box(5.06, 0.3, 0.88, 0.1, 66, C.walnut, 0, { lw: 1, iw: 0.45, ink: C.ink });
+      let t = k.box(5.06, 0.3, 0.88, 0.1, 66, C.walnut, 0, { lw: 1, iw: 0.45, ink: C.ink, mat: 'walnut' });
       t += k.box(5.0, 0.22, 1.0, 0.36, 3, C.walnutS, 0, { lw: 0.7 });
       [10, 30, 50].forEach((z, row) => {
         t += k.box(5.06, 0.4, 0.88, 0.2, 2, C.walnutL, z, { lw: 0.6, iw: 0.3 });
         for (let i = 0; i < 5; i++) t += k.spool(5.16 + i * 0.17, 0.5, 0.62, T[row * 5 + i], z + 2);
       });
       t += k.cyl(5.5, 0.32, 0.04, 6, C.brass, 66, { lw: 0.4 });
-      pieces.push({ d: D(5.5, 0.45), s: t });
+      pieces.push({ d: D(5.5, 0.45), s: spr('rack', [142.1, 19.8, 42.2, 85.5]) || t });
     }
     // ---------- poduszka na szpilki (malinowa, z mosiężną podstawką) ----------
     {
       const [cx, cy] = P(0.5, 4.5);
-      let t = k.ao(0.5, 4.5, 16, 7, 0.3) + k.cyl(0.5, 4.5, 0.3, 4, C.brass, 0, { lw: 0.8 });
+      let t = k.ao(0.5, 4.5, 16, 7, 0.3) + k.cyl(0.5, 4.5, 0.3, 4, C.brass, 0, { lw: 0.8, mat: 'brass' });
       const ball = `M${n1(cx - 13)},${n1(cy - 6)} C${n1(cx - 14)},${n1(cy - 24)} ${n1(cx + 14)},${n1(cy - 24)} ${n1(cx + 13)},${n1(cy - 6)} C${n1(cx + 8)},${n1(cy - 1)} ${n1(cx - 8)},${n1(cy - 1)} ${n1(cx - 13)},${n1(cy - 6)} Z`;
-      t += `<path d="${ball}" fill="${C.rasp}"/><path d="${ball}" fill="url(#nap-kit-cy)"/>`;
+      t += `<path d="${ball}" fill="${C.rasp}"/>${k.matPath(ball, 'linen')}<path d="${ball}" fill="url(#nap-kit-cy)"/>`;
       for (const dx of [-7, 0, 7]) t += `<path d="M${n1(cx + dx * 0.4)},${n1(cy - 20)} Q${n1(cx + dx * 1.5)},${n1(cy - 12)} ${n1(cx + dx)},${n1(cy - 3)}" fill="none" stroke="${shade(C.rasp, -0.35)}" stroke-width=".7"/>`;
       t += `<path d="${ball}" fill="none"${stroke(C.ink, 1)}/>`;
       for (const [dx, dy, h, col] of [[-6, -16, 9, C.coral], [-1, -19, 10, '#efe6d6'], [5, -17, 8, C.violet], [9, -12, 7, C.coral], [-10, -11, 7, '#d1a031'], [2, -12, 9, '#7f549e']]) t += k.pin([cx + dx, cy + dy], h, col, 0.55);
-      pieces.push({ d: D(0.5, 4.5), s: t });
+      pieces.push({ d: D(0.5, 4.5), s: spr('pin', [-141.4, 45.8, 26.8, 33], k.ao(0.5, 4.5, 16, 7, 0.3)) || t });
     }
 
     // ---------- dziedziniec: tacki do segregowania guzików, waga, kosz, skrzynka szpulek, stolik z kartoteką ----------
     const tray = (x, y, w, d, z, seed) => {
       const R = k.rng(seed);
-      let t = k.box(x, y, w, d, 4, C.walnutL, z, { lw: 0.8, iw: 0.4, ink: C.ink, top: '#5a3a24' });
+      let t = k.box(x, y, w, d, 4, C.walnutL, z, { lw: 0.8, iw: 0.4, ink: C.ink, top: '#5a3a24', mat: 'walnut', matTop: false });
       t += poly(k.quad(x + 0.04, y + 0.04, w - 0.08, d - 0.08, z + 3.4), C.boucle);
       const n = Math.max(2, Math.round(w / 0.2));
       for (let i = 0; i < n; i++) {
@@ -214,10 +230,10 @@
     {
       let t = k.basket(5.2, 5.45, 0.26, 11);
       for (const [dx, dy, c] of [[-0.08, -0.06, C.sage], [0.08, -0.04, C.blush], [0, 0.08, C.mauve]]) t += ell(P(5.2 + dx, 5.45 + dy, 13), 5.2, 4.4, c, stroke(shade(c, -0.35), 0.5));
-      pieces.push({ d: D(5.2, 5.45), s: t });
-      let b = k.box(4.76, 3.98, 0.42, 0.32, 9, C.card, 0, { lw: 0.8, iw: 0.4, ink: C.ink, top: '#8c6a42' });
+      pieces.push({ d: D(5.2, 5.45), s: spr('bask', [-19.75, 151.4, 23.5, 24.9], k.ao(5.2, 5.45, 13, 5.7, 0.28)) || t });
+      let b = k.box(4.76, 3.98, 0.42, 0.32, 9, C.card, 0, { lw: 0.8, iw: 0.4, ink: C.ink, top: '#8c6a42', mat: 'card' });
       for (let i = 0; i < 3; i++) b += k.spool(4.86 + i * 0.12, 4.12, 0.55, [C.coral, '#e6d8bf', C.violet][i], 9);
-      pieces.push({ d: D(4.95, 4.15), s: b });
+      pieces.push({ d: D(4.95, 4.15), s: spr('sbox', [14.95, 125.2, 23.2, 26.5]) || b });
     }
     {
       // stolik z kartoteką: pudełko kart z przekładkami (rekordy) i ołówek

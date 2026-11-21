@@ -6,10 +6,11 @@
 // Kości stylu (klasa np-<id>, kanał klipu w nawiasie):
 //   cape    peleryna, rodzic hip, za wszystkim (przed armF); zaczep jedzie z tułowiem, kąt 0,65·lean + kanał
 //           (cape: liczba = kąt w stopniach albo [kąt, sy]); rąbek nigdy nie schodzi niżej niż 0,6 u nad ziemią
-//   capeS   naramiennik peleryny nad stawem bliższego barku (rodzic torso, po uaN), bez kanału
 //   apron   dół fartucha (część 'apron'), rodzic hip, staw w pasie (nie w biodrze), więc fartuch wisi z paska;
 //           kąt = kanał skirt klipu albo 0,45 · średni kąt ud + 0,25 · lean, skala z skirtS
 //   thimble naparstek z lampką albo szpilką (część 'thimble'), rodzic head (hat: [x, y, kąt] — zdjęcie naparstka)
+//   face    twarz (część 'face': czaszka i rysy wariantu look.face), rodzic head, nad włosami; bez kanału
+//   bangs   grzywka (część 'bangs'), rodzic head, nad twarzą, pod naparstkiem; bez kanału
 //   cargo   ładunek silnika (część 'cargo': jedyne <g class="tool np-load">), rodzic torso, przed głową i bliższą ręką
 //           (cargo: [x, y, kąt] względem [5,6; −3,2] od pasa)
 //   flagH   flaga-szpilka trzymana w dalszej dłoni (część 'flagHeld'), w punkcie chwytu, zawsze odchylona 14° do tyłu
@@ -60,7 +61,8 @@ if (window.NpDraw) window.NP_RIG_BONES = {
         return [t[0], t[1], 0.65 * p.lean + sway, 1, Math.max(0.35, sy) * sMul];
       },
     },
-    { id: 'capeS', parent: 'torso', after: 'uaN', at: B.shoulderN, part: 'capeS' },
+    // Naramiennika (dawna kość capeS nad bliższym barkiem) już nie ma: płat w barwie drużyny zasłaniał ramię i dłoń
+    // z narzędziem, a z daleka czytał się jak niebieska rękawica; barwę drużyny niesie peleryna.
     {
       id: 'apron', parent: 'hip', before: 'skirt', at: B.torsoAt, fmt: 'rs', part: 'apron',
       auto(p, j) {
@@ -73,6 +75,9 @@ if (window.NpDraw) window.NP_RIG_BONES = {
       },
     },
     { id: 'thimble', parent: 'head', after: 'part', fmt: 'tr', channel: 'hat', part: 'thimble' },
+    // twarz i grzywka (parts/base.js): nad włosami i czaszką, pod naparstkiem; bez kanału, więc bez animacji
+    { id: 'face', parent: 'head', after: 'part', part: 'face' },
+    { id: 'bangs', parent: 'head', after: 'face', part: 'bangs' },
     { id: 'cargo', parent: 'torso', after: 'part', at: [5.6, -3.2], fmt: 'tr', channel: 'cargo', part: 'cargo' },
     {
       id: 'flagH', parent: 'handF', before: 'part', at: B.grip, part: 'flagHeld', tol: [0.6],

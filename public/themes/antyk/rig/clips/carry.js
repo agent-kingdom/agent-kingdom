@@ -93,4 +93,7 @@
   carry('carry-poor-empty', sel('hero', `.ak-t-poor${EMPTY}`), 'durHero', { ...hero, poor: true, empty: true });
   carry('carry-pom-empty', sel('helper', `:not(.ak-t-poor)${EMPTY}`), 'durHelper', { ...helper, empty: true });
   carry('carry-pom-poor-empty', sel('helper', `.ak-t-poor${EMPTY}`), 'durHelper', { ...helper, poor: true, empty: true });
+  // Tragarz (strój porter: noszenie, przystań, skarbiec) nie dźwiga tarczy ani płaszcza na plecach — ładunek i eksomis
+  // widać w całości; eskorta króla zostaje w pełnym rynsztunku.
+  R.css?.('html[data-theme="antyk"] .w:is(.act-carry,.act-harbor,.act-treasury) .ak-rig:not(.ak-esc) :is(.ak-rb-torsoB,.ak-rb-aspisB){display:none}');
 })();

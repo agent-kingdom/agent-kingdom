@@ -44,6 +44,10 @@
     + (hot ? `<path d="M-.75,${r2(TONG - 0.4)} L.75,${r2(TONG - 0.4)} L.55,${r2(TONG + 0.9)} L-.55,${r2(TONG + 0.9)} Z" fill="#ff8a3a" stroke="#a8441a" stroke-width=".16"/>`
       + `<path d="M-.4,${r2(TONG - 0.2)} L.4,${r2(TONG - 0.2)}" stroke="#ffe0a0" stroke-width=".22" stroke-linecap="round"/>` : '')
     + '</g>';
+  // Malowane szczypce (props.js, img/prop-tongs) z tym samym żarzącym się trzpieniem; bez malunku wektor wyżej.
+  const tongsDraw = (hot) => (c) => (R.kit?.painted?.() ? `<g>${R.kit.pimg('tongs', [-0.563, -1.1, 1.127, 8.6])}`
+    + (hot ? `<path d="M-.62,${r2(TONG - 0.3)} L.62,${r2(TONG - 0.3)} L.48,${r2(TONG + 0.9)} L-.48,${r2(TONG + 0.9)} Z" fill="#ff8a3a" stroke="#a8441a" stroke-width=".14"/>`
+      + `<path d="M-.34,${r2(TONG - 0.1)} L.34,${r2(TONG - 0.1)}" stroke="#ffe0a0" stroke-width=".2" stroke-linecap="round"/>` : '') + '</g>' : tongsSvg(hot));
   // Iskry przy trafieniu: rozbłysk, promienie i odpryski; każde trafienie ma inny układ (spec: #fff0b8 / #ffb53a / #ffc861).
   const flash = (seed, big = 1) => {
     let rays = '';
@@ -251,7 +255,7 @@
         set: 'smith',
         props: {
           hammer: { slot: 'toolN', ...hammerProp },
-          tongs: { slot: 'toolF', rot: 24, svg: tongsSvg(role === 'blade') },
+          tongs: { slot: 'toolF', rot: 24, svg: tongsDraw(role === 'blade') },
           spA: sp(0, big), spB: sp(1, big), spC: sp(2, big), spD: sp(4, 0.75), spE: sp(5, 0.75),
         },
         contacts,

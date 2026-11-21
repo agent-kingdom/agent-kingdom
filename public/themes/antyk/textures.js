@@ -1979,14 +1979,18 @@
   // Pozostałe nawierzchnie (piasek, woda, pola, nabrzeże) liczy dalej fabryka.
   if (document.documentElement.dataset.theme === 'antyk') {
     const base = window.Textures;
-    const PAINTED = ['grass', 'dryGrass', 'dirt', 'rock', 'paving'];
-    const GRAIN_OF = { paving: 0.26, rock: 0.2 }; // siła ziarna na malowanym kaflu (reszta 0,14)
+    // Łąka, płowa trawa i bruk w gwaszu (druga runda): kępy z jasnym bokiem, bruk z prostokątnych płyt na siatce pól
+    // (spoiny na krawędziach pól, okres 16 pól). Plaża i mokry pas też malowane (img/gr-*.webp).
+    const PAINTED = ['grass', 'dryGrass', 'dirt', 'rock', 'paving', 'sand', 'wetSand'];
+    const FILE = { sand: 'gr-sand', wetSand: 'gr-wetSand' }; // reszta: ground-<nazwa>
+    // Siła ziarna na malowanym kaflu (reszta 0,14): gwasz ma własny rysunek, mocne ziarno szarzyło go jak fotografię.
+    const GRAIN_OF = { paving: 0.1, rock: 0.2, grass: 0.06, dryGrass: 0.06, sand: 0.08, wetSand: 0.06 };
     const root = window.KISBoot?.root || document.baseURI;
     const bmp = {};
     let loading = null;
     const load = () => (loading ||= Promise.all(PAINTED.map(async (n) => {
       try {
-        const res = await fetch(new URL(`themes/antyk/img/ground-${n}.webp`, root));
+        const res = await fetch(new URL(`themes/antyk/img/${FILE[n] || `ground-${n}`}.webp`, root));
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         bmp[n] = await createImageBitmap(await res.blob());
       } catch (e) {

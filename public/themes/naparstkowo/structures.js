@@ -1968,3 +1968,24 @@
     return s;
   };
 })();
+
+// ---------- nap-sceneria-a: malowany karton Domku z kartonu (materiał npm-card z places/kit.js) ----------
+// Na każdą płaszczyznę tektury (ściany z otworami, klapy dachu, wieżyczka) kładziemy drugą ścieżkę z nakładką
+// włókien i fali kartonu; kolor i światło zostają z rysunku. Bez obrazu (albo przed wczytaniem) rysunek bez zmian.
+(() => {
+  const S = window.Structures;
+  const A = window.Art;
+  const NK = window.NapKit;
+  if (!S?.fort || !A?.shade || !NK?.hasMat) return;
+  const CARD = '#d1a970';
+  const tones = new Set(['#e6c896', ...[0.1, 0.06, 0.05, 0, -0.04, -0.05, -0.06, -0.1, -0.13, -0.2, -0.25].map((t) => A.shade(CARD, t).toLowerCase())]);
+  const WALL = /<path d="([^"]+)" fill="url\(#nst-ao\)" fill-rule="evenodd"\/>/g;
+  const FLAT = /<path d="([^"]+)" fill="(#[0-9a-fA-F]{6})"\/>/g;
+  const draw = S.fort.draw;
+  S.fort.draw = function (...a) {
+    const s = draw.apply(this, a);
+    if (typeof s !== 'string' || !NK.hasMat('card')) return s;
+    return s.replace(WALL, (all, d) => `${all}<path d="${d}" fill="url(#npm-cardV)" fill-rule="evenodd"/>`)
+      .replace(FLAT, (all, d, c) => (tones.has(c.toLowerCase()) ? `${all}<path d="${d}" fill="url(#npm-cardV)" opacity=".8"/>` : all));
+  };
+})();

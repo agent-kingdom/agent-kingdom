@@ -9,6 +9,8 @@
 // przez k, więc każdy rodzaj ma osobny klip (selektor .hero / .peltast) z tym samym ruchem.
 (() => {
   const R = window.NapRig;
+  // rekwizyt malowany jak część (NapRig.paintProp; bez malunku wektor)
+  const PP = (n, svg) => (window.NapRig?.paintProp || ((m, s) => (c) => (typeof s === 'function' ? s(c) : s)))(n, svg);
   if (!R || typeof R.clip !== 'function') return;
   const D = window.NpDraw;
 
@@ -333,7 +335,7 @@
     const flat = `matrix(1,${r4(SK)},0,1,0,0)`;
     const props = {};
     for (const i of [1, 2, 3]) {
-      props[`near${i}`] = { at: AT, scale: SC, z: 'propsB', svg: `<g transform="${flat}">${leafSvg(PAGE[i])}</g>` };
+      props[`near${i}`] = { at: AT, scale: SC, z: 'propsB', svg: PP(`ar-near${i}`, `<g transform="${flat}">${leafSvg(PAGE[i])}</g>`) };
     }
     // otwór po wyjętej próbce (na stronie 3)
     props.hole = { at: AT, scale: SC, z: 'propsB', svg: `<g transform="${flat}"><rect x="${SW0[0]}" y="${SW0[1]}" width="4.2" height="5" fill="#efe5d2" stroke="#b9a37f" stroke-width=".3" stroke-dasharray=".8 .5"/></g>` };
@@ -342,8 +344,8 @@
       for (let t = 0; t <= DUR + 1e-6; t += 0.05) anim[pct(r2(t), DUR)] = leafM(flipOf(i, r2(t)));
       for (const fl of FLIPS.filter((x) => x.i === i)) for (const t of [fl.a, fl.b]) anim[pct(t, DUR)] = leafM(flipOf(i, t));
       const back = BACK[i];
-      props[`leaf${i}f`] = { at: AT, scale: SC, z: 'propsB', svg: leafSvg(PAGE[i - 1]), anim };
-      props[`leaf${i}b`] = { at: AT, scale: SC, z: 'propsB', svg: leafSvg(back, true), anim };
+      props[`leaf${i}f`] = { at: AT, scale: SC, z: 'propsB', svg: PP(`ar-leaf${i}f`, leafSvg(PAGE[i - 1])), anim };
+      props[`leaf${i}b`] = { at: AT, scale: SC, z: 'propsB', svg: PP(`ar-leaf${i}b`, leafSvg(back, true)), anim };
     }
     // próbka w palcach (układ chwytu bliższej dłoni): 4 × 5 px tkaniny, ząbkowany dół, zwisa z palców
     const w = 4 / k;

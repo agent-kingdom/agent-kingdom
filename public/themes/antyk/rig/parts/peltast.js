@@ -78,6 +78,8 @@
   const SHAFT_TOP = K.mapD('M-1.2,5.55 Q.06,5.2 1.3,5.45', toShin);
   // Goleń w bucie: skóra łydki, cholewa, sznurowanie, wywinięty brzeg cholewy.
   const bootShin = (c) => {
+    const im = K.spr('boot', c);
+    if (im) return im;
     const A = c.ak7;
     const sk = K.tube(...K.SHIN);
     return `<path d="${sk}"${K.skinFor(c).limb}/><path d="${SHAFT}"${A.LEATHER7}/>`
@@ -90,6 +92,9 @@
   // ją regułą stroju klipu (część stopy nie podlega strojom, więc wariant siedzi w samej części).
   const FOOT = (A) => K.mapD(A.FOOT7, toFoot);
   function bootFoot(c, tip = '') {
+    const im = K.spr('bootfoot', c);
+    // malowany but; ukryta bosa stopa atlety i śpiącego też malowana (część base 'foot')
+    if (im) return im + `<g class="ak-rs ak-rs-athlete ak-rs-sleeper">${K.spr('foot', c)}</g>`;
     const A = c.ak7;
     const d = FOOT(A);
     let s = `<path d="${d}"${A.LEATHER7}/>`
@@ -115,7 +120,11 @@
   // z pterygami, nagolenniki wypolerowane, ksyfos ze złotą głowicą, pelta w złotej obręczy, płaszcz ze złotym obszyciem.
   R.part('peltast.royal', 'torsoB', (c) => K.at(P.waist, pelta(c, 'gold') + peltCloak(c)));
   R.part('peltast.royal', 'head', (c) => K.face(c, c.ak7.HAIR_SHORT7));
-  K.helms('peltast.royal', (c) => K.helmetGroup(c, { transverse: true }).replace('</g></g>', '<path d="M-1.45,-26.55 C-1.8,-28 -1.65,-29.8 -.8,-30.6 C.1,-31.4 1.8,-31.4 2.62,-30.68" fill="none" stroke="#f0c64a" stroke-width=".3" stroke-linecap="round"/></g></g>'));
+  // złote obrzeże hełmu tylko na wektorze (malowany hełm: K.sprHelm)
+  K.helms('peltast.royal', (c) => {
+    const g = K.helmetGroup(c, { transverse: true });
+    return g.includes(' href=') ? g : g.replace('</g></g>', '<path d="M-1.45,-26.55 C-1.8,-28 -1.65,-29.8 -.8,-30.6 C.1,-31.4 1.8,-31.4 2.62,-30.68" fill="none" stroke="#f0c64a" stroke-width=".3" stroke-linecap="round"/></g></g>');
+  });
   R.part('peltast.royal', 'torso', (c) => K.neck(c, [1.9, 1.78, 1.72]) + K.cuirass(c));
   R.part('peltast.royal', 'torsoF', (c) => K.pauldron(c));
   R.part('peltast.royal', 'skirt', (c) => K.hopSkirt(c, { sword: 'gold' }));

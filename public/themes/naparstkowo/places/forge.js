@@ -19,6 +19,8 @@
     const k = K.kit(x0, y0, A);
     const { P, D, n1, shade, poly, seg, ell, stroke } = k;
     const pieces = [];
+    // malowany przedmiot zamiast wektora (places/kit.js, blok nap-sceneria-b); bez pliku zostaje wektor
+    const spr = (id, vec, top = '') => (K.nsbSwap ? K.nsbSwap(id, A, x0, y0, vec, top) : vec + top);
 
     // ---------- ziemia: pleciony dywanik pod kozłami, cień stołu ----------
     {
@@ -31,12 +33,13 @@
       });
       g += ell([cx, cy], 6, 3, '#c98f8f');
       g += k.plantShadow(0.5, 5.5, 0.7) + k.plantShadow(5.0, 5.5, 1.1) + k.plantShadow(0.55, 3.45, 0.7);
-      pieces.push({ ground: true, s: g });
+      pieces.push({ ground: true, s: spr('forge-rug', g) });
     }
 
     // ---------- stół z żeliwnymi nogami i pedałem, na nim maszyna do szycia ----------
     {
       let s = K.DEFS + GRAD;
+      let anim = ''; // lampka i koło zamachowe: zostają wektorem nad malowaną maszyną
       const TZ = 46;
       // ciepły półmrok pod stołem
       s += poly([P(0.2, 2.78), P(3.8, 2.78), P(3.8, 2.78, TZ - 6), P(0.2, 2.78, TZ - 6)], 'rgba(90,68,98,.12)');
@@ -76,7 +79,7 @@
         s += `<path d="M${n1(P(0.9, 2.86, TZ - 2)[0])},${n1(P(0.9, 2.86, TZ - 2)[1])} l1,18 M${n1(P(1.3, 2.86, TZ - 2)[0])},${n1(P(1.3, 2.86, TZ - 2)[1])} l.6,20" stroke="${shade('#d9a9a0', -0.2)}" stroke-width=".6"/>`;
         s += `<path d="M${n1(P(0.85, 2.3, TZ + 7.4)[0])},${n1(P(0.85, 2.3, TZ + 7.4)[1])} L${n1(P(1.5, 2.3, TZ + 7.4)[0])},${n1(P(1.5, 2.3, TZ + 7.4)[1])}" stroke="${C.coral}" stroke-width=".7" stroke-dasharray="1.6 1.2"/>`;
         // lampka pod ramieniem (świeci, gdy ktoś szyje)
-        s += ell([nb[0] + 3, nb[1] + 10], 16, 12, 'url(#nap-kit-glow)', ' class="glow"');
+        anim += ell([nb[0] + 3, nb[1] + 10], 16, 12, 'url(#nap-kit-glow)', ' class="glow"');
       }
       // szpulka malinowej nici na trzpieniu i nić do igły
       s += k.spool(2.45, 1.45, 1.35, C.rasp, TZ + 62);
@@ -93,9 +96,12 @@
         const zc = TZ + 34;
         const [wx, wy] = P(X, yc, zc);
         const rim = `<circle r="15" fill="none" stroke="${IRON}" stroke-width="3.4"/><circle r="15" fill="none" stroke="${C.brass}" stroke-width=".9"/><circle r="3" fill="${C.brass}" stroke="${C.brassD}" stroke-width=".6"/>`;
-        s += `<g transform="matrix(.894,-.447,0,1,${n1(wx + 1.2)},${n1(wy)})">${rim}<g class="spin">${[0, 60, 120].map((a) => `<path d="M${n1(-13 * Math.cos((a * Math.PI) / 180))},${n1(-13 * Math.sin((a * Math.PI) / 180))} L${n1(13 * Math.cos((a * Math.PI) / 180))},${n1(13 * Math.sin((a * Math.PI) / 180))}" stroke="${IRON}" stroke-width="1.6"/>`).join('')}<circle r="2.2" fill="${C.brassL}"/></g></g>`;
+        // malowane koło (img/nsb-forge-wheel.webp) kręci się całe w tej samej grupie spin
+        const wheel = K.nsb?.('forge-wheel', K.LOCAL, 0, 0);
+        if (wheel) anim += `<g transform="matrix(.894,-.447,0,1,${n1(wx + 1.2)},${n1(wy)})"><g class="spin">${wheel}</g></g>`;
+        else anim += `<g transform="matrix(.894,-.447,0,1,${n1(wx + 1.2)},${n1(wy)})">${rim}<g class="spin">${[0, 60, 120].map((a) => `<path d="M${n1(-13 * Math.cos((a * Math.PI) / 180))},${n1(-13 * Math.sin((a * Math.PI) / 180))} L${n1(13 * Math.cos((a * Math.PI) / 180))},${n1(13 * Math.sin((a * Math.PI) / 180))}" stroke="${IRON}" stroke-width="1.6"/>`).join('')}<circle r="2.2" fill="${C.brassL}"/></g></g>`;
       }
-      pieces.push({ d: D(2, 1.5), s });
+      pieces.push({ d: D(2, 1.5), s: spr('forge-table', s, anim) });
     }
 
     // ---------- półka z belami tkanin (tył po prawej) i stojące bele ----------
@@ -108,14 +114,14 @@
         for (let i = 0; i < 6; i++) t += k.cyl(4.32 + i * 0.27, 0.38, 0.12, 26, BOLT[(i + row * 3) % BOLT.length], z + 2.5, { lw: 0.6 });
       });
       t += k.box(4.06, 0.1, 1.88, 0.54, 3, C.walnutL, 66, { lw: 0.8, iw: 0.35, ink: C.ink });
-      pieces.push({ d: D(5.0, 0.4), s: t });
+      pieces.push({ d: D(5.0, 0.4), s: spr('forge-shelf', t) });
       let b = '';
       for (const [x, y, c, h] of [[5.3, 1.3, '#a9b496', 58], [5.62, 1.42, '#d9a9a0', 64], [5.42, 1.72, '#e6d8bf', 50]]) {
         b += k.ao(x, y, 9, 4, 0.3) + k.cyl(x, y, 0.13, h, c, 0, { lw: 0.8, ink: C.ink });
         const [cx, cy] = P(x, y, h);
         b += `<path d="M${n1(cx)},${n1(cy)} m-3,0 a3,1.5 0 1 0 6,0 a1.8,.9 0 1 0 -3.6,0" fill="none" stroke="${shade(c, -0.35)}" stroke-width=".5"/>`;
       }
-      pieces.push({ d: D(5.45, 1.5), s: b });
+      pieces.push({ d: D(5.45, 1.5), s: spr('forge-bolts', b) });
     }
     // ---------- kosz z papierowymi wykrojami ----------
     {
@@ -125,7 +131,7 @@
         t += `<path d="M${n1(cx + dx)},${n1(cy)} l2,${-h} l3,1 l-1.5,${h} Z" fill="${c}" stroke="${C.line2}" stroke-width=".4"/>`;
       }
       t += k.onT(0.85, 3.1, 0.5, `<path d="M0,0 L16,2 L13,12 L-2,9 Z" fill="${C.paper}" stroke="${C.line2}" stroke-width=".4"/><path d="M2,4 L12,5.5 M1,7 L10,8.2" stroke="${C.coral}" stroke-width=".5" stroke-dasharray="1.4 1"/>`);
-      pieces.push({ d: D(0.55, 3.45), s: t });
+      pieces.push({ d: D(0.55, 3.45), s: spr('forge-basket', t) });
     }
     // ---------- ławka ze złożonymi materiałami (przód po prawej) ----------
     {
@@ -136,7 +142,7 @@
       for (const [c, h] of [['#a9b496', 4], ['#e6d8bf', 3.5], ['#c98f8f', 4]]) { t += k.slab(4.4, 5.3, 0.5, 0.34, h, c, z, 0.06, { lw: 0.6, iw: 0.3 }); z += h; }
       z = 13;
       for (const [c, h] of [['#4a4f6a', 4], ['#d9a9a0', 4], ['#efe6d6', 3]]) { t += k.slab(5.05, 5.3, 0.55, 0.34, h, c, z, 0.06, { lw: 0.6, iw: 0.3 }); z += h; }
-      pieces.push({ d: D(5.0, 5.47), s: t });
+      pieces.push({ d: D(5.0, 5.47), s: spr('forge-bench', t) });
     }
     // ---------- deska do prasowania z kremowym żelazkiem (para, gdy ktoś pracuje) ----------
     {
@@ -147,8 +153,7 @@
       const [ix, iy] = P(0.55, 5.4, 20.5);
       t += `<path d="M${n1(ix - 9)},${n1(iy)} L${n1(ix + 7)},${n1(iy)} Q${n1(ix + 10)},${n1(iy - 1)} ${n1(ix + 9)},${n1(iy - 4)} L${n1(ix - 6)},${n1(iy - 5)} Z" fill="${C.enamel}" stroke="${C.ink}" stroke-width=".8"/>`;
       t += `<path d="M${n1(ix - 4)},${n1(iy - 5)} Q${n1(ix - 2)},${n1(iy - 11)} ${n1(ix + 4)},${n1(iy - 5)}" fill="none" stroke="${C.walnut}" stroke-width="1.8"/>`;
-      t += `<g transform="translate(${n1(ix + 8)},${n1(iy - 7)}) scale(.42)">${A.smoke([0, 0])}</g>`;
-      pieces.push({ d: D(0.5, 5.45), s: t });
+      pieces.push({ d: D(0.5, 5.45), s: spr('forge-iron', t, `<g transform="translate(${n1(ix + 8)},${n1(iy - 7)}) scale(.42)">${A.smoke([0, 0])}</g>`) });
     }
 
     // ---------- kozły z obijanymi siedziskami i rządkiem mosiężnych pinezek ----------
@@ -174,14 +179,13 @@
       // forge). Dla stanowiska odbitego osie x i y zamieniają się rolami.
       t += k.box(gx + (flip ? -0.32 : 0.22), gy + 0.12, 0.12, 0.1, 3, C.card, 0, { lw: 0.4 });
       const hit = P(gx + (flip ? 0.14 : -0.13), gy + (flip ? -0.13 : 0.14), 16.5);
-      t += k.sparks(hit, '#ffe9a8', 1);
-      return t;
+      return [t, k.sparks(hit, '#ffe9a8', 1)];
     };
-    for (const sp of SPOTS) {
+    SPOTS.forEach((sp, i) => {
       const ax = sp.face > 0 ? sp.x + 0.32 : sp.x - 0.36;
       const ay = sp.face > 0 ? sp.y - 0.36 : sp.y + 0.32;
-      pieces.push({ d: D(ax, ay), s: trestle(ax, ay, sp.fab, sp.face < 0) });
-    }
+      pieces.push({ d: D(ax, ay), s: spr(`forge-tr${i + 1}`, ...trestle(ax, ay, sp.fab, sp.face < 0)) });
+    });
     return pieces;
   }
 

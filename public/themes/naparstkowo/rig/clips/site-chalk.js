@@ -11,6 +11,8 @@
 // Zasięg: kreska ma 7 u (spec 14 u), linijka 12 u — dłoń skrzata z klęku dalej nie sięga.
 (() => {
   const R = window.NapRig;
+  // rekwizyt malowany jak część (NapRig.paintProp; bez malunku wektor)
+  const PP = (n, svg) => (window.NapRig?.paintProp || ((m, s) => (c) => (typeof s === 'function' ? s(c) : s)))(n, svg);
   const D = window.NpDraw;
   const K = window.NpSite;
   if (!R || !D || !K) return;
@@ -30,11 +32,11 @@
   // Linijka: drewniana listwa w rzucie podłogi (górna ścianka i przednia krawędź), kreski podziałki bez cyfr.
   const RX0 = HX + 5.6;
   const RX1 = HX + 18.6;
+  const RULER_SHD = `<ellipse cx="${r2((RX0 + RX1) / 2)}" cy="-.1" rx="6.6" ry=".7" fill="rgba(58,36,30,.22)"/>`;
   const rulerSvg = () => {
     const top = `M${RX0},-1.35 L${RX1},-1.5 L${RX1 - 0.2},-.62 L${RX0 - 0.2},-.47 Z`;
     const front = `M${RX0 - 0.2},-.47 L${RX1 - 0.2},-.62 L${RX1 - 0.2},-.2 L${RX0 - 0.2},-.05 Z`;
-    let s = '<ellipse cx="' + r2((RX0 + RX1) / 2) + '" cy="-.1" rx="6.6" ry=".7" fill="rgba(58,36,30,.22)"/>';
-    s += `${D.olP(`M${RX0},-1.35 L${RX1},-1.5 L${RX1 - 0.2},-.2 L${RX0 - 0.2},-.05 Z`)}`;
+    let s = `${D.olP(`M${RX0},-1.35 L${RX1},-1.5 L${RX1 - 0.2},-.2 L${RX0 - 0.2},-.05 Z`)}`;
     s += `<path d="${top}" fill="#d9b277" stroke="#6e4f2c" stroke-width=".16" stroke-linejoin="round"/>`;
     s += `<path d="${front}" fill="#a87d47" stroke="#6e4f2c" stroke-width=".16" stroke-linejoin="round"/>`;
     for (let i = 1, x = RX0 + 0.6; x < RX1 - 0.3; x += 0.6, i++) {
@@ -156,7 +158,7 @@
     props: {
       l1: { z: 'propsB', at: L1[0], svg: lineSvg(len1), anim: props.l1.anim },
       l2: { z: 'propsB', at: L2[0], svg: lineSvg(len2), anim: props.l2.anim },
-      ruler: { z: 'propsB', svg: () => rulerSvg() + spoolSvg(), anim: props.ruler.anim },
+      ruler: { z: 'propsB', svg: ((p) => (c) => RULER_SHD + p(c))(PP('sc-ruler', rulerSvg() + spoolSvg())), anim: props.ruler.anim },
       chalk: { slot: 'toolN', front: true, svg: chalkSvg },
       d0: { z: 'propsF', svg: dustSvg(0.32), anim: props.d0.anim },
       d1: { z: 'propsF', svg: dustSvg(0.24), anim: props.d1.anim },

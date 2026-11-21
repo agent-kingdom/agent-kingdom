@@ -513,6 +513,10 @@ body.no-anim .stage, body.no-anim .side, body.no-anim .side-tab, body.no-anim .s
 .pflag .pf-zzz text { animation: pf-zz 3.6s ease-in-out infinite; }
 .pflag .pf-zzz text:nth-child(2) { animation-delay: -1.2s; }
 .pflag .pf-zzz text:nth-child(3) { animation-delay: -2.4s; }
+/* Wiersz poza widokiem przewijanej listy albo zwinięty panel (core/app.js, flagSeen): flaga stoi. Rozmiar i układ
+   flagi zamknięte w niej samej (contain), więc ruch płachty nie każe co klatkę układać całego panelu. */
+.site-sign.pf-still .pflag * { animation-play-state: paused !important; }
+.site-sign .pflag { contain: size layout style; }
 @keyframes pf-zz { 0% { opacity: 0; transform: translate(0, 2px); } 25%, 60% { opacity: .9; } 100% { opacity: 0; transform: translate(4px, -6px); } }
 .site-row.waiting:not(.on) { box-shadow: inset 3px 0 0 var(--alarm-stripe); }
 @media (prefers-reduced-motion: reduce) {
@@ -2724,8 +2728,11 @@ body:has(.hud-banner:not([hidden])) .map-wrap > .map-fit { top: 52px; }
 
 /* Lekka grafika (html[data-lite], przełącznik w menu Widok, core/app.js): śpiący w obozie nie oddychają — leżąca
    postać czyta się bez ruchu, a w Naparstkowie to ponad sto animacji. Reguła znika razem z act-camp, więc wstający
-   rusza od razu. Resztę (ozdoby mapy, flagi panelu) zatrzymuje app.js (liteDecor), orszaki royal pomija render. */
+   rusza od razu. Orszaki royal pomija render. */
 html[data-lite] .w.act-camp:not(.leaving) * { animation-play-state: paused !important; }
+/* Ozdoby mapy i flagi panelu stoją w miejscu (dawniej liteDecor w app.js, co sekundę po wszystkich animacjach).
+   Zostają postacie (.w) i sygnały stanu: wyrastanie i znikanie budowy, pieczęć „czeka” na wstędze, „zzz” śpiącego. */
+html[data-lite] :is(#map, #siteList) :not(.w, .w *, .rise, .fall, .ribbon.waiting .wax, .zzz-l text) { animation-play-state: paused !important; }
 
 /* Postać stoi w marszu za kimś (core/app.js step, wait): klip chodu pauzuje, zamiast dreptać w miejscu. */
 .w.halt * { animation-play-state: paused !important; }

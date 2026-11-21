@@ -83,6 +83,18 @@
 
   const $ = (s) => document.querySelector(s);
   const svg = $('#map');
+  // Rozmiar mapy na ekranie bez odczytu układu: ResizeObserver podaje go po układzie, a do pierwszego pomiaru (i bez
+  // ResizeObservera) zostaje zwykły odczyt. Szerokość mapy potrzebna jest w każdej klatce przesuwania i przybliżania,
+  // a getBoundingClientRect wymuszał wtedy układ całej strony z tłumem postaci.
+  const svgBox = { width: 0, height: 0 };
+  if (typeof ResizeObserver === 'function') {
+    new ResizeObserver(([e]) => {
+      const b = e.borderBoxSize?.[0];
+      svgBox.width = b ? b.inlineSize : e.contentRect.width;
+      svgBox.height = b ? b.blockSize : e.contentRect.height;
+    }).observe(svg);
+  }
+  const svgSize = () => (svgBox.width ? svgBox : svg.getBoundingClientRect());
   const layers = { terrain: $('#terrain'), ground: $('#ground'), objects: $('#objects'), labels: $('#labels') };
   const wrap = $('#mapWrap');
   const tip = $('#tip');
@@ -1000,6 +1012,45 @@
   }
 
   // ---------- napisy ----------
+  // Szerokość napisu bez układu strony. getComputedTextLength po zmianie tekstu wymusza przeliczenie stylu i układu
+  // całego dokumentu (przy 50 postaciach każda migawka danych to setki ms przycięcia). Krój, wielkość, odstęp liter
+  // i wielkie litery bierzemy raz na rodzaj napisu z getComputedStyle, szerokość liczy canvas, wynik zostaje w pamięci.
+  // Po wczytaniu fontów (loadingdone) pamięć znika, a tabliczki, wstęgi i opisy liczą się od nowa.
+  const textMeter = (() => {
+    const ctx = document.createElement('canvas').getContext('2d');
+    const kinds = new Map(); // rodzaj → { font, ls, upper }
+    const memo = new Map(); // rodzaj + tekst → szerokość w jednostkach mapy
+    const kindOf = (kind, el) => {
+      let k = kinds.get(kind);
+      if (!k) {
+        const cs = getComputedStyle(el);
+        const size = parseFloat(cs.fontSize) || 10;
+        const ls = cs.letterSpacing === 'normal' ? 0 : parseFloat(cs.letterSpacing) || 0;
+        k = { font: cs.font || `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`, ls, size, upper: cs.textTransform === 'uppercase' };
+        kinds.set(kind, k);
+      }
+      return k;
+    };
+    function width(el, text, kind) {
+      const key = `${kind}\u0001${text}`;
+      let w = memo.get(key);
+      if (w != null) return w;
+      const k = kindOf(kind, el);
+      const t = k.upper ? text.toUpperCase() : text;
+      ctx.font = k.font;
+      w = ctx.measureText(t).width + k.ls * [...t].length;
+      if (memo.size > 600) memo.clear();
+      memo.set(key, w);
+      return w;
+    }
+    const listeners = [];
+    document.fonts?.addEventListener?.('loadingdone', () => {
+      kinds.clear();
+      memo.clear();
+      for (const f of listeners) try { f(); } catch (e) { console.error('[sparta] napisy po wczytaniu fontów', e); }
+    });
+    return { width, onFonts: (f) => listeners.push(f) };
+  })();
   let labelScale = 1;
   // Powiększenie postaci przy oddalonym widoku (THEME.figure.farScale; bez niego zawsze 1).
   let figBoost = 1;
@@ -1016,7 +1067,9 @@
     return g;
   }
   function layoutSign(g) {
-    const w = Math.max(g.querySelector('.n').getComputedTextLength(), g.querySelector('.s').getComputedTextLength()) + 20;
+    const n = g.querySelector('.n');
+    const s = g.querySelector('.s');
+    const w = Math.max(textMeter.width(n, n.textContent, 'sign-n'), textMeter.width(s, s.textContent, 'sign-s')) + 20;
     g.signW = w; // szerokość tabliczki (opisy postaci ją omijają, layoutTags)
     const r = g.querySelector('.bg');
     r.setAttribute('x', (-w / 2).toFixed(1));
@@ -1414,7 +1467,7 @@
     const r = site.ribbon;
     const t = r.querySelector('.t');
     t.textContent = clipWords(s.title, 26).toUpperCase();
-    const w = Math.max(70, t.getComputedTextLength() + 18);
+    const w = Math.max(70, textMeter.width(t, t.textContent, 'ribbon') + 18);
     r.querySelector('.shape').innerHTML = ribbonShape(w, site.color);
     t.setAttribute('fill', UI.inkOn(site.color) || '#f6ead0');
     r.querySelector('.sealpos').setAttribute('transform', `translate(${(w / 2 - 1).toFixed(1)},-9)`);
@@ -1543,7 +1596,7 @@
   // przy krawędzi ekranu do środka (telefon, cała mapa), ale najwyżej o tyle, żeby środek budowy został pod napisem
   // (reach). Budowa za krawędzią ekranu ma wstęgę uciętą tak jak siebie.
   function visibleRect() {
-    const m = 6 * (view.w / (svg.getBoundingClientRect().width || 1));
+    const m = 6 * (view.w / (svgSize().width || 1));
     return { x0: view.x + m, x1: view.x + view.w - m, y0: view.y + m, y1: view.y + view.h - m };
   }
   // Kontrolka „Styl mapy” leży na mapie (lewy górny róg): wstęga dosuwana do górnej krawędzi ekranu nie chowa się pod nią.
@@ -1727,16 +1780,36 @@
     const base = L.spots[i % L.spots.length];
     const k = Math.floor(i / L.spots.length);
     if (!k) return { ...base };
-    // Nadmiarowi pracownicy stają obok stanowiska, w poziomie ekranu, a nie na nim.
-    const d = (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 0.62;
+    // Nadmiarowi pracownicy stają obok stanowiska, a nie na nim: najpierw w poziomie ekranu, potem w rzędach bliżej
+    // widza (nigdy za stanowiskiem, gdzie zasłaniałby ich dach albo stół). Każdy nadmiarowy bierze kolejne wolne pole
+    // z tej samej listy, więc przy tłumie dwie postacie nie stoją w jednym miejscu (dawniej, gdy pole obok było
+    // zajęte ścianą, wszyscy stawali w kółku 0,34 pola wokół stanowiska, jeden w drugim).
     const camp = base.act === 'camp';
-    const side = camp
-      ? { ...base, x: base.x + Math.abs(d) * 1.1, y: base.y + Math.abs(d) * 1.1 }
-      : { ...base, x: base.x + d, y: base.y - d, loop: base.loop ? base.loop.map(([x, y]) => [x + d, y - d]) : null };
-    if (walkAgent(Math.floor(side.x), Math.floor(side.y))) return side;
+    if (camp) {
+      const d = Math.ceil(k / 2) * 0.62;
+      const side = { ...base, x: base.x + d * 1.1, y: base.y + d * 1.1 };
+      if (walkAgent(Math.floor(side.x), Math.floor(side.y))) return side;
+    } else {
+      let n = 0;
+      for (const [a, b] of OVERFLOW) {
+        const dx = a * 0.62 + b * 0.6;
+        const dy = -a * 0.62 + b * 0.6;
+        const x = base.x + dx;
+        const y = base.y + dy;
+        if (!walkAgent(Math.floor(x), Math.floor(y))) continue;
+        if (++n < k) continue;
+        return { ...base, x, y, loop: base.loop ? base.loop.map(([lx, ly]) => [lx + dx, ly + dy]) : null };
+      }
+    }
     const a = k * 2.1;
     return { ...base, x: base.x + Math.cos(a) * 0.34, y: base.y + Math.sin(a) * 0.34, loop: base.loop ? base.loop.map(([x, y]) => [x + Math.cos(a) * 0.3, y + Math.sin(a) * 0.3]) : null };
   }
+  // Miejsca dla nadmiarowych: a — krok w poziomie ekranu, b — rząd bliżej widza; od najbliższych.
+  const OVERFLOW = (() => {
+    const out = [];
+    for (let b = 0; b <= 3; b++) for (let a = -4; a <= 4; a++) if (a || b) out.push([a, b]);
+    return out.sort((p, q) => (Math.abs(p[0]) * 0.62 + p[1] * 0.8) - (Math.abs(q[0]) * 0.62 + q[1] * 0.8) || q[0] - p[0]);
+  })();
 
   // Effort agenta: sesja ma go z transkrypcji, jej pomocnik dziedziczy po sesji (pomocnik nie niesie własnego poziomu).
   const effortOf = (a) => a?.effort || (a?.parentId ? byId.get(a.parentId)?.effort : '') || '';
@@ -1813,18 +1886,26 @@
     const text = a.kind === 'session' && a.status === 'idle' ? `${who} · ${sp.name}` : `${who} · ${sp.name}: ${clip(a.bubble, 36)}`;
     if (text !== sp.tagText) {
       sp.tagText = text;
-      const t = sp.tag.querySelector('text');
-      t.textContent = text;
-      const w = t.getComputedTextLength() + 14;
-      sp.tagW = w;
-      const r = sp.tag.querySelector('rect');
-      r.setAttribute('x', (-w / 2).toFixed(1));
-      r.setAttribute('y', '-8');
-      r.setAttribute('width', w.toFixed(1));
-      r.setAttribute('height', '16');
-      r.setAttribute('rx', '3');
+      sp.tag.querySelector('text').textContent = text;
+      fitTag(sp);
     }
   }
+  // Prostokąt opisu pod napisem (szerokość z textMeter, bez wymuszania układu).
+  function fitTag(sp) {
+    const w = textMeter.width(sp.tag.querySelector('text'), sp.tagText, sp.tag.getAttribute('class')) + 14;
+    sp.tagW = w;
+    const r = sp.tag.querySelector('rect');
+    r.setAttribute('x', (-w / 2).toFixed(1));
+    r.setAttribute('y', '-8');
+    r.setAttribute('width', w.toFixed(1));
+    r.setAttribute('height', '16');
+    r.setAttribute('rx', '3');
+  }
+  textMeter.onFonts(() => {
+    for (const g of signs.values()) layoutSign(g);
+    for (const site of sites.values()) if (site.ribbon && site.data) layoutRibbon(site);
+    for (const sp of sprites.values()) if (sp.tagText) fitTag(sp);
+  });
 
   function leave(sp) {
     sp.leaving = true;
@@ -2104,11 +2185,14 @@
       const si = upperBound(a.depth);
       const anchor = statics[si] || null;
       const b = list[i + 1];
-      const next = b && (!anchor || b.depth < anchor.d) ? b.g : anchor ? anchor.el : null;
+      const next = b && !b.sortWait && (!anchor || b.depth < anchor.d) ? b.g : anchor ? anchor.el : null;
       // moveNode: wojownik mijający drzewo nie zaczyna kroku od nowa. Gdy od poprzedniej klatki zmieniły mu się
-      // klasy (poza, wejście, wyjście, wyróżnienie) — zwykłe wstawienie, żeby nowy styl na pewno się przeliczył.
+      // klasy (poza, wejście, wyjście, wyróżnienie), przestawienie czeka jedną klatkę: moveBefore tuż po zmianie klas
+      // gubi w Chrome przeliczenie stylu, a zwykłe wstawienie zaczyna od zera wszystkie animacje lalki (szarpnięcie
+      // kroku, przy tłumie kilka razy na klatkę). Bez moveBefore — zwykłe wstawienie jak dawniej.
       const cls = a.g.getAttribute('class');
-      moveNode(layers.objects, a.g, next, cls !== a.movedCls);
+      a.sortWait = cls !== a.movedCls && !!layers.objects.moveBefore && a.g.isConnected;
+      if (!a.sortWait) moveNode(layers.objects, a.g, next, cls !== a.movedCls);
       a.movedCls = cls;
     }
   }
@@ -2215,12 +2299,12 @@
   })();
   const view = { ...WORLD };
   const aspect = () => {
-    const r = svg.getBoundingClientRect();
+    const r = svgSize();
     return r.width && r.height ? r.width / r.height : 1.6;
   };
   function applyView() {
     svg.setAttribute('viewBox', `${view.x.toFixed(1)} ${view.y.toFixed(1)} ${view.w.toFixed(1)} ${view.h.toFixed(1)}`);
-    const k = (svg.getBoundingClientRect().width || 1) / view.w;
+    const k = (svgSize().width || 1) / view.w;
     for (const t of [terrainImg, terrainImg?.far]) {
       if (t) t.canvas.style.transform = `translate(${((t.x - view.x) * k).toFixed(2)}px,${((t.y - view.y) * k).toFixed(2)}px) scale(${(k / t.scale).toFixed(5)})`;
     }
@@ -2363,7 +2447,7 @@
   const MAX_ZOOM = 4;
   const MIN_VIEW_W = 225;
   const minViewW = () => {
-    const px = svg.getBoundingClientRect().width || 1;
+    const px = svgSize().width || 1;
     return Math.max(px / MAX_ZOOM, Math.min(MIN_VIEW_W, px));
   };
   const LAND_MARGIN = 3; // o ile pól środek przybliżonego widoku może wyjść poza ląd
@@ -2402,7 +2486,7 @@
   function userView() {
     stopTween();
     fitted = false;
-    if (keepScale) Object.assign(keepScale, { k: (svg.getBoundingClientRect().width || 1) / view.w, x: view.x, y: view.y, r: view.x + view.w, fit: false });
+    if (keepScale) Object.assign(keepScale, { k: (svgSize().width || 1) / view.w, x: view.x, y: view.y, r: view.x + view.w, fit: false });
   }
   new ResizeObserver(() => {
     // Trwające przejście rządzi widokiem: nowy rozmiar wchodzi do niego od razu, w tej samej klatce.
@@ -2474,7 +2558,7 @@
         // Przeciąganie w trakcie przejścia: ruszamy od widoku z tej chwili, nie od tego sprzed przejścia.
         if (tween) {
           stopTween();
-          const s = view.w / svg.getBoundingClientRect().width;
+          const s = view.w / svgSize().width;
           drag.vx = view.x + dx * s;
           drag.vy = view.y + dy * s;
         }
@@ -2483,7 +2567,7 @@
         hideTip(true);
       }
       if (drag.moved) {
-        const s = view.w / svg.getBoundingClientRect().width;
+        const s = view.w / svgSize().width;
         view.x = drag.vx - dx * s;
         view.y = drag.vy - dy * s;
         clampView();
@@ -3023,7 +3107,7 @@
     const rank = (a) => (a.dormant ? 3 : STATUS_ORDER[a.status] ?? 1);
     const rows = [...sessions].sort((a, b) => (rank(a) - rank(b)) || ((b.lastTs || 0) - (a.lastTs || 0)));
     const list = $('#siteList');
-    const html = rows.map((a) => {
+    const items = rows.map((a) => {
       const site = sites.get(a.id);
       const type = site?.type || STRUCT_OF[a.task?.id] || 'fort';
       const n = agents.filter((s) => s.parentId === a.id).length;
@@ -3046,9 +3130,10 @@
       const isAgy = a.vendor === 'antigravity';
       const codeLbl = isAgy ? 'Antigravity' : 'VS Code';
       const codeTitle = isAgy ? 'Otwórz tę sesję w oknie Antigravity' : 'Otwórz tę sesję w jej oknie VS Code';
-      return `<div class="site-item" data-id="${esc(a.id)}">
+      // Flaga osobno (pf-slot): wiersz ze zmienionym napisem dostaje tę samą flagę, bez nowych animacji i definicji.
+      return { id: String(a.id), flag: panelFlag(a, n), html: `<div class="site-item" data-id="${esc(a.id)}">
         <div class="site-row ${esc(a.status)}${a.dormant ? ' dormant' : ''}${focus === a.id ? ' on' : ''}${code ? ' has-code' : ''}" data-id="${esc(a.id)}" role="button" tabindex="0">
-        ${panelFlag(a, n)}
+        <i class="pf-slot"></i>
         <div>
           <h4>${esc(a.title)} ${planBadge}</h4>
           <div class="meta">${esc(structName(type))} · ${esc(a.product.name)}${a.feature ? ` · ${esc(a.feature)}` : ''} · <span class="v-tag v-${esc(String(a.vendor || 'claude').toLowerCase())}">${esc(vendorTag(a.vendor))}</span> ${sourceChip(a)} ${spendChip(a)}</div>
@@ -3057,40 +3142,155 @@
         </div>
         </div>
         ${code ? `<button type="button" class="code-btn${a.status === 'waiting' ? ' alarm' : ''}${isAgy ? ' code-btn--agy' : ''}" data-id="${esc(a.id)}" title="${esc(codeTitle)}" aria-label="${esc(`${codeLbl}: ${a.title}`)}">${esc(codeLbl)}</button>` : ''}
-      </div>`;
-    }).join('') || '<p class="none">Nikt teraz nie buduje.</p>';
-    // Bez zmian nie przebudowujemy listy (kliknięcia i fokus nie giną w połowie).
-    if (html === list.dataset.html) return;
+      </div>` };
+    });
+    // Bez zmian nie ruszamy listy (kliknięcia i fokus nie giną w połowie).
+    const sig = items.map((it) => `${it.id}\u0001${it.html}\u0001${it.flag}`).join('\u0002');
+    if (sig === listSig) return;
+    listSig = sig;
     // Fokus wraca na ten sam wiersz albo ten sam przycisk „Plan”.
     const ae = list.contains(document.activeElement) ? document.activeElement : null;
     const fsel = ae?.classList.contains('plan-btn') ? `.plan-btn[data-id="${CSS.escape(ae.dataset.id)}"]`
       : ae?.closest('.site-row') ? `.site-row[data-id="${CSS.escape(ae.closest('.site-row').dataset.id)}"]` : null;
     // Utrata i powrót fokusu przy przebudowie to nie ruch użytkownika: podpowiedź (np. z najechania na mapę) zostaje.
     relisting = true;
-    // Płynna zmiana kolejności (FLIP): zapamiętujemy, gdzie stał każdy wiersz, i po przebudowie
-    // przesuwamy go z dawnego miejsca na nowe; nowe wiersze wjeżdżają z przezroczystości.
-    const before = new Map();
-    if (!REDUCED) list.querySelectorAll('.site-item').forEach((el) => before.set(el.dataset.id, el.getBoundingClientRect().top));
     try {
-      list.innerHTML = html;
-      list.dataset.html = html;
-      if (before.size) {
-        list.querySelectorAll('.site-item').forEach((el) => {
-          const was = before.get(el.dataset.id);
-          if (was == null) {
-            el.animate([{ opacity: 0, transform: 'translateY(-6px)' }, { opacity: 1, transform: 'none' }], { duration: 320, easing: 'ease-out' });
-            return;
-          }
-          const dy = was - el.getBoundingClientRect().top;
-          if (Math.abs(dy) < 1) return;
-          el.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: 480, easing: 'cubic-bezier(.2,.8,.2,1)' });
-        });
+      // Wiersze po kluczu: zostaje każdy wiersz bez zmian (i jego flaga z bieżącą fazą animacji), podmieniamy tylko
+      // zmienione. Dawniej cała lista szła od nowa przez innerHTML co migawkę: 28 flag × 40 animacji od zera,
+      // dwa odczyty układu na wiersz i nowe definicje SVG. Przestawienie wierszy: moveBefore (animacje zostają).
+      const ids = items.map((it) => it.id);
+      const prevIds = [...listRows.keys()].filter((id) => ids.includes(id));
+      const kept = ids.filter((id) => listRows.has(id));
+      const reorder = kept.some((id, i) => id !== prevIds[i]);
+      // Płynna zmiana kolejności (FLIP), gdy kolejność naprawdę się zmieniła i listę widać; nowe wiersze wjeżdżają
+      // z przezroczystości. Położenia wierszy liczymy z wysokości (rowSize, ResizeObserver po układzie), a nie
+      // z getBoundingClientRect: kolejność zmienia się prawie co migawkę (ostatnia aktywność), a każdy odczyt przed
+      // i po zmianie wymuszał układ całej strony (ok. 1,3 s na 8 s przy tłumie).
+      const anim = !REDUCED && !document.hidden && listRows.size > 0;
+      const flip = anim && reorder && !document.body.classList.contains('side-collapsed');
+      const hOf = new Map();
+      for (const [id, r] of listRows) hOf.set(id, rowH.get(r.el));
+      const tops = (order) => {
+        const known = [...hOf.values()].filter((h) => h != null);
+        const avg = known.length ? known.reduce((a, b) => a + b, 0) / known.length : 0;
+        const out = new Map();
+        let y = 0;
+        for (const id of order) {
+          out.set(id, y);
+          y += (hOf.get(id) ?? avg) + rowGap;
+        }
+        return out;
+      };
+      const before = flip ? tops([...listRows.keys()]) : null;
+      for (const [id, r] of listRows) {
+        if (ids.includes(id)) continue;
+        flagSeen.unobserve(r.flagEl);
+        rowSize.unobserve(r.el);
+        r.el.remove();
+        listRows.delete(id);
       }
-      if (fsel) list.querySelector(fsel)?.focus({ preventScroll: true });
+      list.querySelector(':scope > .none')?.remove();
+      const added = [];
+      let prev = null;
+      for (const it of items) {
+        let r = listRows.get(it.id);
+        if (!r || r.html !== it.html) {
+          const el = htmlNode(it.html);
+          const slot = el.querySelector('.pf-slot');
+          // Najpierw nowy wiersz w dokumencie, potem flaga przenosi się do niego (moveBefore działa między węzłami
+          // w dokumencie), na końcu stary wiersz znika — bez chwili z podwójnymi id definicji flagi.
+          moveNode(list, el, r ? r.el : (prev ? prev.nextSibling : list.firstChild), true);
+          if (r && r.flag === it.flag && r.flagEl?.isConnected) moveNode(slot.parentNode, r.flagEl, slot);
+          else {
+            if (r?.flagEl) flagSeen.unobserve(r.flagEl);
+            r = { ...r, flagEl: null };
+          }
+          if (!r.flagEl) {
+            r.flagEl = htmlNode(it.flag);
+            slot.parentNode.insertBefore(r.flagEl, slot);
+            flagSeen.observe(r.flagEl);
+          }
+          slot.remove();
+          if (r.el) {
+            rowSize.unobserve(r.el);
+            rowH.set(el, rowH.get(r.el)); // do pierwszego pomiaru nowego wiersza
+            r.el.remove();
+          } else added.push(el);
+          r = { el, html: it.html, flag: it.flag, flagEl: r.flagEl };
+          listRows.set(it.id, r);
+          rowSize.observe(el);
+        } else if (r.flag !== it.flag) {
+          // Zmiana stanu (pracuje, czeka, drzemie) albo liczby osób: nowa flaga w tym samym miejscu.
+          const f = htmlNode(it.flag);
+          flagSeen.unobserve(r.flagEl);
+          r.flagEl.replaceWith(f);
+          r.flagEl = f;
+          r.flag = it.flag;
+          flagSeen.observe(f);
+        }
+        const want = prev ? prev.nextSibling : list.firstChild;
+        if (r.el !== want) moveNode(list, r.el, want);
+        prev = r.el;
+      }
+      // Kolejność w mapie = kolejność na liście (porównanie przy następnej migawce).
+      if (reorder || added.length) {
+        const order = new Map(ids.map((id) => [id, listRows.get(id)]));
+        listRows.clear();
+        for (const [id, r] of order) listRows.set(id, r);
+      }
+      if (!items.length) list.insertAdjacentHTML('beforeend', '<p class="none">Nikt teraz nie buduje.</p>');
+      if (anim) {
+        for (const el of added) el.animate([{ opacity: 0, transform: 'translateY(-6px)' }, { opacity: 1, transform: 'none' }], { duration: 320, easing: 'ease-out' });
+        if (before) {
+          const after = tops(ids);
+          for (const [id, r] of listRows) {
+            const was = before.get(id);
+            if (was == null) continue;
+            const dy = was - after.get(id);
+            if (Math.abs(dy) < 1) continue;
+            r.el.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: 480, easing: 'cubic-bezier(.2,.8,.2,1)' });
+          }
+        }
+      }
+      if (fsel && !list.contains(document.activeElement)) list.querySelector(fsel)?.focus({ preventScroll: true });
     } finally {
       relisting = false;
     }
   }
+  let listSig = '';
+  const listRows = new Map(); // id sesji → { el, html, flag, flagEl } (kolejność jak na liście)
+  // Wysokości wierszy i odstęp między nimi do FLIP. ResizeObserver woła po układzie, więc odczyt odstępu tutaj nic
+  // nie kosztuje (układ jest świeży).
+  const rowH = new WeakMap();
+  let rowGap = 0;
+  const rowSize = typeof ResizeObserver === 'function'
+    ? new ResizeObserver((entries) => {
+      for (const e of entries) {
+        if (!e.target.isConnected) continue;
+        rowH.set(e.target, e.borderBoxSize?.[0]?.blockSize ?? e.contentRect.height);
+      }
+      const a = $('#siteList').querySelector(':scope > .site-item');
+      const b = a?.nextElementSibling;
+      if (a && b && rowH.has(a)) rowGap = Math.max(0, b.offsetTop - a.offsetTop - rowH.get(a));
+    })
+    : { observe() {}, unobserve() {} };
+  const htmlNode = (html) => {
+    const t = document.createElement('template');
+    t.innerHTML = html.trim();
+    return t.content.firstElementChild;
+  };
+  // Flaga w panelu animuje się tylko wtedy, gdy jej wiersz widać (przewijana lista, zwinięty panel): animacja w SVG
+  // osadzonym w HTML kosztuje co klatkę przeliczenie stylu i układ panelu. W lekkiej grafice flagi stoją zawsze.
+  const flagSeen = typeof IntersectionObserver === 'function'
+    ? new IntersectionObserver((entries) => {
+      for (const e of entries) {
+        const off = !e.isIntersecting;
+        e.target.classList.toggle('pf-still', off);
+        const svgF = e.target.querySelector('svg.pflag');
+        try { if (off || LITE) svgF?.pauseAnimations(); else svgF?.unpauseAnimations(); } catch { /* bez SMIL */ }
+      }
+    })
+    : { observe() {}, unobserve() {} };
   const refreshSideList = () => {
     if (byId.size) renderSideList([...byId.values()].filter((a) => a.kind === 'session'), [...byId.values()]);
   };
@@ -3207,34 +3407,16 @@
     document.documentElement.toggleAttribute('data-lite', LITE);
     e.currentTarget.setAttribute('aria-pressed', String(LITE));
     for (const sp of sprites.values()) paintSprite(sp);
+    // Gradient flagi panelu (SMIL) stoi w lekkiej grafice i w wierszu poza widokiem listy (flagSeen).
     for (const f of document.querySelectorAll('svg.pflag')) {
-      try { if (LITE) f.pauseAnimations(); else f.unpauseAnimations(); } catch { /* bez SMIL */ }
-    }
-    if (LITE) liteDecor();
-    else {
-      for (const a of litePaused) try { a.play(); } catch { /* animacja już zniknęła */ }
-      litePaused.clear();
+      const still = LITE || f.closest('.pf-still');
+      try { if (still) f.pauseAnimations(); else f.unpauseAnimations(); } catch { /* bez SMIL */ }
     }
   });
-  // Ozdoby w lekkiej grafice: każda animacja na mapie i w panelu Budowy poza postaciami (błyski wody, dym, iskry,
-  // kurz, flagi budów i flagi panelu) staje w miejscu. Po nazwie, a nie po selektorach, więc działa w każdym stylu.
-  // Zostają sygnały stanu: wyrastanie budowy, alarm, pieczęć „czeka”, „zzz”. Pomiar (Ateny, 16 postaci): animowana
-  // flaga w panelu (HTML) wymusza co klatkę pełny układ strony — sama jej pauza to ok. 2× więcej klatek.
-  const LITE_KEEP = /^(rise|appear|planIn|fall|alarm|seal|zzl|soundAsk)$/;
-  const litePaused = new Set();
-  function liteDecor() {
-    if (!LITE) return;
-    for (const a of litePaused) if (!a.effect?.target?.isConnected) litePaused.delete(a);
-    for (const a of document.getAnimations()) {
-      const n = a.animationName;
-      const t = a.effect?.target;
-      if (!n || a.playState !== 'running' || LITE_KEEP.test(n) || !t?.closest) continue;
-      if (!t.closest('#map, #siteList') || t.closest('.w')) continue;
-      a.pause();
-      litePaused.add(a);
-    }
-  }
-  setInterval(liteDecor, 1000); // nowe ozdoby (wypiek budowy, nowa flaga w panelu) stają przy najbliższym przejściu
+  // Ozdoby w lekkiej grafice (błyski wody, dym, iskry, kurz, flagi budów i flagi panelu) zatrzymuje sam CSS
+  // (style.css, html[data-lite]): zostają postacie i sygnały stanu (wyrastanie i znikanie budowy, pieczęć „czeka”, „zzz”).
+  // Dawniej robił to co sekundę document.getAnimations() na ok. 3000 animacjach: samo wywołanie przeliczało styl
+  // całego dokumentu (300–450 ms na sekundę przy tłumie), więc lekka grafika była wolniejsza od zwykłej.
   $('#fitView').addEventListener('click', () => tweenView(fitRect()));
 
   // ---------- górny pasek: menu „Widok” i „?” ----------

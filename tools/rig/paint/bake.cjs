@@ -2,7 +2,7 @@
 'use strict';
 // Wypiek części lalki do arkuszy dla malarza (docs/RIG.md, malowane części):
 //   node tools/rig/paint/bake.cjs <port> <styl> <katalog> [S px na u, domyślnie 22] [--w 1024] [--h 1536] [--seeds 8]
-//     [--group] [--grey #cfcfcf] [--skip public/themes/<styl>/rig/paint-data.js]
+//     [--group] [--grey #cfcfcf] [--skip public/themes/<styl>/rig/paint-data.js] [--pad 14]
 // Strona dev/rig.html stylu z KISRig.collecting zbiera znaczniki części (render po statusach, bohater/pomocnik, ziarna,
 // łódź); każda część ląduje w arkuszu W x H (S px na u) cztery razy: sheet-i.png (TEAM szary, białe tło),
 // sheet-i-a.png (to samo, przezroczyste), sheet-i-m.png (TEAM #ff00ff), sheet-i-g.png (TEAM #00ff00) i layout.json.
@@ -19,7 +19,7 @@ const { chromium } = require('playwright');
 
 const argv = process.argv.slice(2);
 const opt = (k, d) => { const i = argv.indexOf(k); return i >= 0 ? argv[i + 1] : d; };
-const VALUED = ['--w', '--h', '--seeds', '--grey', '--skip', '--parts'];
+const VALUED = ['--w', '--h', '--seeds', '--grey', '--skip', '--parts', '--pad'];
 const pos = argv.filter((a, i) => !a.startsWith('--') && !VALUED.includes(argv[i - 1]));
 const [port, skin, outDir, sArg] = pos;
 if (!port || !skin || !outDir) {
@@ -30,7 +30,7 @@ const SW = +opt('--w', 1024);
 const SH = +opt('--h', opt('--w', 1024));
 const SEEDS = +opt('--seeds', 8);
 const S = Number(sArg) || 22; // px na u (Naparstkowo ma większe jednostki: 5)
-const PAD = 14;
+const PAD = +opt('--pad', 14); // odstęp części na arkuszu (malarz z luźnym obrysem: 24+)
 const TEAM = '#3366cc';
 const GREY = opt('--grey', '#cfcfcf'); // wełna drużyny na arkuszu malarza (Antyk: #b4b4b4, miejsce na światła i cienie fałd)
 const GROUP = argv.includes('--group');
@@ -105,7 +105,7 @@ const SKIP = (() => {
       let b = null;
       try { b = g ? g.getBBox() : null; } catch (e) { b = null; }
       if (!b || !(b.width > 0.01) || !(b.height > 0.01)) continue;
-      out.push({ key: it.key, group: group.get(it.key) || '', svg: Object.fromEntries([GREY, '#ff00ff', '#00ff00'].map((t) => [t, it.draw(t)])), b: [b.x, b.y, b.width, b.height] });
+      out.push({ key: it.key, group: group.get(it.key) || '', part: partOf.get(it.key) || '', svg: Object.fromEntries([GREY, '#ff00ff', '#00ff00'].map((t) => [t, it.draw(t)])), b: [b.x, b.y, b.width, b.height] });
     }
     // rysowanie (it.draw) też potrzebuje trybu zbierania: styl z własnym drawPart daje wtedy wektor, nie obraz
     K.collecting = false;
@@ -170,7 +170,7 @@ const SKIP = (() => {
   for (let i = 0; i < sheets.length; i++) {
     const sh = sheets[i];
     const names = [...new Set(sh.map((it) => it.group))];
-    layout.sheets.push({ i, groups: names, items: sh.map((it) => ({ key: it.key, group: it.group, px: [it.X, it.Y, it.W, it.H], u: [it.x0 / it.sc, it.y0 / it.sc, it.W / it.sc, it.H / it.sc] })) });
+    layout.sheets.push({ i, groups: names, items: sh.map((it) => ({ key: it.key, group: it.group, part: it.part, px: [it.X, it.Y, it.W, it.H], u: [it.x0 / it.sc, it.y0 / it.sc, it.W / it.sc, it.H / it.sc] })) });
     for (const [suf, team, bg] of [['', GREY, '#ffffff'], ['-a', GREY, ''], ['-m', '#ff00ff', ''], ['-g', '#00ff00', '']]) {
       await page.evaluate(({ sh, team, bg, SW, SH }) => {
         const wrap = document.getElementById('kis-bake');

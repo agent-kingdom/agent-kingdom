@@ -1,5 +1,7 @@
 'use strict';
-// Kuźnia: kamienny warsztat z ciężkim dachem, ceglanym kominem i żarzącym się paleniskiem; kowale kują na dziedzińcu.
+// Kuźnia: kamienny warsztat z ciężkim dachem i żarzącym się paleniskiem; kowale kują na dziedzińcu.
+// Malowane (art.js, img/blb-*.webp): gliniany piec kopułowy z krótkim wywietrznikiem zamiast ceglanego komina,
+// miech, kowadła na pniakach, węgiel, ruda, polana, sztaby, stojak z narzędziami, tarcze; bez obrazów wektor.
 (() => {
   const WALL = '#b8a98b'; // wapień ścian
   const PLINTH = '#8f8270'; // ciemny kamień cokołu
@@ -107,9 +109,10 @@
       + [0.33, 0.66].map((t) => seg(P(xa + (xb - xa) * t, 2.75, za), P(xa + (xb - xa) * t, 2.75, zb), IRON, 1)).join('')
       + poly(fL(2.75, xa - 0.08, xb + 0.08, za - 5, za - 3), shade(TRIM, -0.1));
     s += winL(0.62, 0.98, 42, 56) + winL(1.52, 1.88, 42, 56);
-    // deska z narzędziami pod oknami: obcęgi i młoty
-    s += poly(fL(2.76, 0.45, 1.95, 19, 34), shade(WOOD, -0.08)) + poly(fL(2.76, 0.45, 1.95, 32, 34), shade(WOOD, -0.25));
-    for (const [t, kind] of [[0.56, 'tongs'], [0.74, 'hammer'], [0.92, 'tongs'], [1.1, 'sledge'], [1.3, 'tongs'], [1.48, 'hammer'], [1.66, 'tongs'], [1.82, 'hammer']]) {
+    // deska z narzędziami pod oknami: obcęgi i młoty (malowany stojak w płaszczyźnie ściany; bez obrazu wektor)
+    if (A.blbHas?.('tools')) s += A.blbWall('tools', P(1.2, 2.78, 22), 30, 'L');
+    else s += poly(fL(2.76, 0.45, 1.95, 19, 34), shade(WOOD, -0.08)) + poly(fL(2.76, 0.45, 1.95, 32, 34), shade(WOOD, -0.25));
+    if (!A.blbHas?.('tools')) for (const [t, kind] of [[0.56, 'tongs'], [0.74, 'hammer'], [0.92, 'tongs'], [1.1, 'sledge'], [1.3, 'tongs'], [1.48, 'hammer'], [1.66, 'tongs'], [1.82, 'hammer']]) {
       const p = P(t, 2.78, 31);
       s += `<circle cx="${n1(p[0])}" cy="${n1(p[1])}" r=".9" fill="#2b1d12"/>`;
       if (kind === 'tongs') s += line([[p[0] - 0.4, p[1]], [p[0] + 1.5, p[1] + 9], [p[0] + 0.5, p[1] + 16]], '#2f3036', 1.1) + line([[p[0] + 0.4, p[1]], [p[0] - 0.9, p[1] + 9], [p[0] - 1.7, p[1] + 16]], '#3c3d44', 1.1);
@@ -151,12 +154,16 @@
     s += line([gb, r2, gc], TRIM, 2.6) + seg(gb, gc, shade(TRIM, -0.08), 2.4);
     {
       const c = P(3.88, 1.55, RZ + 13);
+      // malowany terakotowy medalion z młotem i obcęgami (art.js, img/blb-medT.webp); bez obrazu wektor
+      if (A.blbHas?.('medT')) s += A.blbWall('medT', c, 19, 'R');
+      else {
       s += ell(c, 9.5, 8.5, shade(WALL, -0.32));
       s += seg([c[0] - 6, c[1] + 5], [c[0] + 5, c[1] - 6], '#6b4a2a', 1.8) + `<rect x="${n1(c[0] + 2)}" y="${n1(c[1] - 9)}" width="7" height="4" rx=".8" fill="${BRONZE}" transform="rotate(45 ${n1(c[0] + 5)} ${n1(c[1] - 7)})"/>`;
       s += line([[c[0] + 6, c[1] + 5], [c[0] - 2, c[1] - 3], [c[0] - 6, c[1] - 6]], BRONZE, 1.4) + line([[c[0] + 4, c[1] + 6], [c[0] - 3, c[1] - 2], [c[0] - 4.5, c[1] - 7]], shade(BRONZE, -0.2), 1.4);
+      }
     }
-    // gąsiory na kalenicy
-    for (let i = 0; i <= 14; i++) {
+    // gąsiory na kalenicy (bez malowanego rzędu z art.js)
+    if (!A.blbHas?.('ridge')) for (let i = 0; i <= 14; i++) {
       const p = [r1[0] + ((r2[0] - r1[0]) * i) / 14, r1[1] + ((r2[1] - r1[1]) * i) / 14];
       s += `<circle cx="${n1(p[0])}" cy="${n1(p[1] - 0.6)}" r="2.1" fill="${shade(ROOF, -0.1)}"/>`;
     }
@@ -181,7 +188,27 @@
     }
     add(2.0, 1.55, s);
 
-    // ---------- palenisko z miechem i komin ----------
+    // ---------- palenisko z miechem ----------
+    // Malowany niski piec kopułowy z gliny na kamiennej podstawie (jak w Atenach, bez cegły i bez wysokiego komina):
+    // otwór z żarem ku dziedzińcowi, koryto do hartowania z przodu, krótki gliniany wywietrznik z daszkiem.
+    if (A.blbHas?.('kiln')) {
+      const KH = 96;
+      const KW = (KH * 305) / 380;
+      const f = P(2.98, 3.62);
+      let k = A.shadowBox(x0 + 2.2, y0 + 2.8, 1.3, 0.85, 40, 0.2);
+      k += A.blb('kiln', f, KH);
+      // żar w otworze (ta sama klasa glow co okna: pulsuje tylko przy pracy)
+      const gx = f[0] - KW / 2 + KW * 0.72;
+      const gy = f[1] - KH + KH * 0.6;
+      k += '<defs><radialGradient id="blbKilnGlow"><stop offset="0" stop-color="#ffd884" stop-opacity=".95"/><stop offset=".55" stop-color="#ff8a2a" stop-opacity=".5"/><stop offset="1" stop-color="#ff6a1a" stop-opacity="0"/></radialGradient></defs>';
+      k += ell([gx, gy + KH * 0.02], KW * 0.13, KH * 0.1, 'url(#blbKilnGlow)', ' class="glow"');
+      k += A.smoke([f[0] - KW / 2 + KW * 0.5, f[1] - KH + 2]);
+      // miech na ramie po prawej, dyszą do pieca
+      if (A.blbHas('bellows')) k += A.blb('bellows', P(3.88, 3.36), 28, { shadow: 10 });
+      // koszyk z rudą przy piecu
+      if (A.blbHas('ore')) k += A.blb('ore', P(2.12, 3.78), 15, { shadow: 6 });
+      add(2.85, 3.15, k);
+    } else {
     s = boxM(2.2, 2.72, 1.3, 0.88, 6, PLINTH, 0, 'stone');
     s += boxM(2.25, 2.75, 1.2, 0.8, 36, BRICK, 6, 'brick');
     s += box(2.2, 2.72, 1.3, 0.88, 4, '#c4b596', 42);
@@ -226,13 +253,17 @@
       s += `<g transform="translate(${n1(p[0])},${n1(p[1])}) scale(.42)">${A.smoke([0, 0])}</g>`;
     }
     add(2.85, 3.15, s);
+    }
 
     // ---------- dziedziniec ----------
     // kowadła na pniakach, na każdym inna robota (rozgrzany miecz, grot, hełm)
     const anvil = (gx, gy, work, flip) => {
       const [x, y] = P(gx, gy);
-      let a = path(`M${n1(x - 6.5)},${n1(y + 0.5)}Q${n1(x - 5)},${n1(y - 2)} ${n1(x - 4.5)},${n1(y - 1)}L${n1(x + 4.5)},${n1(y - 1)}Q${n1(x + 5)},${n1(y - 2)} ${n1(x + 6.5)},${n1(y + 0.5)}Z`, '#5a3d22');
-      a += A.anvil(x0 + gx, y0 + gy);
+      let a = A.blb?.('anvil', [x, y + 2.5], 19, { shadow: 7 }) || '';
+      if (!a) {
+        a = path(`M${n1(x - 6.5)},${n1(y + 0.5)}Q${n1(x - 5)},${n1(y - 2)} ${n1(x - 4.5)},${n1(y - 1)}L${n1(x + 4.5)},${n1(y - 1)}Q${n1(x + 5)},${n1(y - 2)} ${n1(x + 6.5)},${n1(y + 0.5)}Z`, '#5a3d22');
+        a += A.anvil(x0 + gx, y0 + gy);
+      }
       a += seg([x - 3, y - 2.5], [x - 2.6, y - 6.5], 'rgba(40,24,10,.45)', 0.6) + seg([x + 1.5, y - 1.5], [x + 1.8, y - 6], 'rgba(40,24,10,.45)', 0.6);
       if (work === 'sword') a += path(`M${n1(x - 7)},${n1(y - 15.3)}L${n1(x + 5)},${n1(y - 15.6)}L${n1(x + 7.5)},${n1(y - 15)}L${n1(x + 5)},${n1(y - 14.4)}L${n1(x - 7)},${n1(y - 14.6)}Z`, '#ff8a3a') + seg([x - 10, y - 15], [x - 7, y - 15], '#3a2a1c', 1.6);
       if (work === 'spear') a += path(`M${n1(x - 3)},${n1(y - 15.2)}L${n1(x + 3)},${n1(y - 16.4)}L${n1(x + 7)},${n1(y - 15)}L${n1(x + 3)},${n1(y - 14.4)}Z`, '#ff7a2a');
@@ -245,8 +276,9 @@
       add(ax, ay, anvil(ax, ay, sp.work, sp.face < 0));
     }
 
-    // pryzma węgla drzewnego przy murze
-    {
+    // pryzma węgla drzewnego przy murze (malowana z koszem; bez obrazu wektor)
+    if (A.blbHas?.('coal')) add(0.95, 3.35, A.blb('coal', P(0.78, 3.55), 22, { shadow: 16 }));
+    else {
       const [x, y] = P(0.95, 3.35);
       let c = A.shadow([x - 3, y], 18, 6.5);
       c += path(`M${n1(x - 19)},${n1(y + 1)}Q${n1(x - 13)},${n1(y - 12)} ${n1(x - 2)},${n1(y - 14)}Q${n1(x + 10)},${n1(y - 12)} ${n1(x + 18)},${n1(y + 2)}Q${n1(x)},${n1(y + 8)} ${n1(x - 19)},${n1(y + 1)}Z`, '#2c2622');
@@ -263,10 +295,13 @@
     {
       const bx = 0.12;
       const by = 3.05;
-      let c = A.shadow(P(bx, by), 10, 4.5) + cyl(bx, by, 0.2, 22, '#7a5230');
-      for (const z of [3, 11, 19]) c += hoop(bx, by, 0.2, z);
-      const top = P(bx, by, 22);
-      c += ell(top, 7.4, 3.4, '#4d7f93') + ell([top[0] + 1.5, top[1] - 0.6], 3.4, 1.1, '#a9cfd9', ' opacity=".7"');
+      let c = A.blb?.('barrel2', P(bx, by + 0.08), 24, { shadow: 9 }) || '';
+      if (!c) {
+        c = A.shadow(P(bx, by), 10, 4.5) + cyl(bx, by, 0.2, 22, '#7a5230');
+        for (const z of [3, 11, 19]) c += hoop(bx, by, 0.2, z);
+        const top = P(bx, by, 22);
+        c += ell(top, 7.4, 3.4, '#4d7f93') + ell([top[0] + 1.5, top[1] - 0.6], 3.4, 1.1, '#a9cfd9', ' opacity=".7"');
+      }
       add(bx, by, c);
     }
     // gotowe tarcze oparte o ścianę szczytową
@@ -278,11 +313,13 @@
         if (dev === 'ring') q += poly(discR(3.75, yc, zc, 0.12), 'none', ' stroke="#7a5420" stroke-width="1.4"');
         return q;
       };
-      c += shield(0.58, 13.5, 'ring') + shield(0.8, 13, 'lambda');
+      if (A.blbHas?.('aspis1')) c += A.blbWall('aspis5', P(3.74, 0.56, 13), 16, 'R') + A.blbWall('aspis1', P(3.75, 0.82, 12.5), 16, 'R');
+      else c += shield(0.58, 13.5, 'ring') + shield(0.8, 13, 'lambda');
       add(3.85, 0.75, c);
     }
     // stojak z gotowymi włóczniami pod tylną granicą podwórza
-    {
+    if (A.blbHas?.('srack')) add(4.75, 0.3, A.blb('srack', P(4.84, 0.42), 62, { shadow: 16 }));
+    else {
       const Y = 0.3;
       let c = A.shadowBox(x0 + 4.15, y0 + Y - 0.05, 1.2, 0.1, 20, 0.16);
       c += box(4.18, Y - 0.05, 0.1, 0.1, 30, WOOD_D) + box(5.22, Y - 0.05, 0.1, 0.1, 30, WOOD_D);
@@ -295,7 +332,10 @@
       add(4.75, Y, c);
     }
     // stojak z gotową zbroją: hełm koryncki na krzyżaku z pancerzem
-    {
+    if (A.blbHas?.('armour')) {
+      add(4.42, 0.85, A.blb('armour', P(4.42, 0.9), 46, { shadow: 9 }));
+      if (A.blbHas('greaves')) add(5.3, 1.8, A.blb('greaves', P(5.3, 1.85), 14, { shadow: 9 }));
+    } else {
       const gx = 4.42;
       const gy = 0.85;
       const b = P(gx, gy);
@@ -309,30 +349,37 @@
     }
     // skrzynia z grotami i sztaby żelaza w prawym rogu
     {
-      let c = A.box(x0 + 5.42, y0 + 0.55, 0.5, 0.36, 12, WOOD) + seg(P(5.42, 0.91, 6), P(5.92, 0.91, 6), IRON, 1.1) + seg(P(5.92, 0.55, 6), P(5.92, 0.91, 6), IRON, 1.1);
-      for (let k = 0; k < 3; k++) {
+      let c = A.blb?.('scrate', P(5.67, 0.86), 15, { shadow: 9 }) || A.box(x0 + 5.42, y0 + 0.55, 0.5, 0.36, 12, WOOD) + seg(P(5.42, 0.91, 6), P(5.92, 0.91, 6), IRON, 1.1) + seg(P(5.92, 0.55, 6), P(5.92, 0.91, 6), IRON, 1.1);
+      if (!A.blbHas?.('scrate')) for (let k = 0; k < 3; k++) {
         const p = P(5.5 + k * 0.14, 0.73, 13);
         c += poly([[p[0] - 1.6, p[1] + 1], [p[0], p[1] - 5], [p[0] + 1.6, p[1] + 1]], '#7d7f88');
       }
-      for (let k = 0; k < 3; k++) c += A.box(x0 + 5.45, y0 + 1.1 + k * 0.12, 0.44, 0.09, 3, k % 2 ? '#55565e' : '#61626a', 0);
-      for (let k = 0; k < 2; k++) c += A.box(x0 + 5.49, y0 + 1.16 + k * 0.12, 0.44, 0.09, 3, '#5a5b63', 3);
+      if (A.blbHas?.('bars')) c += A.blb('bars', P(5.7, 1.32), 13, { shadow: 9 });
+      else {
+        for (let k = 0; k < 3; k++) c += A.box(x0 + 5.45, y0 + 1.1 + k * 0.12, 0.44, 0.09, 3, k % 2 ? '#55565e' : '#61626a', 0);
+        for (let k = 0; k < 2; k++) c += A.box(x0 + 5.49, y0 + 1.16 + k * 0.12, 0.44, 0.09, 3, '#5a5b63', 3);
+      }
       add(5.65, 1.0, c);
     }
     // osełka na kole w przednim rogu podwórza, przy bramie (z dala od dróg do kowadeł)
     {
       const gx = 5.38;
       const gy = 5.45;
-      let c = A.shadow(P(gx, gy), 15, 5.5) + box(gx - 0.45, gy - 0.12, 0.9, 0.24, 4, WOOD, 0);
-      c += seg(P(gx - 0.3, gy, 4), P(gx - 0.3, gy, 20), WOOD_D, 2.4) + seg(P(gx + 0.3, gy, 4), P(gx + 0.3, gy, 20), WOOD_D, 2.4);
-      c += A.wheel(x0 + gx, y0 + gy, 20, 0.34, '#a29a88');
-      c += seg(P(gx - 0.36, gy, 20), P(gx + 0.48, gy, 20), WOOD_D, 1.8) + seg(P(gx + 0.48, gy, 20), P(gx + 0.48, gy, 12), WOOD_D, 1.6);
+      let c = A.blb?.('grind', P(gx, gy + 0.1), 27, { shadow: 13 }) || '';
+      if (!c) {
+        c = A.shadow(P(gx, gy), 15, 5.5) + box(gx - 0.45, gy - 0.12, 0.9, 0.24, 4, WOOD, 0);
+        c += seg(P(gx - 0.3, gy, 4), P(gx - 0.3, gy, 20), WOOD_D, 2.4) + seg(P(gx + 0.3, gy, 4), P(gx + 0.3, gy, 20), WOOD_D, 2.4);
+        c += A.wheel(x0 + gx, y0 + gy, 20, 0.34, '#a29a88');
+        c += seg(P(gx - 0.36, gy, 20), P(gx + 0.48, gy, 20), WOOD_D, 1.8) + seg(P(gx + 0.48, gy, 20), P(gx + 0.48, gy, 12), WOOD_D, 1.6);
+      }
       c += A.amphora(x0 + gx - 0.52, y0 + gy + 0.2, 0.8, '#9a4e2a');
       add(gx, gy, c);
     }
     // stos polan i pniak z siekierą
     {
       let c = A.shadow(P(0.55, 5.65), 18, 5);
-      for (let r = 0; r < 3; r++) {
+      if (A.blbHas?.('logs')) c += A.blb('logs', P(0.5, 5.78), 21);
+      else for (let r = 0; r < 3; r++) {
         for (let k = 0; k < 4 - r; k++) {
           const gx = 0.22 + k * 0.17 + r * 0.085;
           const p = P(gx, 5.62, 3 + r * 5.2);
@@ -340,11 +387,16 @@
           c += ell(P(gx + 0.12, 5.62, 3 + r * 5.2), 2.2, 2.6, '#c79a62', ' stroke="#7a5230" stroke-width=".5"');
         }
       }
+      if (A.blbHas?.('stump')) c += A.blb('stump', P(1.15, 5.8), 17, { shadow: 6 });
+      else {
       c += cyl(1.15, 5.75, 0.13, 7, '#7a5230') + ell(P(1.15, 5.75, 7), 5.4, 2.6, '#c79a62');
       const ax = P(1.15, 5.75, 7);
       c += seg([ax[0] + 1, ax[1]], [ax[0] + 7, ax[1] - 11], '#6b4a2a', 1.4) + path(`M${n1(ax[0] - 1)},${n1(ax[1] + 0.5)}L${n1(ax[0] + 3)},${n1(ax[1] - 3)}L${n1(ax[0] + 2)},${n1(ax[1] + 1)}Z`, IRON);
+      }
       add(0.7, 5.65, c);
     }
+    // dachówka kuźni zwietrzała i okopcona (art.js: data-akw -> akm-tileW)
+    if (A.blbWeather) for (const p of pieces) p.s = A.blbWeather(p.s);
     return pieces;
   }
 

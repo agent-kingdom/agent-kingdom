@@ -41,10 +41,16 @@
           const r = H(a, edge + 2, 73);
           let k = 0.5 + 1.45 * big * (0.5 + 0.5 * r) + (i === lead ? 0.35 : 0);
           if (H(a, edge + 4, 74) > 0.86) k = 2.9 + r * 1.1;
-          // im wyższy, tym dalej od krawędzi: stopa góry nie może wejść na miasto
-          const dMin = Math.max(-0.35, (13 * k - 24) / 32);
+          // im wyższy, tym dalej od krawędzi: stopa góry nie może wejść na miasto; niskie stożki nie siadają
+          // na samej łące mapy (od 0,25 pola za krawędzią)
+          const dMin = Math.max(k < 0.85 ? 0.25 : -0.35, (13 * k - 24) / 32);
           const d = dMin + (2.6 - dMin) * Math.pow(H(a, edge + 6, 75), 1.6);
           const [gx, gy] = at(edge, a, d);
+          // niskie stożki przy brzegu (do 1,5 pola od morza) wyglądały jak babeczki bez podgórza: pomijamy
+          if (k < 0.85 && [0, 0.75, 1.5].some((t) => seaAt(gx + t, gy) || seaAt(gx, gy + t) || seaAt(gx + t, gy + t))) {
+            a += 1 + H(a, edge + 8, 76) * 1.4;
+            continue;
+          }
           add(0, gx, gy, (62 + 30 * r) * k, (92 + 44 * r) * k, 'massif', (r - 0.5) * 0.6, { k });
           a += 1 + H(a, edge + 8, 76) * 1.4;
         }

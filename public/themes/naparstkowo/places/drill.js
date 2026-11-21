@@ -16,6 +16,8 @@
     const k = K.kit(x0, y0, A);
     const { P, D, n1, shade, poly, seg, ell, stroke } = k;
     const out = [];
+    // malowany przedmiot zamiast wektora (places/kit.js, blok nap-sceneria-b); bez pliku zostaje wektor
+    const spr = (id, vec, top = '') => (K.nsbSwap ? K.nsbSwap(id, A, x0, y0, vec, top) : vec + top);
 
     // Parawan składany: panele zygzakiem między punktami (lokalnie [x, y]), wysokość h; orzechowa rama, lniane płótno.
     const screen = (pts, h, stripes = []) => {
@@ -54,7 +56,7 @@
       g += `<path d="${d}" stroke="#e3d6c0" stroke-width=".7"/>`;
       g += `<path d="M${k.pts([P(3.4, 4.6, 1.3)])} L${k.pts([P(4.2, 4.3, 1.3)])} L${k.pts([P(4.6, 5.1, 1.3)])}" fill="none" stroke="#f48270" stroke-width=".8" stroke-dasharray="2 1.6" stroke-opacity=".7"/>`;
       g += k.plantShadow(1.5, 5.5, 0.7) + k.plantShadow(6.1, 5.5, 0.6) + k.plantShadow(6.35, 1.55, 0.8);
-      out.push({ ground: true, s: g });
+      out.push({ ground: true, s: spr('drill-rug', g) });
     }
 
     // ---------- parawany: tylna krawędź (dwa) ----------
@@ -67,13 +69,13 @@
       s += `<path d="M${k.pts([P(1.05, 0.62, 78)])} L${k.pts([P(1.5, 0.48, 78)])} L${k.pts([P(1.45, 0.5, 52)])} Q${k.pts([P(1.26, 0.56, 48)])} ${k.pts([P(1.08, 0.62, 56)])} Z" fill="#c98f8f" stroke="${shade('#c98f8f', -0.4)}" stroke-width=".6"/>`;
       s += `<path d="M${k.pts([P(4.6, 0.6, 74)])} L${k.pts([P(5.05, 0.45, 74)])} L${k.pts([P(5.02, 0.47, 58)])} L${k.pts([P(4.62, 0.6, 50)])} Z" fill="#7d5c7a" stroke="${shade('#7d5c7a', -0.4)}" stroke-width=".6"/>`;
       // długie parawany sortujemy po tylnym końcu: wszystko inne na działce stoi przed nimi
-      out.push({ d: D(0.3, 0.4), s });
+      out.push({ d: D(0.3, 0.4), s: spr('drill-back', s) });
     }
     // ---------- parawany: lewa krawędź (brama pomiędzy) ----------
     {
       const zig = (ya, yb, n) => Array.from({ length: n + 1 }, (_, i) => [i % 2 ? 0.72 : 0.36, ya + ((yb - ya) * i) / n]);
-      out.push({ d: D(0.55, 2.0), s: `<g filter="url(#nap-drill-w)">${screen(zig(1.15, 2.88, 3), 70, [1])}</g>` });
-      out.push({ d: D(0.55, 5.0), s: `<g filter="url(#nap-drill-w)">${screen(zig(4.12, 5.86, 3), 70, [0])}</g>` });
+      out.push({ d: D(0.55, 2.0), s: spr('drill-left1', `<g filter="url(#nap-drill-w)">${screen(zig(1.15, 2.88, 3), 70, [1])}</g>`) });
+      out.push({ d: D(0.55, 5.0), s: spr('drill-left2', `<g filter="url(#nap-drill-w)">${screen(zig(4.12, 5.86, 3), 70, [0])}</g>`) });
     }
     // ---------- mosiężny wieszak z przewieszonymi próbkami tkanin ----------
     {
@@ -89,7 +91,7 @@
         s += `<path d="M${n1(a[0] + 2.5)},${n1(a[1] + 2)} V${n1(a[1] + len - 3)}" stroke="${shade(c, -0.15)}" stroke-width=".5"/>`;
         s += `<path d="M${n1(a[0] + 3)},${n1(a[1] - 1)} q-1,-3 1,-4 q2,1 .6,4" fill="none" stroke="${C.steel}" stroke-width=".6"/>`;
       });
-      out.push({ d: D(2.0, Y), s });
+      out.push({ d: D(2.0, Y), s: spr('drill-rail', s) });
     }
     // ---------- stojak z belami tkanin (sortowany po lewym, tylnym końcu) ----------
     {
@@ -102,7 +104,7 @@
         const [cx, cy] = P(x, 1.54, 4 + h);
         s += `<path d="M${n1(cx)},${n1(cy)} m-3,0 a3,1.5 0 1 0 6,0 a1.8,.9 0 1 0 -3.6,0" fill="none" stroke="${shade(c, -0.35)}" stroke-width=".5"/>`;
       });
-      out.push({ d: D(3.4, 1.4), s });
+      out.push({ d: D(3.4, 1.4), s: spr('drill-rack', s) });
     }
     // ---------- wysokie owalne lustro w orzechowej ramie (tylny prawy róg areny) ----------
     {
@@ -116,7 +118,7 @@
         + '<ellipse cx="0" cy="-38" rx="13.5" ry="34" fill="none" stroke="#c99a45" stroke-width="1"/>';
       s += k.onL(gy, gx - 0.48, 112, `<g transform="translate(17,76)">${mirror}</g>`);
       s += `<circle cx="${n1(P(gx - 0.48, gy, 74)[0])}" cy="${n1(P(gx - 0.48, gy, 74)[1])}" r="1.6" fill="${C.brassL}"/><circle cx="${n1(P(gx + 0.47, gy, 74)[0])}" cy="${n1(P(gx + 0.47, gy, 74)[1])}" r="1.6" fill="${C.brassL}"/>`;
-      out.push({ d: D(gx, gy), s });
+      out.push({ d: D(gx, gy), s: spr('drill-mirror', s) });
     }
     // ---------- manekiny krawieckie (chwieje się ten, w który skrzat wpina szpilkę) ----------
     // Lniany korpus na trójnogu z orzecha, mosiężna nasadka, przypięta próbka tkaniny i kilka szpilek.
@@ -152,7 +154,7 @@
       s += `<path d="${ball}" fill="#f48270"/><path d="${ball}" fill="url(#nap-kit-cy)"/><path d="${ball}" fill="none" stroke="${C.ink}" stroke-width=".9"/>`;
       for (const [dx, dy, h, c] of [[-5, -10, 7, '#efe6d6'], [0, -12, 8, '#7f549e'], [5, -10, 7, '#c99a45'], [-2, -6, 6, '#c3549d']]) s += k.pin([cx + dx, cy + dy], h, c, 0.5);
       s += k.cyl(gx + 0.12, gy + 0.08, 0.07, 3, C.steel, 17, { lw: 0.4, top: C.steelL });
-      out.push({ d: D(gx, gy), s });
+      out.push({ d: D(gx, gy), s: spr('drill-stool', s) });
     }
     // ---------- puf z miarką krawiecką (przedni prawy róg) i paproć przy bramie ----------
     {

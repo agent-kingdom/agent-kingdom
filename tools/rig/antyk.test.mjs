@@ -374,8 +374,9 @@ test('rysunki: napis tylko na tabliczce sztandaru (standard.js), bez obrazów ra
   for (const f of rigFiles()) {
     const src = read(f);
     if (!f.endsWith('/standard.js')) assert.ok(!/<text\b/.test(src), `${f}: <text> poza sztandarem`);
-    // części rysują wektor; obraz wstawia tylko engine.js (malowane części z paint-data.js)
-    if (!f.endsWith('/engine.js')) assert.ok(!/<image\b/.test(src), `${f}: <image> (części Antyku są wektorowe)`);
+    // części rysują wektor; obraz wstawiają tylko engine.js (malowane części z paint-data.js), parts/base.js
+    // (malowane kończyny K.spr, tools/rig/costume_antyk.py) i props.js (malowane rekwizyty img/prop-*)
+    if (!/\/(engine|parts\/base|props)\.js$/.test(f)) assert.ok(!/<image\b/.test(src), `${f}: <image> (części Antyku są wektorowe)`);
   }
   assert.ok(fs.existsSync(new URL('standard.js', dir)));
 });

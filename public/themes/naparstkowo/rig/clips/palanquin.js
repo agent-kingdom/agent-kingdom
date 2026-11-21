@@ -156,7 +156,7 @@
   // Przysiad w SINK s razem z drutem (rig/palanquin.js: przejście .np-pal-body o DROP, ta sama krzywa inout), potem
   // tragarz zostaje w przysiadzie; druga połowa pętli wraca do startu tylko po to, żeby pętla się domykała (etap trwa
   // krócej). W obozie z przysiadu przechodzą w drzemkę (pal-nap-*).
-  const DL = rd(DROP / BK);
+  const DL = rd((P.BODY_DROP ?? DROP) / BK); // drut opada z piersi (rig/palanquin.js BODY_DROP), nie z barku
   for (const b of BEARERS) {
     const up = { hip: [0.4, -10.5], lean: 5, head: -2, footN: [3.1, 0], footF: [-2.2, 0], footNa: 0, footFa: 0, ...grips(b) };
     const down = { hip: [-1.2, -6.1], lean: 24, head: -14, ...grips(b, null, [0, DL], [0, DL]) };

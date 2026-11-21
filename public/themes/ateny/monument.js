@@ -308,10 +308,29 @@
     }
     // Perirrhanteria w narożach dolnego stopnia.
     s += basin(x0 + 0.2, y0 + 1.8, 5) + basin(x0 + 1.8, y0 + 0.2, 5);
-    // Grupa z brązu w skali 2: Aristogejton za Harmodiosem, z lewej.
-    s += at(iso(xc - 0.34, yc + 0.19, 38), `<g transform="scale(2)">${aristogeiton()}</g>`);
-    s += at(iso(xc + 0.222, yc - 0.122, 38), `<g transform="scale(2)">${harmodios()}</g>`);
+    // Grupa z brązu w skali 2: Aristogejton za Harmodiosem, z lewej. Malowana (AT_IMG['sta-tyr']); wektor to zapas.
+    const fa = iso(xc - 0.34, yc + 0.19, 38);
+    const fh = iso(xc + 0.222, yc - 0.122, 38);
+    const img = window.AT_IMG?.['sta-tyr'];
+    if (img) s += paintedGroup(img, fa, fh);
+    else {
+      s += at(fa, `<g transform="scale(2)">${aristogeiton()}</g>`);
+      s += at(fh, `<g transform="scale(2)">${harmodios()}</g>`);
+    }
     return [{ ground: true, s: ground }, { d: x0 + y0 + 2, s }];
+  }
+
+  // Malowana grupa Tyrannobójców: obraz stoi stopami na płycie gzymsu między stopami obu postaci wektora
+  // (Aristogejton z tyłu z lewej, Harmodios z przodu z prawej), głowy na wysokości wektora (miecz ok. 82 px nad płytą).
+  // Pod stopami dwa miękkie cienie, jak w wektorze.
+  function paintedGroup([w, h, href], fa, fh) {
+    const H = 82;
+    const W = (H * w) / h;
+    const cx = (fa[0] + fh[0]) / 2 + 3.6;
+    const by = Math.max(fa[1], fh[1]) + 1.4;
+    return `<ellipse cx="${n1(fa[0] - 2.4)}" cy="${n1(fa[1] + 0.4)}" rx="14" ry="2.4" fill="rgba(18,12,6,.3)"/>`
+      + `<ellipse cx="${n1(fh[0] - 2.4)}" cy="${n1(fh[1] + 0.4)}" rx="15" ry="2.4" fill="rgba(18,12,6,.3)"/>`
+      + `<image href="${href}" x="${n1(cx - W / 2)}" y="${n1(by - H)}" width="${n1(W)}" height="${n1(H)}" preserveAspectRatio="none"/>`;
   }
 
   // Definicje (przedrostek at-mon-): fałdy płócien, gałka i brąz posągów, marmur i woda misy.

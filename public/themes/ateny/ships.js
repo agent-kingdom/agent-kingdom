@@ -409,6 +409,8 @@
       }
       deck += path(alt, 'fill="rgba(46,26,8,.1)"') + path(seam, line('rgba(60,38,18,.34)', 0.5)) + path(butt, line('rgba(60,38,18,.3)', 0.45));
     }
+    // Malowane włókna desek (A.AT_TEX z art.js) na całym pokładzie, pod szparami i listwą.
+    if (A.AT_TEX?.wood) deck += poly([...deckFar, ...deckNear.slice().reverse()], 'url(#at-tx-woodT)', ' opacity=".85"');
     // Dalsza krawędź pokładu z listwą.
     deck += path(ML(range(0.02, 0.98, 24).map((t) => W(t, -wH(t), zD(t)))), line('#6b4a2c', 0.7));
     // Luki w pokładzie (zejście do wioślarzy): ciemny otwór w jaśniejszej ramie.
@@ -493,6 +495,8 @@
       const ts = range(0, 1, N);
       const face = (f) => (t) => { const z = lerp(zLow(t), zO(t), f); return W(t, lerp(wW(t), wH(t), f), z); };
       let r = band(ts, face(1), face(0), C.pitch);
+      // włókna desek poszycia pod smołą (A.AT_TEX z art.js)
+      if (A.AT_TEX?.wood) r += band(ts, face(1), face(0), 'url(#at-tx-woodX)', ' opacity=".6"');
       // Mokry, ciemniejszy pas przy wodzie; odblask słońca na smole pod wysięgnikiem.
       r += band(ts, face(0.22), face(0), C.pitchSh, ' opacity=".85"');
       r += band(ts, face(0.97), face(0.82), C.pitchHi, ' opacity=".8"');

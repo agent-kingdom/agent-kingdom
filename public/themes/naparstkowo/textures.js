@@ -554,4 +554,75 @@
   }
 
   window.Textures = KISCore.textures(factory, { db: 'kis-textures-naparstkowo' });
+
+  // ---------- nawierzchnie malowane pędzlem (img/ngr-*.webp) ----------
+  // Dąb w miodowym tonie ze słojami i sękami, trawertyn z porami, tek z mosiężnymi wkrętami, splot juty, tkany chodnik
+  // w pasy, dywan w kratkę, woda nad seledynowym szkliwem ze spękaniami i kremowe szkliwo brzegu misy. Obrazy
+  // gpt-image-2 (rzut z góry zszyty bez szwu i przerzutowany na pole 64×32, okres 1024×512 = 16 pól), 1 px = 1 px
+  // świata. Plamy słońca (dryGrass), cień mebli (rock) i głęboka woda to te same obrazy z korektą barwy przy wczytaniu.
+  // Gdy obraz się nie wczyta, zostaje faktura z kodu. Tu też wczytujemy atlasy roślin i drobiazgów (nature.js,
+  // look.js: window.NapGrunt), bo silnik czeka na Textures.prepare przed rozstawieniem przyrody i rysowaniem terenu.
+  if (document.documentElement.dataset.theme !== 'naparstkowo' || !window.fetch || !window.createImageBitmap) return;
+  const base = window.Textures;
+  const root = window.KISBoot?.root || document.baseURI;
+  // nazwa faktury → [plik, korekta: [tryb mieszania, barwa]]
+  const PAINTED = {
+    grass: ['oak'], dryGrass: ['oak', ['screen', 'rgba(255,224,160,.24)']], rock: ['oak'],
+    paving: ['paving'], quay: ['quay'], dirt: ['dirt'], wheat: ['wheat'], vineyard: ['vineyard'],
+    water: ['water'], deepWater: ['water', ['multiply', 'rgb(196,214,220)']], sand: ['sand'], wetSand: ['sand'],
+  };
+  const ATLAS = ['plantsA', 'plantsB', 'plantsC', 'notions', 'clutterA', 'clutterB'];
+  const bmp = {};
+  const get = async (f) => {
+    try {
+      const res = await fetch(new URL(`themes/naparstkowo/img/ngr-${f}.webp`, root));
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      bmp[f] = await createImageBitmap(await res.blob());
+    } catch (e) {
+      console.warn('[naparstkowo] malowany obraz', f, e);
+    }
+  };
+  const files = [...new Set(Object.values(PAINTED).map((p) => p[0]))];
+  let loading = null;
+  const load = () => (loading ||= Promise.all([...files, ...ATLAS].map(get)));
+  window.NapGrunt = { bmp, ready: load() };
+  const api = {};
+  for (const n of Object.keys(base)) {
+    api[n] = (seed = 1) => {
+      const p = PAINTED[n];
+      const b = p && bmp[p[0]];
+      if (!b) return base[n](seed);
+      const cv = document.createElement('canvas');
+      cv.width = b.width;
+      cv.height = b.height;
+      const g = cv.getContext('2d');
+      g.drawImage(b, 0, 0);
+      if (p[1]) {
+        g.globalCompositeOperation = p[1][0];
+        g.fillStyle = p[1][1];
+        g.fillRect(0, 0, cv.width, cv.height);
+      }
+      // ledwie ziarno papieru (malunek jest gładki, a przy z4 płótno terenu jest powiększone)
+      const noise = window.Terrain?.noiseCanvas?.(128, 41 + seed);
+      if (noise) {
+        g.globalCompositeOperation = 'overlay';
+        g.globalAlpha = 0.07;
+        g.fillStyle = g.createPattern(noise, 'repeat');
+        g.fillRect(0, 0, cv.width, cv.height);
+      }
+      g.globalCompositeOperation = 'source-over';
+      g.globalAlpha = 1;
+      return cv;
+    };
+  }
+  // malowanych nie liczymy w Workerach; fabryka dostaje je dopiero, gdy obraz zawiódł
+  Object.defineProperty(api, 'prepare', {
+    value: async (names = Object.keys(base), seed = 1) => {
+      const list = Array.isArray(names) ? names : [names];
+      await Promise.all([base.prepare(list.filter((n) => !PAINTED[n]), seed), Promise.race([load(), new Promise((ok) => setTimeout(ok, 5000))])]);
+      const miss = list.filter((n) => PAINTED[n] && !bmp[PAINTED[n][0]]);
+      if (miss.length) await base.prepare(miss, seed);
+    },
+  });
+  window.Textures = api;
 })();

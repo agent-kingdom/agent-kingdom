@@ -292,6 +292,7 @@
     contacts.push({ t: 0, hand: 'F', prop: 'grip', tip: [0, 0], k, target: ROLLER.map(r2), note: 'dalsza dłoń na wałku' });
     R.clip(name, {
       act: 'archive', // dla podglądu (dev/rig.html: klasa act-…) i legendy; trasę wyznacza selector
+      set: 'sleeper', // przy pulpicie bez zbroi, tarczy i płaszcza: sam chiton i goła głowa (jak Ateńczyk przy pracy)
       selector: `${sel} .ak-rig:not(.ak-esc)`,
       dur,
       props: { pointer: POINTER },

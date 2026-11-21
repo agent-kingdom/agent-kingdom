@@ -77,9 +77,14 @@
 
   // Koc (płaszcz) od piersi po stopy; górna krawędź po ciele, wywinięty brzeg przy piersi, fałdy wełny.
   // dx przesuwa koc pomocnika razem z jego ciałem (korzeń w x).
+  // Malowany płaszcz z fałdami wełny (props.js, img/prop-cover i prop-knees, szara wełna barwiona drużyną) zamiast
+  // wektora; bez malunku (?paint=0) wektor niżej. Tarcza na ziemi: malowane lico aspis (lambda) albo pelty.
+  const PK = R.kit || {};
+  const PNT = () => !!PK.painted?.();
   function cover(ctx) {
     const c = teamOf(ctx);
     const dx = isHero(ctx) ? 0 : ROOT.helper[0] - ROOT.hero[0];
+    if (PNT()) return `<g transform="translate(${r2(dx)},0)">${PK.pimg('cover', [-22.4, -8.1, 27.2, 9.0], { team: c })}</g>`;
     const k = isHero(ctx) ? 0.8 : 0.76; // koc przylega do ciała (pomocnik szczuplejszy)
     const d = 'M-21.4,-.6 C-22,-3.6 -21.6,-7.6 -20.4,-9.9 C-17.4,-10.6 -14.2,-10.4 -11.6,-9.9 C-9.6,-9.6 -7.8,-9.5 -6,-9.1 C-3.8,-8.6 -2.2,-7.6 -.8,-7.2 C.6,-6.9 1.6,-6.6 2.1,-5.2 C2.6,-3.4 2.5,-1.6 2,.2 Q-9,1.4 -21.4,-.6 Z';
     return `<g transform="translate(${r2(dx)},0) scale(1,${k})">`
@@ -95,6 +100,7 @@
   function tent(ctx) {
     const c = teamOf(ctx);
     const dx = isHero(ctx) ? 0 : ROOT.helper[0] - ROOT.hero[0];
+    if (PNT()) return `<g transform="translate(${r2(dx)},0)">${PK.pimg('knees', [-13.6, -10.4, 11, 6.6], { team: c })}</g>`;
     return `<g transform="translate(${r2(dx)},0) scale(1,.82)"><path d="M-14.5,-8.6 C-12.4,-9.4 -10.8,-12.6 -8.6,-12.8 C-6.2,-12.9 -4.4,-10.4 -1.6,-8.2 C-1,-6.6 -2.6,-5.4 -8,-5.6 C-12,-5.8 -14.6,-6.4 -14.5,-8.6 Z" fill="${tone(c, -0.1)}"/>`
       + `<path d="M-14.4,-8.7 C-12.4,-9.4 -10.8,-12.6 -8.6,-12.8 C-6.2,-12.9 -4.4,-10.4 -1.7,-8.3" fill="none" stroke="${tone(c, -0.42)}" stroke-width=".16"/>`
       + `<path d="M-10.6,-11.8 Q-9.6,-9.4 -10.4,-7 M-6.4,-12 Q-5.6,-9.6 -6.2,-7.2" fill="none" stroke="${tone(c, -0.42)}" stroke-width=".26" opacity=".6"/>`
@@ -112,9 +118,10 @@
       // malowany hełm części helm (ten sam co na głowie), bez malunku wektor
       const helm = (R.partSvg ? R.partSvg('helm', ctx) : R.kit?.helmetGroup?.(c) || '').replace(/ak-helm/g, 'ak-helm-x');
       return '<ellipse cx="-12.2" cy="4.1" rx="7.2" ry="2.6" fill="rgba(30,18,6,.3)"/>'
-        + `<ellipse cx="-12.6" cy="3.55" rx="6.7" ry="3.15" fill="${team}" stroke="#8a6128" stroke-width="1.25"/>`
-        + '<ellipse cx="-12.6" cy="3.55" rx="6.05" ry="2.6" fill="none" stroke="#e0b562" stroke-width=".3" opacity=".7"/>'
-        + '<path d="M-14.75,4.95 L-12.6,2.2 L-10.45,4.95" fill="none" stroke="#f3e5c4" stroke-width=".95" stroke-linejoin="round" stroke-linecap="round"/>'
+        + (PNT() ? PK.pimg(c.tier === 'royal' ? 'aspisFaceR' : 'aspisFace', [-19.7, 0.05, 14.2, 7.0], { team })
+          : `<ellipse cx="-12.6" cy="3.55" rx="6.7" ry="3.15" fill="${team}" stroke="#8a6128" stroke-width="1.25"/>`
+          + '<ellipse cx="-12.6" cy="3.55" rx="6.05" ry="2.6" fill="none" stroke="#e0b562" stroke-width=".3" opacity=".7"/>'
+          + '<path d="M-14.75,4.95 L-12.6,2.2 L-10.45,4.95" fill="none" stroke="#f3e5c4" stroke-width=".95" stroke-linejoin="round" stroke-linecap="round"/>')
         + '<ellipse cx="-26.4" cy="6.1" rx="3.4" ry=".9" fill="rgba(30,18,6,.3)"/>'
         + (c.tier === 'poor' && typeof R.props?.helmetGround?.svg === 'function'
           // periojk nie ma hełmu korynckiego: przy głowie leży jego filcowy pilos (props.js helmetGround)
@@ -123,6 +130,10 @@
     }
     // pelta płasko (półksiężyc skrócony w rzucie) i czapka obok głowy
     const cap = R.kit?.peltCap ? R.kit.peltCap(c, c.tier === 'rich' ? 'bronze' : undefined).replace(/ak-helm/g, 'ak-helm-x') : '';
+    if (PNT()) {
+      return '<ellipse cx="-16.6" cy="3.9" rx="5.6" ry="2" fill="rgba(30,18,6,.28)"/>' + PK.pimg('peltaFace', [-21.8, 1.9, 10, 4.6], { team })
+        + (cap ? `<ellipse cx="-30.4" cy="5.2" rx="2.4" ry=".7" fill="rgba(30,18,6,.28)"/><g transform="translate(-30.4,4.4) rotate(-10)">${cap}</g>` : '');
+    }
     return '<ellipse cx="-16.6" cy="3.9" rx="5.6" ry="2" fill="rgba(30,18,6,.28)"/>'
       + `<path d="M-21.6,3.1 Q-19.6,2.1 -18.1,2.5 Q-16.8,3.3 -15.5,2.5 Q-14,2.1 -12,3.1 Q-12.4,5.9 -16.8,6.2 Q-21.2,5.9 -21.6,3.1 Z" fill="${team}" stroke="#6a4420" stroke-width=".7" stroke-linejoin="round"/>`
       + `<path d="M-20.4,3.6 Q-16.8,5.6 -13.2,3.6" fill="none" stroke="${dark}" stroke-width=".3" opacity=".6"/>`

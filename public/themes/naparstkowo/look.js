@@ -1,7 +1,7 @@
 'use strict';
 // Naparstkowo: wygląd planszy i parametry przyrody (THEME.look, THEME.nature). Klucze i wartości domyślne:
 // Terrain.DEFAULT_LOOK (core/terrain.js) i KISThemes.defaults.look / .nature (core/themes.js).
-// Plansza to podłoga pokoju: dąb bielony, trawertynowe podwórka lekko wyżej od podłogi (boczne ścianki i cień
+// Plansza to podłoga pokoju: dąb miodowy (malowany, textures.js), trawertynowe podwórka lekko wyżej od podłogi (boczne ścianki i cień
 // kontaktowy), maty jutowe z lamówką, dywaniki z frędzlami na polach, drogi z rozwiniętych centymetrów krawieckich
 // (kreski po jednej stronie, mosiężna końcówka), misa z wodą na wschodzie: kremowy brzeg, wewnętrzna ścianka,
 // menisk, wykwity laserunku i ślady wypłukanej farby. Przy tylnych krawędziach podłoga leży w cieniu wielkich mebli.
@@ -610,10 +610,113 @@
     band(1, -8, 62, 0.13, 0.26, 1.2, 5);
   }
 
+  // ---------- drobiazgi krawcowej na podłodze ----------
+  // Płaskie, malowane rzeczy z góry (img/ngr-clutterA, clutterB; 40 px atlasu na pole): nożyce, wykroje z bibułki,
+  // wstążki, ścinki, kreda, ołówek, szpilki. Kładziemy je rzutem pola (oś u atlasu = gx, v = gy) z obrotem w płaszczyźnie
+  // podłogi, raz na płótnie terenu: zero węzłów i animacji, w trybie lekkim tak samo. Miejsca wg skrótu położenia: tylko
+  // goła podłoga dookoła (BARE), z dala od taśm, miejsc pracy i działek pod budowy; duża rzecz, która się nie mieści,
+  // próbuje w mniejszej skali.
+  const CLUT_S = 40; // (ścinek koralowego lnu z atlasu nie kładziemy: z daleka czytał się jak płaska kartka)
+  const CLUTTER = {
+    clutterA: { scissors: [2, 2, 141, 168, 70.5, 84], pattern: [145, 2, 114, 136, 57, 68], collar: [261, 2, 104, 44, 52, 21.8], ribbonC: [367, 2, 104, 61, 52, 30.3], ribbonW: [473, 2, 104, 62, 52, 31.2], chalk: [579, 2, 36, 35, 18, 17.5], pencil: [617, 2, 136, 12, 68, 5.9], pins: [755, 2, 60, 32, 30, 16.1] },
+    clutterB: { denim: [2, 2, 68, 59, 34, 29.5], lace: [138, 2, 72, 55, 36, 27.4], dots: [212, 2, 64, 49, 32, 24.6], thread: [278, 2, 112, 72, 56, 35.9], tape: [392, 2, 60, 41, 30, 20.6], safety: [454, 2, 44, 11, 22, 5.5], buttons: [500, 2, 40, 40, 20, 19.9], bow: [542, 2, 60, 40, 30, 19.9] },
+  };
+  // działki pod budowy (core/app.js: SLOTS, bok 8 pól + 1 pole zapasu): tam stają budowy
+  const LOTS = [[12, 1], [1, 12], [28, 1], [1, 28], [20, 1], [1, 20], [1, 1], [20, 39], [1, 36], [12, 39], [28, 39]];
+  const BARE = { grass: 1, rock: 1 }; // goła podłoga (rock — ta sama podłoga w cieniu mebli)
+  function clutter(ctx, info) {
+    const NG = window.NapGrunt;
+    if (!NG) return;
+    const { iso, at, roads, N } = info;
+    const items = [];
+    for (const [sheet, list] of Object.entries(CLUTTER)) if (NG.bmp[sheet]) for (const [k, r] of Object.entries(list)) items.push([NG.bmp[sheet], k, r]);
+    if (!items.length) return;
+    const pts = [];
+    for (const r of roads || []) for (const p of r.p || []) pts.push(p);
+    const nearRoad = (x, y, d) => pts.some((p) => (p[0] - x) ** 2 + (p[1] - y) ** 2 < d * d);
+    const inLot = (gx, gy, m) => LOTS.some(([x0, y0]) => gx > x0 - 1 - m && gx < x0 + 9 + m && gy > y0 - 1 - m && gy < y0 + 9 + m);
+    const bare = (gx, gy, r) => {
+      for (let y = Math.floor(gy - r); y <= Math.ceil(gy + r); y++) for (let x = Math.floor(gx - r); x <= Math.ceil(gx + r); x++) if (!BARE[at(x, y)]) return false;
+      return true;
+    };
+    const placed = [];
+    let n = 0;
+    for (let gy = 3; gy < N - 2 && n < 26; gy += 1) {
+      for (let gx = 3; gx < N - 2 && n < 26; gx += 1) {
+        if (hash(gx, gy, 211) > 0.3) continue;
+        const [bm, , r] = items[Math.floor(hash(gy * 7.3 + 11, gx * 5.1 + 3, 5) * items.length)];
+        const cgx = gx + hash(gx * 3.7, gy * 2.9, 9) * 0.8;
+        const cgy = gy + hash(gx * 1.9, gy * 4.3, 13) * 0.8;
+        if (placed.some(([x, y]) => Math.hypot(x - cgx, y - cgy) < 3.6)) continue;
+        const [cx, cy] = iso(cgx, cgy);
+        const sc = [1, 0.62].find((f) => {
+          const ext = (Math.max(r[2], r[3]) / CLUT_S / 2) * f; // promień rzeczy w polach
+          return !inLot(cgx, cgy, ext) && bare(cgx, cgy, ext + 0.3) && !nearRoad(cx, cy, (ext + 0.7) * 40);
+        });
+        if (!sc) continue;
+        placed.push([cgx, cgy]);
+        n++;
+        const rot = hash(gy * 2.3 + 1, gx * 6.1, 17) * TAU;
+        ctx.save();
+        ctx.translate(cx, cy);
+        // pole: u (oś gx) → (32, 16) px świata, v (oś gy) → (−32, 16) px świata
+        ctx.transform(32 / CLUT_S, 16 / CLUT_S, -32 / CLUT_S, 16 / CLUT_S, 0, 0);
+        ctx.rotate(rot);
+        if (sc !== 1) ctx.scale(sc, sc);
+        ctx.shadowColor = `${SHADOW}.28)`;
+        ctx.shadowBlur = 1.6;
+        ctx.shadowOffsetX = -1.6;
+        ctx.shadowOffsetY = 1.1;
+        ctx.drawImage(bm, r[0], r[1], r[2], r[3], -r[4], -r[5], r[2], r[3]);
+        ctx.restore();
+      }
+    }
+  }
+
+  // ---------- światło z okien prawej ściany ----------
+  // Dwa wysokie okna (room/walls.js: prawa ściana gy = −24, szyby u = gx 4,3…14,7 i 22,3…32,7) rzucają na podłogę
+  // ciepłe plamy w kierunku +gy (tam padają cienie: światło z prawej u góry), podzielone cieniem szprosów na szybki;
+  // plama słabnie ku przodowi. Raz na płótnie terenu (screen), rozmycie w ciasnym prostokącie.
+  function windowLight(ctx, info) {
+    const { iso } = info;
+    const SK = -0.16; // przesunięcie gx na pole gy (słońce lekko z lewej okna)
+    const P = (gx, gy) => iso(gx + SK * gy, gy);
+    for (const [u0, u1] of [[4.3, 14.7], [22.3, 32.7]]) {
+      const um = (u0 + u1) / 2;
+      const cols = [[u0, um - 0.22], [um + 0.22, u1]];
+      const rows = [[0.4, 5.4], [5.9, 10.9], [11.4, 16.4]];
+      const box = box0();
+      const path = new Path2D();
+      for (const [a0, a1] of cols) {
+        for (const [b0, b1] of rows) {
+          const c = [P(a0, b0), P(a1, b0), P(a1, b1), P(a0, b1)];
+          path.moveTo(...c[0]);
+          for (let i = 1; i < 4; i++) path.lineTo(...c[i]);
+          path.closePath();
+          for (const p of c) grow(box, p);
+        }
+      }
+      const [x0, y0] = P(um, 0);
+      const [x1, y1] = P(um, 16.4);
+      const g = ctx.createLinearGradient(x0, y0, x1, y1);
+      g.addColorStop(0, 'rgba(255,230,176,.5)');
+      g.addColorStop(0.5, 'rgba(255,226,168,.3)');
+      g.addColorStop(1, 'rgba(255,224,165,0)');
+      ctx.save();
+      ctx.globalCompositeOperation = 'screen';
+      clipBox(ctx, box, 3 * 5 + 2);
+      ctx.filter = 'blur(5px)';
+      ctx.fillStyle = g;
+      ctx.fill(path);
+      ctx.restore();
+    }
+  }
+
   // ---------- całość ----------
   function drawUnder(ctx, info) {
-    // kolejność: woda i brzeg, taśmy, podwórka (ich ścianki i cienie leżą na taśmach), dywaniki, na końcu cień mebli
-    for (const [name, fn] of [['misa', basin], ['drogi', tapes], ['podwórka', yards], ['dywaniki', rugs], ['meble', furnitureShade]]) {
+    // kolejność: woda i brzeg, taśmy, podwórka (ich ścianki i cienie leżą na taśmach), dywaniki, drobiazgi na podłodze,
+    // cień mebli, na końcu światło z okien
+    for (const [name, fn] of [['misa', basin], ['drogi', tapes], ['podwórka', yards], ['dywaniki', rugs], ['drobiazgi', clutter], ['meble', furnitureShade], ['okna', windowLight]]) {
       ctx.save();
       try {
         fn(ctx, info);
@@ -685,12 +788,12 @@
     look: {
       haze: [243, 233, 216], // ciepłe powietrze pokoju zamiast błękitnej mgły
       forest: [112, 128, 92], // (pas lasów wyłączony)
-      far: { grass: [208, 184, 148], dry: [222, 201, 163], rock: [196, 172, 140], sand: [234, 224, 201], water: [164, 200, 189], deep: [126, 170, 165] },
+      far: { grass: [195, 154, 107], dry: [214, 178, 130], rock: [180, 140, 98], sand: [230, 222, 197], water: [159, 197, 188], deep: [124, 166, 163] },
       farGrain: 0.07,
       // Woda miękko (głębia bez schodków), a brzeg misy, piasek i pokład dostają krótki własny przebieg (3 px), który
       // zakrywa wodę wchodzącą na ich brzegi; dywaniki, juta i trawertyn — ostro.
       blur: { deepWater: 16, water: 11, wetSand: 3, sand: 3, rock: 4, dirt: 1, dryGrass: 9, grass: 3, wheat: 1, vineyard: 1, paving: 1, quay: 3 },
-      fill: { deepWater: '#7eaaa5', other: '#d2b994' },
+      fill: { deepWater: '#7ca6a3', other: '#c39b6b' }, // dąb miodowy (malowany, img/ngr-oak)
       edgeAO: null,
       tufts: false,
       fieldEdge: null,
@@ -702,20 +805,21 @@
       shadowRGB: '80,62,92', // cienie budynków i drzew: szaro-fioletowe, nigdy czarne
       band: { scree: false, forest: false, haze: true, relief: false }, // płaska podłoga: bez piargu, lasów i pagórków
       noTex: {
-        bg: ['#a3c8bd', '#7eaaa5'], wet: ['#b9d4c9', '#6f9f9c'], sand: ['#ece2cc', '#e2d6bc'], dirt: ['#c8ae86', '#b89d74'], rock: ['#cdb38c', '#c3a67f'],
-        paved: '#e5d7bc', field: '#e3d3b4', grass: ['#cdb38c', '#d2b994', '#d9c2a0'], noise: 0.18, tuftDark: 'rgba(0,0,0,0)', tuftLight: 'rgba(0,0,0,0)', scree: '#c3a67f',
+        bg: ['#a3c8bd', '#7eaaa5'], wet: ['#b9d4c9', '#6f9f9c'], sand: ['#ece2cc', '#e2d6bc'], dirt: ['#c8ae86', '#b89d74'], rock: ['#b38c62', '#ad865c'],
+        paved: '#e5d7bc', field: '#e3d3b4', grass: ['#bd956a', '#c39b6b', '#c9a274'], noise: 0.18, tuftDark: 'rgba(0,0,0,0)', tuftLight: 'rgba(0,0,0,0)', scree: '#c3a67f',
       },
       tint: null,
       paintUnder: drawUnder,
       glints: true,
       // monumentShadow ustawia rysunek lampy KISera (art.js: lampa rzuca własne cienie na dywan) — tu go nie ruszamy.
       minimap: { bg: '#efe5d3', place: 'rgba(107,74,51,.85)', siteStroke: '#6b4a33', view: '#f48270' },
-      bake: { grain: 0.14, siteGrain: 0.05, grainCanvas: paperGrain }, // ziarno papieru na miejscach pracy
-      // Podłoga stron podglądu (public/dev): dąb bielony, trawertyn, juta, brzeg misy, tek, woda w misie.
+      // ziarno papieru na miejscach pracy (słabsze: materiały są już malowane), mocniejsze światło z prawej u góry
+      bake: { grain: 0.1, siteGrain: 0.05, light: 0.38, grainCanvas: paperGrain },
+      // Podłoga stron podglądu (public/dev): dąb miodowy, trawertyn, juta, brzeg misy, tek, woda w misie.
       preview: {
         useTeam: true,
-        grass: ['#d2b994', '#d0b791', '#d4bb97', '#cfb58f'], paved: '#e5d7bc', dirt: '#c8ae86', sand: '#ece2cc', quay: '#a8794e', sea: '#9cc4ba',
-        lot: ['#c9ae88', '#c6aa84', '#ccb18b', '#c4a881'], bg: { place: '#e9dcc4', structures: '#e3d3b6', nature: '#e9dcc4', poses: '#d9c6a6' },
+        grass: ['#c39b6b', '#c09868', '#c69f70', '#bf9666'], paved: '#e5d7bc', dirt: '#c8ae86', sand: '#ece2cc', quay: '#a8794e', sea: '#9cc4ba',
+        lot: ['#b48c5e', '#b1895b', '#b78f61', '#af8759'], bg: { place: '#e9dcc4', structures: '#e3d3b6', nature: '#e9dcc4', poses: '#d9c6a6' },
       },
     },
     nature: {

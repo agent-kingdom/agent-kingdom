@@ -305,8 +305,10 @@
     let href = paintUrl(it.f);
     let data = '';
     if (it.m && team) {
-      href = tinted(it, key, team) || href;
-      data = ` data-akp="${key}" data-tc="${team}"`;
+      // straż króla (lalka eskorty): wełna przygaszona jak jej grzebień w wektorze (helmetGroup dull), król czyta się pierwszy
+      const tc = ctx.escort && window.Art?.ak7?.shade ? window.Art.ak7.shade(team, -0.34).toLowerCase() : team;
+      href = tinted(it, key, tc) || href;
+      data = ` data-akp="${key}" data-tc="${tc}"`;
     }
     return `${open}<image${data} href="${href}" x="${n3(it.x)}" y="${n3(it.y)}" width="${n3(it.w)}" height="${n3(it.h)}" preserveAspectRatio="none"/></g>`;
   }
@@ -471,6 +473,10 @@
     whenBaked,
     partSvg,
     weaveDef,
+    // malowane części rastrowe (parts/base.js, K.spr): adres pliku i czy wolno ich użyć (?paint=0 i wypiek: wektor)
+    paintUrl,
+    paintOn: () => !noPaint && !K.collecting,
+    tintHref: (it, key, team) => tinted(it, key, team),
   });
   window.AkRig = api;
 })();

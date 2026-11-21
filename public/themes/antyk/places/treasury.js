@@ -2,7 +2,7 @@
 // Skarbiec: dorycki skarbczyk "in antis" na stopniach (jak skarbiec Ateńczyków w Delfach), ściany pokryte inskrypcjami;
 // na dziedzińcu amfory w drewnianej kołysce i w piasku, waga z brązu i skrzynie srebra.
 (() => {
-  const MARBLE = '#ebe4d4';
+  const MARBLE = '#e2d3b6'; // ciepły poros lakoński (bez wybielonego marmuru)
   const STONE = '#ddd2bb'; // ściany skarbca
   const DARK = '#8f8270';
   const ROOF = '#a64b2a';
@@ -66,6 +66,7 @@
     const boxM = (x, y, w, d, h, c, z = 0, m = 'stone', t = null) => A.boxM(x0 + x, y0 + y, w, d, h, c, z, m, t);
     const sBox = (x, y, w, d, h, a) => A.shadowBox(x0 + x, y0 + y, w, d, h, a);
     const onL = (Y, x, z, inner) => { const [sx, sy] = P(x, Y, z); return `<g transform="matrix(.894,.447,0,1,${n1(sx)},${n1(sy)})">${inner}</g>`; };
+    const onR = (X, y, z, inner) => { const [sx, sy] = P(X, y, z); return `<g transform="matrix(.894,-.447,0,1,${n1(sx)},${n1(sy)})">${inner}</g>`; };
 
     const doric = (gx, gy, z, h, r) => {
       const [x, y] = P(gx, gy, z);
@@ -74,6 +75,9 @@
       const hs = h - 8.5;
       const yt = y - hs;
       let s = `<ellipse cx="${n1(x - 2)}" cy="${n1(y + 0.5)}" rx="${n1(r * 1.5)}" ry="${n1(r * 0.55)}" fill="rgba(60,45,25,.24)"/>`;
+      // malowany trzon i kapitel z porosu (art.js, img/bla-*); bez obrazu wektor niżej
+      const painted = A.blaShaft?.('D', x, y, yt, r, rt);
+      if (painted) return s + painted + A.blaCap('capD', x, yt + 0.6, ra * 2.15, h - hs + 0.6);
       s += `<path d="M${n1(x - r)},${n1(y)} Q${n1(x - r * 1.05)},${n1(y - hs * 0.45)} ${n1(x - rt)},${n1(yt)} L${n1(x + rt)},${n1(yt)} Q${n1(x + r * 1.05)},${n1(y - hs * 0.45)} ${n1(x + r)},${n1(y)} A${n1(r)},${n1(r * 0.48)} 0 0 1 ${n1(x - r)},${n1(y)} Z" fill="url(#clsTreCol)"/>`;
       for (const f of [-0.62, -0.22, 0.18, 0.56]) s += seg([x + f * r, y + r * 0.46 * Math.sqrt(1 - f * f)], [x + f * rt, yt], 'rgba(95,80,55,.26)', 0.5);
       s += seg([x - rt, yt + 2.2], [x + rt, yt + 2.2], 'rgba(95,80,55,.4)', 0.55);
@@ -160,9 +164,12 @@
       return s + at([x, y - 43], `<g class="turn">${beam}</g>`);
     };
     // Skrzynia z otwartym wiekiem, pełna srebrnych monet i sztab.
-    const chest = (gx, gy, w = 0.46, d = 0.32) => {
+    const chest = (gx, gy, w = 0.46, d = 0.32, open = true) => {
       const xa = gx - w / 2;
       const ya = gy - d / 2;
+      // malowana skrzynia: otwarta ze srebrem albo zamknięta, okuta (img/bla-chestO/C)
+      const img = A.blaSprite?.(open ? 'chestO' : 'chestC', P(gx, gy + d / 2 + 0.02), open ? 25 : 21);
+      if (img) return img;
       let s = poly([P(xa, ya, 11), P(xa + w, ya, 11), P(xa + w, ya - 0.06, 24), P(xa, ya - 0.06, 24)], '#5c3a17') + poly([P(xa + 0.03, ya - 0.01, 12), P(xa + w - 0.03, ya - 0.01, 12), P(xa + w - 0.03, ya - 0.06, 22.5), P(xa + 0.03, ya - 0.06, 22.5)], '#7a4e24');
       s += A.boxM(x0 + xa, y0 + ya, w, d, 11, '#8b5a2b', 0, 'plank');
       s += poly(topQ(xa + 0.03, ya + 0.03, xa + w - 0.03, ya + d - 0.03, 11), '#3a2412');
@@ -223,11 +230,12 @@
     // ---------- skarbiec ----------
     let s = defs('Col', 'Brz', 'Roof', 'Gold', 'Amp');
     s += boxM(1.25, 0.15, 3.5, 3.65, 3, DARK, 0, 'stone');
-    s += box(1.35, 0.25, 3.3, 3.45, 3, '#cfc3a8', 3) + box(1.45, 0.35, 3.1, 3.25, 3, '#ddd3bd', 6);
+    s += boxM(1.35, 0.25, 3.3, 3.45, 3, '#cfc3a8', 3, 'stone') + boxM(1.45, 0.35, 3.1, 3.25, 3, '#ddd3bd', 6, 'stone');
     s += poly(topQ(1.45, 0.35, 4.55, 3.6, ZS), 'url(#paveT)');
     // ściany celli: tylna część zamknięta, boczne ściany wysunięte jako anty
     s += box(WX0, WY0, WX1 - WX0, DY - WY0, CH, STONE, ZS);
     s += box(WX0, DY, 0.26, FY - DY, CH, STONE, ZS);
+    s += A.blaWalls?.('tAshlar', x0 + WX0, y0 + DY, 0.26, FY - DY, CH, ZS, { tile: 28, shade: 0.24 }) || '';
     // ściana z drzwiami w cieniu przedsionka
     s += poly(fL(DY, WX0 + 0.26, WX1 - 0.26, ZS, ZT), shade(STONE, -0.34));
     s += poly(fL(DY, WX0 + 0.26, WX1 - 0.26, ZT - 18, ZT), 'rgba(30,20,8,.22)');
@@ -245,6 +253,9 @@
         const xg = (2.66 - X0) * U; // koniec widocznej szpary
         const xR = o + wi / 2 + 0.5; // prawe skrzydło
         const ww = wi / 2 - 1;
+        // malowane spiżowe wrota, lewe skrzydło uchylone na złoty blask (img/bla-doorTr2); poblask (glow) zostaje
+        const img = A.blaRect?.('doorTr2', -2, -54.5, w + 4, 54.5);
+        if (img) return img + `<path d="M${n1(o + 2.2)},-43.6 L${n1(xg)},-44 L${n1(xg)},-6.4 L${n1(o + 2.2)},-6.4 Z" fill="url(#clsTreGold)" opacity=".55" class="glow"/>`;
         let d = `<rect x="0" y="-50" width="${n1(w)}" height="50" fill="#e4dbc6"/><rect x="-2" y="-54.5" width="${n1(w + 4)}" height="4.5" fill="#efe9dc"/>`;
         d += `<rect x="${n1(o)}" y="-45" width="${n1(wi)}" height="45" fill="#1e140a"/>`;
         d += `<path d="M${n1(o)},-45 L${n1(o + 2.2)},-43.6 L${n1(o + 2.2)},-1 L${n1(o)},0 Z" fill="#5e3f17"/>`;
@@ -261,7 +272,10 @@
     for (let t = WY0 + 0.42; t < FY - 0.1; t += 0.42) s += seg(P(WX1, t, ZS), P(WX1, t, ZS + 13), 'rgba(70,50,25,.3)', 0.6);
     s += seg(P(WX1, WY0, ZS + 13), P(WX1, FY, ZS + 13), 'rgba(70,50,25,.35)', 0.7);
     s += poly(fR(WX1, WY0, FY, ZS + 13, ZT), 'url(#stoneR)');
-    for (let r = 0; r < 9; r++) {
+    // malowane ciosy gęsto zapisane inskrypcjami (kafel img/bla-tInscr), z cieniem pod gzymsem; bez kafla kreski niżej
+    const ins = A.blaBand?.('tInscr', 0, -(ZT - ZS - 13), (FY - WY0) * U, ZT - ZS - 13);
+    if (ins) s += onR(WX1, FY, ZS + 13, ins) + poly(fR(WX1, WY0, FY, ZT - 10, ZT), 'rgba(30,20,8,.22)') + poly(fR(WX1, WY0, FY, ZS, ZS + 5), 'rgba(40,25,10,.16)');
+    for (let r = 0; r < (ins ? 0 : 9); r++) {
       const z = ZS + 18 + r * 5.2;
       let t = WY0 + 0.12;
       let k = r * 5;
@@ -274,6 +288,7 @@
     }
     // anta po prawej (czoło i kapitel), kolumny między antami, anta po lewej
     s += box(WX1 - 0.26, DY, 0.26, FY - DY, CH, STONE, ZS);
+    s += A.blaWalls?.('tAshlar', x0 + WX1 - 0.26, y0 + DY, 0.26, FY - DY, CH, ZS, { tile: 28, shade: 0.24 }) || '';
     s += poly(fL(FY, WX1 - 0.26, WX1, ZS, ZS + 13), shade(STONE, -0.3));
     s += doric(2.4, CY, ZS, CH, 5.6) + doric(3.12, CY, ZS, CH, 5.6);
     s += poly(fL(FY, WX0, WX0 + 0.26, ZS, ZS + 13), shade(STONE, -0.3));
@@ -290,7 +305,12 @@
     s += box(EX0, EY0, EX1 - EX0, EY1 - EY0, 8, '#e2dac9', ZF);
     const TW = 0.11;
     const trigL = [EX0 + TW / 2, 2.04, 2.4, 2.76, 3.12, 3.48, 3.84, EX1 - TW / 2];
-    trigL.forEach((c, i) => {
+    const frieze = A.blaHas?.('tDoric');
+    if (frieze) {
+      // malowany fryz dorycki (tryglify, metopy z tarczami lambdy) na obu licach
+      s += onL(EY1, EX0, ZF, A.blaBand('tDoric', 0, -8, (EX1 - EX0) * U, 8, { dark: 0.14 })) + onR(EX1, EY1, ZF, A.blaBand('tDoric', 0, -8, (EY1 - EY0) * U, 8));
+    }
+    if (!frieze) trigL.forEach((c, i) => {
       s += poly(fL(EY1, c - TW / 2, c + TW / 2, ZF, ZF + 8), '#474d55') + seg(P(c, EY1, ZF + 0.8), P(c, EY1, ZF + 7.2), '#30353c', 0.6);
       const nx = trigL[i + 1];
       if (nx) {
@@ -298,8 +318,9 @@
         s += onL(EY1, m, ZF + 7.5, `<path d="M-2.6,0 L-1.4,-4.6 L-2.4,-6.4 L-.6,-6.4 L.6,-3 L2.6,0 Z" fill="#cfc6b2" opacity=".85"/>`);
       }
     });
-    for (let c = EY0 + TW / 2; c < EY1; c += 0.36) s += poly(fR(EX1, c - TW / 2, c + TW / 2, ZF, ZF + 8), '#59606a') + seg(P(EX1, c, ZF + 0.8), P(EX1, c, ZF + 7.2), '#3c424b', 0.6);
+    for (let c = EY0 + TW / 2; !frieze && c < EY1; c += 0.36) s += poly(fR(EX1, c - TW / 2, c + TW / 2, ZF, ZF + 8), '#59606a') + seg(P(EX1, c, ZF + 0.8), P(EX1, c, ZF + 7.2), '#3c424b', 0.6);
     s += box(EX0 - 0.06, EY0 - 0.06, EX1 - EX0 + 0.12, EY1 - EY0 + 0.12, 3.5, '#efe9dc', ZC);
+    if (frieze) s += onL(EY1 + 0.06, EX0 - 0.06, ZC, A.blaBand('tCornice', 0, -3.5, (EX1 - EX0 + 0.12) * U, 3.5, { dark: 0.16 })) + onR(EX1 + 0.06, EY1 + 0.06, ZC, A.blaBand('tCornice', 0, -3.5, (EY1 - EY0 + 0.12) * U, 3.5));
     s += poly(fR(EX1, EY0, EY1, ZC - 2, ZC), 'rgba(40,28,12,.22)') + poly(fL(EY1, EX0, EX1, ZC - 2, ZC), 'rgba(40,28,12,.25)');
 
     // dach: kalenica wzdłuż y, szczyt nad fasadą
@@ -321,8 +342,12 @@
         s += seg(P(xm, t, ZR + RH), P(xa, t, ZR), 'rgba(255,215,180,.2)', 1.1);
       }
       s += seg(P(xm, ya, ZR + RH + 1), P(xm, yb, ZR + RH + 1), shade(ROOF, -0.25), 3) + seg(P(xm, ya, ZR + RH + 1.8), P(xm, yb, ZR + RH + 1.8), shade(ROOF, 0.12), 1.1);
-      for (let t = ya + 0.16; t < yb - 0.1; t += 0.29) s += at(P(xb, t, ZR), '<path d="M-1.8,.6 L-1.8,-1.8 C-2,-3.8 -.9,-5 0,-5.6 C.9,-5 2,-3.8 1.8,-1.8 L1.8,.6 Z" fill="#e7dfcd" stroke="#9c8f74" stroke-width=".5"/>');
-      // tympanon: trójnóg delficki pośrodku, po bokach dwie postacie
+      for (let t = ya + 0.16; t < yb - 0.1; t += 0.29) s += A.blaSprite?.('antefix', P(xb, t, ZR + 0.6), 6.2) || at(P(xb, t, ZR), '<path d="M-1.8,.6 L-1.8,-1.8 C-2,-3.8 -.9,-5 0,-5.6 C.9,-5 2,-3.8 1.8,-1.8 L1.8,.6 Z" fill="#e7dfcd" stroke="#9c8f74" stroke-width=".5"/>');
+      // tympanon: malowana płaskorzeźba (spór o trójnóg delficki, dary), img/bla-tyTreasury; bez obrazu wektor
+      const tyL = (xb - xa) * U;
+      const ty = A.blaShape?.('tyTreasury', `M0,0 H${n1(tyL)} L${n1(tyL / 2)},${-RH} Z`);
+      if (ty) s += onL(yb, xa, ZR, ty + `<path d="M0,0 H${n1(tyL)} L${n1(tyL / 2)},${-RH} Z" fill="rgba(36,22,8,.12)"/>`);
+      else {
       s += poly([P(xa + 0.16, yb, ZR + 2.2), P(xb - 0.16, yb, ZR + 2.2), P(xm, yb, ZR + RH - 3.6)], '#7f8b93');
       s += poly([P(xa, yb, ZR), P(xm, yb, ZR + RH), P(xm, yb, ZR + RH - 3.6), P(xa + 0.16, yb, ZR + 2.2)], '#e6dfcf');
       s += poly([P(xb, yb, ZR), P(xm, yb, ZR + RH), P(xm, yb, ZR + RH - 3.6), P(xb - 0.16, yb, ZR + 2.2)], '#ddd5c3');
@@ -330,7 +355,10 @@
       const fig = (dx, f) => `<g transform="translate(${dx},0) scale(${f * 0.44},.44)">${figOnly(A.warrior({ palette: 'marble', shield: '#e7e0d1', tool: '' }))}</g>`;
       s += onL(yb, xm, ZR + 2.2, `<path d="M-4,0 L-1.6,-7 M4,0 L1.6,-7 M0,0 L0,-7" stroke="${GOLD}" stroke-width="1"/><path d="M-5,-7 Q0,-3.6 5,-7 Z" fill="${GOLD}" stroke="#8a6125" stroke-width=".4"/><path d="M-4,-8.6 C-4.4,-10.6 -2.6,-11.6 -2,-9.6 M4,-8.6 C4.4,-10.6 2.6,-11.6 2,-9.6" fill="none" stroke="${GOLD}" stroke-width=".8"/>`
         + fig(-12, 1) + fig(12, -1));
-      s += palmette(P(xm, yb, ZR + RH), 0.95, GOLD) + palmette(P(xa, yb, ZR), 0.6, GOLD) + palmette(P(xb, yb, ZR), 0.6, GOLD);
+      }
+      const ap = P(xm, yb, ZR + RH);
+      s += (A.blaSprite?.('acro', [ap[0], ap[1] + 1.5], 14) || palmette(ap, 0.95, GOLD)) + (A.blaSprite?.('acroA', P(xa, yb, ZR + 1), 10) || palmette(P(xa, yb, ZR), 0.6, GOLD))
+        + (A.blaSprite?.('acroB', P(xb, yb, ZR + 1), 10) || palmette(P(xb, yb, ZR), 0.6, GOLD));
     }
     pieces.push({ d: x0 + 3 + y0 + 1.9, s });
 
@@ -341,20 +369,27 @@
     pieces.push({ d: x0 + BED[0] + 0.15 + y0 + BED[1] + 0.2, s: defs('Amp') + sandBed(...BED, 2, 3) });
     pieces.push({ d: x0 + SCALE[0] + y0 + SCALE[1], s: scale(...SCALE) });
     {
+      // trójnóg wotywny z brązu obok kolumny (img/bla-tripod)
+      const tri = A.blaSprite?.('tripod', P(5.74, 0.76), 30, { shadow: 7 });
+      if (tri) pieces.push({ d: x0 + 5.74 + y0 + 0.76, s: tri });
       // kolumna wotywna ze sfinksem (jak sfinks Naksyjczyków w Delfach)
       const [gx, gy] = COL;
       let c = defs('Col') + box(gx - 0.2, gy - 0.2, 0.4, 0.4, 5, '#b8ad96') + box(gx - 0.14, gy - 0.14, 0.28, 0.28, 3, '#d9ccb0', 5);
       const [x, y] = P(gx, gy, 8);
+      const vot = A.blaShaft?.('I', x, y, y - 57.4, 4.4, 3.6);
+      if (vot) c += vot + A.blaCap('capI', x, y - 56.6, 17, 6.2);
+      else {
       c += `<path d="M${n1(x - 4.4)},${n1(y)} L${n1(x - 3.6)},${n1(y - 58)} L${n1(x + 3.6)},${n1(y - 58)} L${n1(x + 4.4)},${n1(y)} Z" fill="url(#clsTreCol)"/>`;
       for (const f of [-0.5, 0, 0.5]) c += seg([x + f * 4.4, y], [x + f * 3.6, y - 58], 'rgba(95,80,55,.24)', 0.5);
       c += `<path d="M${n1(x - 7.4)},${n1(y - 62)} H${n1(x + 7.4)} V${n1(y - 59.4)} Q${n1(x)},${n1(y - 56)} ${n1(x - 7.4)},${n1(y - 59.4)} Z" fill="#efe9dc"/><circle cx="${n1(x - 6)}" cy="${n1(y - 59.6)}" r="1.8" fill="#e4dccb" stroke="#a89c84" stroke-width=".5"/><circle cx="${n1(x + 6)}" cy="${n1(y - 59.6)}" r="1.8" fill="#f1ece1" stroke="#a89c84" stroke-width=".5"/>`;
+      }
       c += box(gx - 0.12, gy - 0.12, 0.24, 0.24, 2.5, '#e9e2d2', 70.5);
       c += at([x, y - 65], '<path d="M-7,0 L-6.4,-6 C-6,-8.4 -3,-9 -1,-8 L3.4,-8.6 L4,-14 C4.4,-17 7.6,-17.6 8.6,-15 L8.4,-11.6 L6.6,-8.4 L7.4,0 Z" fill="#e2dccd"/>'
         + '<path d="M-6.4,-6 C-9,-10 -12,-14 -9,-19 C-7,-15 -4.6,-11 -1,-8 Z" fill="#cfc6b2"/><path d="M-4.4,-8.4 C-6,-12 -7.4,-15 -6,-18" fill="none" stroke="#b8ae98" stroke-width=".6"/>'
         + '<circle cx="6.6" cy="-14.8" r=".6" fill="#7f7563"/><path d="M4.6,0 V-5 M6.8,0 V-5" stroke="#bdb4a0" stroke-width="1.2"/>');
       pieces.push({ d: x0 + gx + y0 + gy, s: c });
     }
-    for (const [gx, gy, w, d] of CHESTS) pieces.push({ d: x0 + gx + y0 + gy, s: chest(gx, gy, w, d) });
+    CHESTS.forEach(([gx, gy, w, d], i) => pieces.push({ d: x0 + gx + y0 + gy, s: chest(gx, gy, w, d, i === 0) }));
     {
       // stolik rachmistrza: woskowe tabliczki z zapisami i rylec
       const [gx, gy] = TABLE;
@@ -368,7 +403,7 @@
       pieces.push({ d: x0 + gx + y0 + gy, s: t });
     }
     pieces.push({ d: x0 + 0.5 + y0 + 5.6, s: defs('Amp') + standing(0.5, 5.6, 1.05, '#9a4e2a', true) + standing(0.76, 5.76, 0.95, '#b5602f', false) });
-    return pieces;
+    return A.blaWarm ? A.blaWarm(pieces) : pieces;
   }
 
   (window.Places = window.Places || {}).treasury = {

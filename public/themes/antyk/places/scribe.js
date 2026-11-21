@@ -2,15 +2,15 @@
 // Pisarnia: niski joński portyk pisarzy wzdłuż tylnej krawędzi (malowana ściana, stojaki tabliczek, wielka bielona tablica ogłoszeń),
 // przed nim dziedziniec z pulpitami, sznur z suszącymi się arkuszami papirusu i herma Hermesa przy wejściu.
 (() => {
-  const MARBLE = '#ebe4d4';
-  const LIME = '#d9ccb0';
+  const MARBLE = '#e2d3b6'; // ciepły poros lakoński (bez wybielonego marmuru)
+  const LIME = '#cdb88f';
   const STEP = '#cfc3a8';
   const OCHRE = '#9a5139'; // czerwona ochra ściany portyku (w cieniu)
   const DADO = '#5c2a1d'; // ciemny malowany cokół
   const ROOF = '#a8573a';
   const WOOD = '#8b5a2b';
   const WOOD_D = '#6b4421';
-  const BLUE = '#4a6a82'; // przygaszony błękit fryzu i tympanonu
+  const BLUE = '#6e3a2a'; // ciemna ochra fryzu i tympanonu (Sparta bez błękitu egipskiego)
   const CRIMSON = '#8f1a17';
   const GOLD = '#d9b25d';
   const WAX = '#d6ad57';
@@ -110,7 +110,7 @@
       for (let i = 0; i < 3; i++) {
         const xb = KX1 - i * 0.1;
         const yb = KY1 - i * 0.1;
-        s += i ? box(KX0, KY0, xb - KX0, yb - KY0, 4, i === 2 ? '#d8cdb4' : STEP, i * 4) : boxM(KX0, KY0, xb - KX0, yb - KY0, 4, shade(STEP, -0.08), 0, 'stone');
+        s += i ? boxM(KX0, KY0, xb - KX0, yb - KY0, 4, i === 2 ? '#d8cdb4' : STEP, i * 4, 'stone') : boxM(KX0, KY0, xb - KX0, yb - KY0, 4, shade(STEP, -0.08), 0, 'stone');
       }
       s += poly(topQ(KX0, KY0, KX1 - 0.2, KY1 - 0.2, ZS), 'url(#paveT)');
       // posadzka portyku w cieniu dachu
@@ -127,6 +127,9 @@
       c += ell([x, y - 0.8], r * 1.5, r * 0.62, '#bdb29b') + ell([x, y - 2.2], r * 1.32, r * 0.55, '#e9e2d3') + ell([x, y - 3.4], r * 1.12, r * 0.45, '#d9d0bd');
       const yb = y - 3.4;
       const yt = y - h + 7;
+      // malowany trzon z kanelurami i kapitel z wolutami (art.js, img/bla-*); bez obrazu wektor niżej
+      const painted = A.blaShaft?.('I', x, yb, yt, r, r * 0.86);
+      if (painted) return c + painted + A.blaCap('capI', x, yt + 1.2, r * 4.6, 8.4) + box(gx - 0.17, gy - 0.12, 0.34, 0.26, 2.2, '#f3eee3', z + h - 2.2);
       c += path(`M${n1(x - r)},${n1(yb)} L${n1(x - r * 0.86)},${n1(yt)} L${n1(x + r * 0.86)},${n1(yt)} L${n1(x + r)},${n1(yb)} Z`, 'url(#clsScrCol)');
       for (const f of [-0.62, -0.25, 0.12, 0.48]) c += seg([x + f * r, yb - 1], [x + f * r * 0.86, yt + 1.2], 'rgba(95,80,55,.3)', 0.55);
       c += ell([x, yt + 0.4], r * 0.95, r * 0.36, '#ddd4c1');
@@ -144,6 +147,10 @@
     // Stojak z tabliczkami woskowymi na ścianie.
     const rack = (xa, xb) => {
       const Y = HY1 + 0.015;
+      // malowany stojak z tabliczkami woskowymi (img/bla-rackTab), nieco szerszy niż wektor, w proporcji obrazu
+      const wr = (xb - xa + 0.24) * U;
+      const img = A.blaRect?.('rackTab', 0, -wr * 0.97, wr, wr * 0.97);
+      if (img) return poly(fL(Y, xa - 0.12, xb + 0.12, ZS + 4, ZS + 6 + wr * 0.97), 'rgba(20,10,4,.2)') + onL(Y + 0.01, xa - 0.12, ZS + 6, img);
       let s = poly(fL(Y, xa, xb, ZS + 1, ZS + 36), 'rgba(20,10,4,.22)');
       for (const t of [xa, xb - 0.05]) s += poly(fL(Y + 0.01, t, t + 0.05, ZS, ZS + 37), WOOD_D);
       for (let r = 0; r < 3; r++) {
@@ -168,6 +175,9 @@
     // Drzwi do sali: kamienna futryna, ciemne wnętrze, uchylone skrzydło.
     const doorway = (xa, xb) => {
       const Y = HY1 + 0.012;
+      // malowane wąskie drzwi z porosu, skrzydło uchylone (img/bla-doorNar)
+      const img = A.blaRect?.('doorNar', 0, -48, (xb - xa + 0.06) * U, 48);
+      if (img) return poly(fL(Y, xa - 0.05, xb + 0.05, ZS, ZS + 3), 'rgba(20,10,4,.2)') + onL(Y + 0.004, xa - 0.03, ZS, img);
       let s = poly(fL(Y, xa - 0.05, xb + 0.05, ZS, ZS + 44), '#cbbfa6');
       s += poly(fL(Y + 0.002, xa, xb, ZS, ZS + 40), '#211409');
       s += poly(fL(Y + 0.004, xa + 0.04, xa + 0.13, ZS, ZS + 38), '#3a2614');
@@ -179,6 +189,9 @@
     // Mała bielona tablica z ogłoszeniami na ścianie portyku.
     const board = (xa, xb, za, zb, seed) => {
       const Y = HY1 + 0.014;
+      // malowana bielona tablica z pismem (img/bla-board)
+      const img = A.blaRect?.('board', 0, -(zb - za), (xb - xa) * U, zb - za);
+      if (img) return poly(fL(Y, xa + 0.04, xb + 0.06, za - 1.5, zb), 'rgba(20,10,4,.18)') + onL(Y + 0.004, xa, za, img);
       let s = poly(fL(Y, xa - 0.04, xb + 0.04, za - 1.5, zb + 1.5), WOOD_D);
       s += poly(fL(Y + 0.002, xa, xb, za, zb), '#d9d1bd');
       const w = (xb - xa) * U;
@@ -192,6 +205,8 @@
       for (let i = 0; i < n; i++) {
         const u = xa + i * 0.17;
         const z = ZS + 18 + ((seed + i * 7) % 3) * 4;
+        const img = A.blaRect?.(`sheet${1 + ((seed + i) % 4)}`, 0, -8.6, 6.6, 8.6);
+        if (img) { s += onL(Y, u, z + 10, `<g transform="rotate(${((seed + i) % 3) - 1.2})">${img}</g>`); continue; }
         s += onL(Y, u, z + 12, `<g transform="rotate(${((seed + i) % 3) - 1.2})"><rect x="0" y="0" width="5.4" height="11" fill="#d8cdb2"/>${writing(0.8, 2, 3.8, 4, 2.2, seed + i, 'rgba(52,36,22,.5)', 0.5)}<circle cx="2.7" cy=".8" r=".6" fill="#45464e"/></g>`);
       }
       return s;
@@ -199,7 +214,7 @@
     const WALL = [
       { x: 1.2, draw: () => rack(0.93, 1.52) },
       { x: 1.85, draw: () => doorway(1.68, 2.03) },
-      { x: 2.6, draw: () => board(2.36, 2.88, ZS + 14, ZS + 34, 3) },
+      { x: 2.6, draw: () => (A.blaHas?.('board') ? board(2.12, 2.98, ZS + 16, ZS + 35, 3) : board(2.36, 2.88, ZS + 14, ZS + 34, 3)) },
       { x: 3.25, draw: () => sheets(3.02, 4, 2) + board(3.18, 3.5, ZS + 9, ZS + 15, 8) },
       { x: 4.2, draw: () => doorway(4.02, 4.37) },
       { x: 4.75, draw: () => rack(4.52, 5.05) },
@@ -219,6 +234,7 @@
     // ---------- anta po lewej: tabliczki zawieszone na kołkach ----------
     const leftAnta = () => {
       let s = boxM(AX0, HY1, AX1 - AX0, FY - HY1, ZC - ZS, LIME, ZS, 'stone');
+      s += A.blaWalls?.('tAshlar', x0 + AX0, y0 + HY1, AX1 - AX0, FY - HY1, ZC - ZS, ZS, { tile: 26 }) || '';
       s += poly(fL(FY, AX0, AX1, ZS, ZC), shade(MARBLE, -0.24)) + poly(fL(FY, AX0, AX1, ZS, ZS + 6), shade(MARBLE, -0.32));
       s += box(AX0 - 0.03, FY - 0.06, AX1 - AX0 + 0.06, 0.09, 4, '#efe9dc', ZC - 4);
       // na wewnętrznym licu (oświetlonym): malowane pole i trzy tabliczki na sznurkach
@@ -234,6 +250,7 @@
     // ---------- ściana szczytowa po prawej: wielka bielona tablica ogłoszeń (leukoma) ----------
     const endWall = () => {
       let s = boxM(EX0, HY0, EX1 - EX0, FY - HY0, ZC - ZS, LIME, ZS, 'stone');
+      s += A.blaWalls?.('tAshlar', x0 + EX0, y0 + HY0, EX1 - EX0, FY - HY0, ZC - ZS, ZS, { tile: 26 }) || '';
       s += poly(fL(FY, EX0, EX1, ZS, ZC), shade(MARBLE, -0.24)) + poly(fL(FY, EX0, EX1, ZS, ZS + 6), shade(MARBLE, -0.32));
       s += box(EX0 - 0.03, FY - 0.06, EX1 - EX0 + 0.06, 0.09, 4, '#efe9dc', ZC - 4);
       s += poly(fR(EX1, HY0, FY, ZS, ZS + 7), 'rgba(70,52,30,.16)');
@@ -244,6 +261,9 @@
       const zb = 58;
       const w = (yb - ya) * U;
       const h = zb - za;
+      const big = A.blaRect?.('board', -1.8, -2, w + 3.6, h + 4);
+      if (big) s += onR(EX1 + 0.015, yb, zb, big);
+      else {
       s += poly(fR(EX1 + 0.005, ya - 0.05, yb + 0.05, za - 2, zb + 2), WOOD_D);
       s += poly(fR(EX1 + 0.01, ya, yb, za, zb), '#f3eee2');
       let t = `<path d="M${n1(w * 0.18)},4.4h${n1(w * 0.64)}" stroke="${CRIMSON}" stroke-width="1.6"/><path d="M${n1(w * 0.3)},7.4h${n1(w * 0.4)}" stroke="${CRIMSON}" stroke-width=".8"/>`;
@@ -252,6 +272,7 @@
       t += `<circle cx="${n1(w - 6)}" cy="${n1(h - 6)}" r="2.6" fill="${CRIMSON}"/><circle cx="${n1(w - 6)}" cy="${n1(h - 6)}" r="1.3" fill="none" stroke="#e8b9a8" stroke-width=".5"/>`;
       t += `<path d="M${n1(w / 2)},9.5V${n1(h - 3)}" stroke="rgba(120,100,70,.35)" stroke-width=".5"/>`;
       s += onR(EX1 + 0.015, yb, zb, t);
+      }
       for (const [yy, zz] of [[1.75, za + 3], [0.78, za + 5]]) s += poly(fR(EX1 + 0.02, yy - 0.07, yy + 0.07, zz - 5, zz + 5), '#6b4524') + poly(fR(EX1 + 0.022, yy - 0.055, yy + 0.055, zz - 4, zz + 4), WAX);
       // daszek z dachówki nad tablicą na dwóch wspornikach
       for (const yy of [ya + 0.05, yb - 0.05]) s += seg(P(EX1, yy, zb + 2), P(EX1 + 0.17, yy, zb + 6), WOOD_D, 1.6);
@@ -269,7 +290,17 @@
       let s = box(a, yA, xe - a, FY - yA, 6, MARBLE, ZC);
       s += seg(P(a, FY, ZC + 3), P(xe, FY, ZC + 3), 'rgba(90,70,40,.38)', 0.6);
       s += box(a, yA, xe - a, FY - yA, 6, BLUE, ZA);
-      // fryz: biegnąca fala z kropkami (faza liczona od x, więc ciągła przez odcinki)
+      // malowany fryz z meandrem i gzyms z kostkami (kafle img/bla-t*), faza od x — ciągłe przez odcinki
+      if (A.blaHas?.('tMeander')) {
+        s += onL(FY, a, ZA, A.blaBand('tMeander', 0, -6, (xe - a) * U, 6, { phase: -a * U, dark: 0.1 }));
+        if (last) s += onR(xe, FY, ZA, A.blaBand('tMeander', 0, -6, (FY - yA) * U, 6));
+        const xc = last ? EX1 + 0.06 : b;
+        const a0 = a - (a < 0.5 ? 0.03 : 0);
+        s += box(a0, yA - 0.03, xc - a0, FY - yA + 0.07, 3, '#f1ebdd', ZF);
+        s += onL(FY + 0.04, a0, ZF, A.blaBand('tCornice', 0, -3, (xc - a0) * U, 3, { phase: -a0 * U, dark: 0.12 }));
+        if (last) s += onR(xc, FY + 0.04, ZF, A.blaBand('tCornice', 0, -3, (FY - yA + 0.07) * U, 3));
+        return s;
+      }
       const wave = [];
       for (let t = a; t <= xe + 0.001; t += 0.02) wave.push(P(t, FY + 0.004, ZA + 3 + 1.5 * Math.sin(t * 39)));
       s += line(wave, '#e4d6b4', 0.8);
@@ -339,11 +370,13 @@
       s += seg(P(XA, YM, ZE + RH + 0.8), P(XB, YM, ZE + RH + 0.8), shade(ROOF, -0.26), 2.2);
       // sima z czerwonym pasem i antefiksy wzdłuż okapu od dziedzińca
       s += seg(P(XA, YB, ZE - 0.6), P(XB, YB, ZE - 0.6), CRIMSON, 1.3);
-      for (let t = XA + 0.16; t < XB - 0.08; t += 0.3) s += at(P(t, YB, ZE), '<path d="M-1.9,.6 L-1.9,-2 C-2.1,-4 -.9,-5.4 0,-6 C.9,-5.4 2.1,-4 1.9,-2 L1.9,.6 Z" fill="#ece4d2" stroke="#9c8f74" stroke-width=".5"/><path d="M0,-.6 V-4.2 M-1,-1.2 L0,-3 L1,-1.2" fill="none" stroke="#b07a52" stroke-width=".45"/>');
+      for (let t = XA + 0.16; t < XB - 0.08; t += 0.3) s += A.blaSprite?.('antefix', P(t, YB, ZE + 0.6), 6.6) || at(P(t, YB, ZE), '<path d="M-1.9,.6 L-1.9,-2 C-2.1,-4 -.9,-5.4 0,-6 C.9,-5.4 2.1,-4 1.9,-2 L1.9,.6 Z" fill="#ece4d2" stroke="#9c8f74" stroke-width=".5"/><path d="M0,-.6 V-4.2 M-1,-1.2 L0,-3 L1,-1.2" fill="none" stroke="#b07a52" stroke-width=".45"/>');
       // tympanon od strony ulicy: błękitne pole, gzyms skośny, kaduceusz Hermesa i dwie rozety
       {
         const half = (RD / 2 + O) * U;
-        let t = `<path d="M${n1(-half + 4)},-1.6 L${n1(half - 4)},-1.6 L0,${n1(-RH + 3.4)} Z" fill="#5d7c93"/>`;
+        // malowany tympanon: kaduceusz Hermesa, rozety, zwój i tabliczka (img/bla-tyScribe)
+        const ty = A.blaShape?.('tyScribe', `M${n1(-half)},0 H${n1(half)} L0,${-RH} Z`);
+        let t = ty ? '' : `<path d="M${n1(-half + 4)},-1.6 L${n1(half - 4)},-1.6 L0,${n1(-RH + 3.4)} Z" fill="#5d7c93"/>`;
         t += `<path d="M${n1(-half)},0 L0,${-RH} L${n1(half)},0" fill="none" stroke="#f1ebdd" stroke-width="2.6" stroke-linejoin="round"/><path d="M${n1(-half)},.2 H${n1(half)}" stroke="#ebe3d1" stroke-width="2.4"/>`;
         t += `<path d="M${n1(-half + 1)},-1.5 L0,${-RH + 1.2} L${n1(half - 1)},-1.5" fill="none" stroke="${CRIMSON}" stroke-width=".7"/>`;
         // kaduceusz: laska, skrzydła, dwa węże splecione
@@ -356,9 +389,12 @@
           + '<path d="M.4,-1 C3.4,-2.6 3.4,-4.6 0,-5.6 C-3.4,-6.6 -3.4,-8.6 0,-9.6 C2,-10.2 2.4,-11 1.4,-11.4" fill="none" stroke="#c99a45" stroke-width="1"/>'
           + '</g>';
         for (const dx of [-15, 15]) t += `<g transform="translate(${dx},-5.2)"><circle r="2.6" fill="#d9b25d"/><circle r="1" fill="#8a6125"/><path d="M0,-2.6 V2.6 M-2.6,0 H2.6" stroke="#8a6125" stroke-width=".35"/></g>`;
-        s += onR(XB, YM, ZE, t);
+        s += onR(XB, YM, ZE, ty || t);
       }
-      s += palmette(P(XB, YM, ZE + RH), 1.15, GOLD) + palmette(P(XB, YA, ZE), 0.75, GOLD) + palmette(P(XB, YB, ZE), 0.75, GOLD) + palmette(P(XA, YM, ZE + RH), 0.9, GOLD);
+      const ap = P(XB, YM, ZE + RH);
+      const ap2 = P(XA, YM, ZE + RH);
+      s += (A.blaSprite?.('acro', [ap[0], ap[1] + 1.5], 15) || palmette(ap, 1.15, GOLD)) + (A.blaSprite?.('acroB', P(XB, YA, ZE + 1), 11) || palmette(P(XB, YA, ZE), 0.75, GOLD))
+        + (A.blaSprite?.('acroA', P(XB, YB, ZE + 1), 11) || palmette(P(XB, YB, ZE), 0.75, GOLD)) + (A.blaSprite?.('acro', [ap2[0], ap2[1] + 1.5], 12) || palmette(ap2, 0.9, GOLD));
       pieces.push({ d: x0 + y0 + 5.95, s });
     }
 
@@ -368,6 +404,9 @@
       const w = 0.24;
       const d = 0.16;
       let c = A.shadow(P(gx - 0.08, gy + 0.06), 12, 4.4);
+      // malowany pulpit: zwój z kałamarzem albo otwarty dyptyk (img/bla-desk1/2)
+      const img = A.blaSprite?.(i % 2 ? 'desk1' : 'desk2', P(gx, gy + 0.18), 27);
+      if (img) return c + img;
       for (const [dx, dy] of [[-w, -d], [w, -d], [-w, d], [w, d]]) c += seg(P(gx + dx * 0.85, gy + dy * 0.85, 0), P(gx + dx * 0.85, gy + dy * 0.85, dy < 0 ? 24 : 19), WOOD_D, 1.5);
       c += seg(P(gx - w * 0.85, gy, 6), P(gx + w * 0.85, gy, 6), WOOD_D, 1);
       const top = [P(gx - w, gy - d, 25), P(gx + w, gy - d, 25), P(gx + w, gy + d, 19.5), P(gx - w, gy + d, 19.5)];
@@ -394,6 +433,8 @@
     // kapsa: skórzany kubeł na zwoje, stojący przy pulpicie
     const capsa = (gx, gy) => {
       const [x, y] = P(gx, gy);
+      const img = A.blaSprite?.('capsa', [x, y + 1.2], 15);
+      if (img) return A.shadow([x - 1, y], 5.4, 2.2) + img;
       let c = A.shadow([x - 1, y], 5.4, 2.2) + `<rect x="${n1(x - 3.6)}" y="${n1(y - 9)}" width="7.2" height="9" fill="#7a4a2a"/>` + ell([x, y], 3.6, 1.6, '#6b3f22') + ell([x, y - 9], 3.6, 1.6, '#93603a');
       for (const dx of [-1.6, 0.2, 1.8]) c += circ([x + dx, y - 10.2], 1.2, '#efe1bd', ' stroke="#a88a58" stroke-width=".3"');
       return c + seg([x - 3.6, y - 5], [x + 3.6, y - 5], GOLD, 0.8);
@@ -454,6 +495,9 @@
       const gy = 5.58;
       let c = A.shadowBox(x0 + gx - 0.15, y0 + gy - 0.15, 0.3, 0.3, 36, 0.2);
       c += box(gx - 0.21, gy - 0.21, 0.42, 0.42, 4, shade(STEP, -0.1)) + box(gx - 0.16, gy - 0.16, 0.32, 0.32, 3, STEP, 4);
+      const herm = A.blaSprite?.('herm', P(gx, gy, 7.5), 50);
+      if (herm) add(gx, gy, c + herm);
+      else {
       c += box(gx - 0.1, gy - 0.1, 0.2, 0.2, 37, MARBLE, 7);
       const h = P(gx, gy, 44);
       c += path(`M${n1(h[0] - 8)},${n1(h[1] + 2)}Q${n1(h[0] - 8)},${n1(h[1] - 4)} ${n1(h[0] - 3)},${n1(h[1] - 5)}L${n1(h[0] + 3)},${n1(h[1] - 5)}Q${n1(h[0] + 8)},${n1(h[1] - 4)} ${n1(h[0] + 8)},${n1(h[1] + 2)}Z`, '#e4dccb');
@@ -467,6 +511,7 @@
       const w = P(gx, gy + 0.1, 30);
       c += `<ellipse cx="${n1(w[0])}" cy="${n1(w[1])}" rx="4" ry="4.4" fill="none" stroke="#6d8a48" stroke-width="2"/>` + seg([w[0] - 1, w[1] + 4], [w[0] - 2.5, w[1] + 10], CRIMSON, 1.2) + seg([w[0] + 1, w[1] + 4], [w[0] + 2, w[1] + 10], CRIMSON, 1.2);
       add(gx, gy, c);
+      }
     }
 
     // louterion: kamienna misa z wodą na grubej, żłobionej nodze, z cieniem pod misą
@@ -475,6 +520,10 @@
       const gy = 5.28;
       const [x, y] = P(gx, gy);
       let c = ell([x - 6, y + 1], 18, 6.6, 'rgba(35,25,10,.26)');
+      // malowany louterion (img/bla-louter); fala na wodzie zostaje (ta sama animacja)
+      const lou = A.blaSprite?.('louter', [x, y + 1], 32);
+      if (lou) add(gx, gy, c + lou + `<path class="wave" d="M${n1(x - 8)},${n1(y - 27.4)}q4,-1.6 8,0t8,0"/>`);
+      else {
       c += box(gx - 0.24, gy - 0.24, 0.48, 0.48, 4, '#bdb199') + box(gx - 0.18, gy - 0.18, 0.36, 0.36, 2.5, '#d3c8b0', 4);
       const yb = y - 6.5;
       const yt = y - 21;
@@ -487,6 +536,7 @@
       c += ell([x, y - 26], 15.5, 6.6, '#ebe4d4') + ell([x, y - 26], 13, 5.2, '#4f7e93') + ell([x + 3.5, y - 27.2], 5, 1.4, '#a9cfd9', ' opacity=".75"');
       c += `<path class="wave" d="M${n1(x - 8)},${n1(y - 25)}q4,-1.6 8,0t8,0"/>`;
       add(gx, gy, c);
+      }
     }
     // donica z wawrzynem po prawej stronie wejścia
     {
@@ -498,7 +548,7 @@
       c += `<circle cx="${n1(x - 4)}" cy="${n1(y - 19)}" r="5.5" fill="#5e7a3e"/><circle cx="${n1(x + 4)}" cy="${n1(y - 20)}" r="5.5" fill="#6d8a48"/><circle cx="${n1(x)}" cy="${n1(y - 25)}" r="6" fill="#7b9156"/><circle cx="${n1(x - 1.5)}" cy="${n1(y - 27)}" r="2.5" fill="#97ad6e"/>`;
       add(gx, gy, c);
     }
-    return pieces;
+    return A.blaWarm ? A.blaWarm(pieces) : pieces;
   }
 
   (window.Places = window.Places || {}).scribe = {

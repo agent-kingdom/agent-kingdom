@@ -64,6 +64,7 @@
   // Mięsień naramienny gołego barku: miękki, bez obrysu (twardy kontur wyglądał jak odklejony naramiennik), tylko
   // delikatny cień dolnej krawędzi.
   const deltoid = (c) => {
+    if (K.spr('ua', c)) return ''; // malowane ramię ma własny mięsień naramienny
     const sk = c.ak7.cls7('pd7', K.skinFor(c).thin).replace(/ stroke(?:-[a-z]+)?="[^"]*"/g, '');
     return K.at(P.waist, `<path d="M-.3,-25.0 Q1.5,-25.75 2.85,-24.6 Q3.15,-23.55 2.6,-22.75 Q1.3,-23.35 -.2,-23.3 Z"${sk}/>`
       + '<path d="M.3,-23.35 Q1.5,-23.2 2.5,-22.85" fill="none" stroke="rgba(70,34,14,.28)" stroke-width=".22" stroke-linecap="round"/>');
@@ -178,6 +179,8 @@
   // Nagolennik wypolerowany (rich, royal): jaśniejszy brąz ak-bc2.
   const BC2 = ' class="ak-bc2" fill="url(#ak-bc2)" stroke="#56390f" stroke-width=".35" stroke-linejoin="round"';
   const greaveShin = (c, mat) => {
+    const im = K.spr(mat ? 'greave2' : 'greave', c);
+    if (im) return im;
     const A = c.ak7;
     const g = K.tube(...GREAVE);
     return `<path d="${K.tube(...SHIN)}"${K.skinFor(c).limb}/><path d="${g}"${mat || A.GREAVE7}/>`
@@ -201,6 +204,7 @@
   // (Dwa jednakowe grzebienie jeden nad drugim czytały się jak zdublowana część.)
   function royalHelm(c) {
     const g = K.helmetGroup(c, { gild: true, crest: 1, tall: [1.08, 1.24] });
+    if (g.includes(' href=')) return g; // malowany złoty hełm ma własny uchwyt grzebienia
     // złoty uchwyt grzebienia na kopule (pod grzebieniem i nad nim obwódka)
     return g.replace('<g class="ak-helm hm7">', '<g class="ak-helm hm7"><path d="M-1.6,-30.6 Q.4,-31.9 2.4,-31.0" fill="none" stroke="#f0c64a" stroke-width=".5" stroke-linecap="round"/>')
       .replace('</g></g>', '<path d="M-1.6,-30.62 Q.4,-31.94 2.4,-31.02" fill="none" stroke="#7a5418" stroke-width=".16"/></g></g>');

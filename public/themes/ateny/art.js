@@ -1236,3 +1236,74 @@
   // Część figure (scala się z bazą Antyku; słowa i UI rejestruje theme.js).
   KISThemes.register('ateny', { figure: FIGURE });
 })();
+
+// Ziarno wypieku Aten (look.bake.grainCanvas): malowana, bezszwowa faktura marmuru i tynku (AT_IMG.grain, 512 px)
+// zamiast białego szumu z Terrain.noiseCanvas — przy z3–4 dachy, kolumny i piece nie wyglądają już jak papier
+// ścierny, tylko jak kamień z plamami i porami. Silnik bierze płótno raz, przy pierwszym wypieku, a wzór robi z niego
+// przy każdym wypieku, więc płótno oddajemy od razu (szare = bez ziarna), a obraz dorysowujemy, gdy się zdekoduje
+// (dekodowanie trwa kilka ms, wypiek rusza po zbudowaniu świata). Koszt w klatce 0.
+(() => {
+  const src = window.AT_IMG?.grain;
+  if (!src || !window.KISThemes) return;
+  let cv = null;
+  const img = new Image();
+  const draw = () => {
+    if (!cv || !img.naturalWidth) return;
+    cv.width = img.naturalWidth;
+    cv.height = img.naturalHeight;
+    cv.getContext('2d').drawImage(img, 0, 0);
+  };
+  img.onload = draw;
+  img.src = src[2];
+  KISThemes.register('ateny', {
+    look: {
+      bake: {
+        grainCanvas: () => {
+          if (cv) return cv;
+          cv = document.createElement('canvas');
+          cv.width = cv.height = 8;
+          const g = cv.getContext('2d');
+          g.fillStyle = '#808080';
+          g.fillRect(0, 0, 8, 8);
+          draw();
+          return cv;
+        },
+      },
+    },
+  });
+})();
+
+// Malowane faktury materiałów (AT_IMG mt-*: lico wapienia ze śladami dłuta, cegła suszona ze słomą, tynk wapienny,
+// włókna sosnowych desek) dla ścian miejsc (places/kit.js), budów (structures.js) i triremy (ships.js): nakładki z ciemnymi i jasnymi plamkami w kryciu (barwę
+// daje dalej rysunek), wzory w A.DEFS (at-tx-*, kafel 96 px). W układzie lica (onL/onR) wzór dostaje ukos ściany
+// z transformacji grupy; wariant …T leży w rzucie wierzchu, …X na licu wzdłuż x w rzucie mapy. Przesunięcie wzoru ze skrótu położenia (seed), żeby
+// sąsiednie ściany nie powtarzały tej samej plamy. Wszystko idzie do wypieku: w klatce 0.
+(() => {
+  const A = window.Art;
+  const IMG = window.AT_IMG;
+  if (!A || !IMG) return;
+  const S = 96;
+  const TEX = {};
+  // kafel [szerokość, wysokość] w px mapy; drewno: same włókna wzdłuż u (szpary rysuje wektor)
+  const SIZE = { stone: [S, S], mud: [S, S], plaster: [S, S], wood: [64, 16] };
+  for (const [k, [w, hh]] of Object.entries(SIZE)) {
+    const im = IMG[`mt-${k}`];
+    if (!im) continue;
+    const img = `<image href="${im[2]}" width="${w}" height="${hh}" preserveAspectRatio="none"/>`;
+    TEX[k] = true;
+    A.DEFS += `<pattern id="at-tx-${k}" patternUnits="userSpaceOnUse" width="${w}" height="${hh}">${img}</pattern>`
+      + `<pattern id="at-tx-${k}T" patternUnits="userSpaceOnUse" width="${w}" height="${hh}" patternTransform="matrix(1,.5,-1,.5,0,0)">${img}</pattern>`
+      // lico wzdłuż x w rzucie mapy (burty statków): ukos ściany lewej
+      + `<pattern id="at-tx-${k}X" patternUnits="userSpaceOnUse" width="${w}" height="${hh}" patternTransform="matrix(1,.5,0,1,0,0)">${img}</pattern>`;
+  }
+  const h = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); };
+  const r1 = (v) => Math.round(v * 10) / 10;
+  // Nakładka na lico w układzie onL/onR (u w prawo, y = −z): pas od z1 do z2 długości len, krycie op.
+  A.atMatTex = (len, z1, z2, kind, seed = 0, op = 1) => {
+    if (!TEX[kind] || len < 2 || z2 - z1 < 1) return '';
+    const ox = r1(h(seed, 9.1) * S);
+    const oy = r1(h(seed, 4.7) * S);
+    return `<g transform="translate(${-ox},${-oy})"><rect x="${ox}" y="${r1(oy - z2)}" width="${r1(len)}" height="${r1(z2 - z1)}" fill="url(#at-tx-${kind})"${op < 1 ? ` opacity="${op}"` : ''}/></g>`;
+  };
+  A.AT_TEX = TEX;
+})();

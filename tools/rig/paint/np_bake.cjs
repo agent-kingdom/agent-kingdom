@@ -3,7 +3,10 @@
 // Wypiek części skrzata Naparstkowa do malowania (format 2, NapRig.paintKit; para do tools/rig/paint/np_cut.py):
 //   node tools/rig/paint/np_bake.cjs <port> <katalog> [S=12] [W=1024] [H=1536]
 //     arkusze po strojach (status lub strój czynności, projektant i pomocnik razem), barwy wzorcowe; maski drużyny,
-//     skóry i włosów z par magenta/zieleń (sheet-i-tm/-tg, -sm/-sg, -hm/-hg). NP_KEYS=plik.json: tylko te klucze.
+//     skóry i włosów z par magenta/zieleń (sheet-i-tm/-tg, -sm/-sg, -hm/-hg). NP_KEYS=plik.json: tylko te klucze
+//     (arkusz 'retry'; z NP_GROUPS=1 osobno twarze, głowy z grzywkami i naramiennikami, rekwizyty, reszta).
+//     NP_MINPX=220: drobne części i rekwizyty powiększone na arkuszu (do 3×), żeby malarz miał miejsce na szczegół;
+//     np_cut.py i tak zapisuje je w px=12 na u.
 //   node tools/rig/paint/np_bake.cjs <port> <katalog> --masks
 //     maski każdej części osobno (mask/<i>-<klucz>-{a,tm,tg,sm,sg,hm,hg}.png, ramka z zapasem MASK_PAD) wg layout.json
 //     istniejącego wypieku: obrysy sąsiednich części stykają się w przerwie arkusza, więc wycinek z alfy całego
@@ -28,11 +31,14 @@ const GREY = '#bdbdbd';
     const R = window.NapRig;
     const M = (window.NP_PAINT_COLLECT = new Map());
     const seeds = [];
-    for (let s = 0; s < 4; s++) for (const f of [0, 1]) for (const b of [0, 1]) seeds.push((s << 6) | (f << 9) | (b << 4));
+    // fryzura (bity 6–8), twarz (bity 9–11, NpDraw.look face 0..7), wariant naparstka royal (bit 4), len fartucha (bity 12–13)
+    for (let s = 0; s < 8; s++) for (let f = 0; f < 8; f++) for (const b of [0, 1]) for (let l = 0; l < 4; l++) seeds.push((s << 6) | (f << 9) | (b << 4) | (l << 12));
     let errs = 0;
     for (const tier of ['modest', 'poor', 'rich', 'royal']) for (const hero of [true, false]) for (const seed of seeds) for (const boat of [false, true]) {
       try { R.render({ color: '#3366cc', hero, seed, tier, vendor: 'claude', model: '', boat }); } catch (e) { errs++; }
     }
+    // ładunek paczki (malowany rekwizyt 'parcel' w slocie cargo)
+    for (const hero of [true, false]) try { R.render({ color: '#3366cc', hero, seed: 0, tier: 'modest', vendor: 'claude', model: '', boat: false, toolKey: 'parcel' }); } catch (e) { errs++; }
     window.NP_PAINT_COLLECT = null;
     const host = document.querySelector('.np-rig');
     const rootAttrs = host ? `class="${host.getAttribute('class') || ''}"` : 'class="rig np-rig"';
@@ -105,11 +111,15 @@ const GREY = '#bdbdbd';
     // arkusz = strój (projektant i pomocnik razem); głowy przy częściach wspólnych (modest); stroje czynności
     // glove, tape i paperhat razem (mało części)
     const g0 = it.group.split('.')[0];
-    const g = ONLY ? 'retry' : it.part === 'head' ? 'modest' : ['glove', 'tape', 'paperhat'].includes(g0) ? 'sets' : g0;
+    const BODY = ['torso', 'apron', 'skirt', 'head', 'face', 'bangs', 'thimble', 'ua', 'fa', 'hand', 'thigh', 'shin', 'foot', 'cape', 'capeS', 'hat', 'torsoB', 'torsoF'];
+    const byKind = it.part === 'face' ? 'face' : ['head', 'bangs', 'capeS'].includes(it.part) ? 'head' : BODY.includes(it.part) ? 'retry' : 'props';
+    const g = ONLY ? (process.env.NP_GROUPS ? byKind : 'retry') : it.part === 'head' ? 'modest' : ['glove', 'tape', 'paperhat'].includes(g0) ? 'sets' : g0;
     let sc = S;
+    const minPx = +(process.env.NP_MINPX || 0);
+    if (minPx) sc = S * Math.min(3, Math.max(1, minPx / (Math.max(it.b[2], it.b[3]) * S)));
     const room = Math.min(SW, SH) - 2 * PAD;
     const big = Math.max(it.b[2], it.b[3]) * S + 2;
-    if (big > room) sc = (S * room) / big;
+    if (big * (sc / S) > room) sc = (S * room) / big;
     const x0 = Math.floor(it.b[0] * sc), y0 = Math.floor(it.b[1] * sc);
     const W = Math.ceil((it.b[0] + it.b[2]) * sc) - x0, H = Math.ceil((it.b[1] + it.b[3]) * sc) - y0;
     return { ...it, group: g, sc, x0, y0, W, H };
