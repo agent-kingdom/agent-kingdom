@@ -887,7 +887,8 @@ window.KISRig = (() => {
     const view = { k: 0, svg: null };
     const TR = /translate\(\s*([-\d.e]+)[\s,]+([-\d.e]+)\s*\)(?:\s*scale\(\s*([-\d.e]+))?/;
     function scanView() {
-      if (!view.svg?.isConnected || !active()) return;
+      // document.hidden: karta w tle, i tak nic nie widać.
+      if (!view.svg?.isConnected || !active() || document.hidden) return;
       const vb = view.svg.viewBox?.baseVal;
       const k = view.k;
       if (!vb?.width || !k) return;
@@ -913,6 +914,7 @@ window.KISRig = (() => {
         timer = setTimeout(scanView, 250);
       });
       setInterval(scanView, 700);
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) scanView(); }); // powrót karty: od razu
     }
 
     // ---------- pary (np. sparing) ----------

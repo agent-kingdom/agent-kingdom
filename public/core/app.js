@@ -2238,7 +2238,12 @@
         }
       }
       placed.push({ x, y, w, h });
-      sp.tag.setAttribute('transform', `translate(${x.toFixed(1)},${y.toFixed(1)}) scale(${labelScale.toFixed(3)})`);
+      // Bez zapisu, gdy opis stoi w miejscu: zapis transform co klatkę unieważnia styl i malowanie mapy.
+      const at = `translate(${x.toFixed(1)},${y.toFixed(1)}) scale(${labelScale.toFixed(3)})`;
+      if (at !== sp.tagAt) {
+        sp.tagAt = at;
+        sp.tag.setAttribute('transform', at);
+      }
     }
   }
 
@@ -2632,7 +2637,8 @@
     miniBase = c;
   }
   function drawMinimap() {
-    if (!miniBase) return;
+    // Karta w tle: minimapy nie widać, a rysunek na płótnie to praca procesu GPU; po powrocie rysuje się w ≤ 0,3 s.
+    if (!miniBase || document.hidden) return;
     const m = miniMap();
     miniCtx.drawImage(miniBase, 0, 0);
     for (const site of sites.values()) {
@@ -2654,6 +2660,7 @@
     miniCtx.strokeRect(m.ox + view.x * m.s, m.oy + view.y * m.s, view.w * m.s, view.h * m.s);
   }
   setInterval(drawMinimap, 300);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) drawMinimap(); });
   const miniJump = (e) => {
     const r = mini.getBoundingClientRect();
     const m = miniMap();
