@@ -558,8 +558,11 @@
   // ---------- nawierzchnie malowane pędzlem (img/ngr-*.webp) ----------
   // Dąb w miodowym tonie ze słojami i sękami, trawertyn z porami, tek z mosiężnymi wkrętami, splot juty, tkany chodnik
   // w pasy, dywan w kratkę, woda nad seledynowym szkliwem ze spękaniami i kremowe szkliwo brzegu misy. Obrazy
-  // gpt-image-2 (rzut z góry zszyty bez szwu i przerzutowany na pole 64×32, okres 1024×512 = 16 pól), 1 px = 1 px
-  // świata. Plamy słońca (dryGrass), cień mebli (rock) i głęboka woda to te same obrazy z korektą barwy przy wczytaniu.
+  // gpt-image-2 (rzut z góry zszyty bez szwu i przerzutowany na pole 64×32, okres 1024×512 = 16 pól). Dąb, trawertyn,
+  // tek i juta mają 2 px na 1 px świata (2048×1024: dawny obraz 1024 powiększony plus drobny rysunek z tego samego
+  // rzutu z góry, którego w 1024 nie było; ok. +0,5 MB), chodnik, dywan, woda i brzeg misy — 1 px (gładkie albo
+  // rzadkie na mapie, 2 px niewiele by dały). Plamy słońca (dryGrass), cień mebli (rock) i głęboka woda to te same
+  // obrazy z korektą barwy przy wczytaniu.
   // Gdy obraz się nie wczyta, zostaje faktura z kodu. Tu też wczytujemy atlasy roślin i drobiazgów (nature.js,
   // look.js: window.NapGrunt), bo silnik czeka na Textures.prepare przed rozstawieniem przyrody i rysowaniem terenu.
   if (document.documentElement.dataset.theme !== 'naparstkowo' || !window.fetch || !window.createImageBitmap) return;
@@ -595,6 +598,9 @@
       const cv = document.createElement('canvas');
       cv.width = b.width;
       cv.height = b.height;
+      // Okres to zawsze 1024×512 px świata; obraz 2048×1024 ma dwa piksele na 1 px świata (ostrzejszy przy z3–z4,
+      // płótno terenu ma wtedy skalę 2: look.terrainScale). Silnik pomniejsza wzór według texScale.
+      cv.texScale = b.width / 1024;
       const g = cv.getContext('2d');
       const div = p[2] || 1;
       for (let i = 0; i < div; i++) for (let j = 0; j < div; j++) g.drawImage(b, (i * cv.width) / div, (j * cv.height) / div, cv.width / div, cv.height / div);
@@ -608,7 +614,10 @@
       if (noise) {
         g.globalCompositeOperation = 'overlay';
         g.globalAlpha = 0.07;
-        g.fillStyle = g.createPattern(noise, 'repeat');
+        const np = g.createPattern(noise, 'repeat');
+        // ziarno ma ten sam rozmiar w świecie przy każdej gęstości obrazu
+        if (cv.texScale !== 1 && typeof np.setTransform === 'function' && typeof DOMMatrix === 'function') np.setTransform(new DOMMatrix([cv.texScale, 0, 0, cv.texScale, 0, 0]));
+        g.fillStyle = np;
         g.fillRect(0, 0, cv.width, cv.height);
       }
       g.globalCompositeOperation = 'source-over';

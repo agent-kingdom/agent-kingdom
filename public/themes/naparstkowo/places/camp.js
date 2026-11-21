@@ -208,8 +208,11 @@
     sub: 'czekają na Twoją wiadomość',
     plot: [6, 6],
     ground: [{ rect: [0, 0, 6, 6], type: 'dirt' }],
-    // kanapa, latarnia i kosze — tędy nikt nie chodzi
-    block: [[0, 0, 4, 2], [4, 0, 1, 1], [0, 2, 1, 2], [1, 3, 1, 1], [0, 4, 2, 2], [3, 3, 2, 1], [5, 5, 1, 1]],
+    // kanapa, latarnia i kosze — tędy nikt nie chodzi; rząd tuż za kanapą (y = −1, poza działką) też: oparcie
+    // malowanej kanapy zakrywało tam skrzata do wysokości oczu. Rząd dalej (y = −2) leży nad oparciem, więc przejście
+    // między Przymierzalnią a Drzemkownią zostaje. Dwa bloki 2×1, nie jeden 4×1: silnik daje blokom od 4 pól cień
+    // budynku, a tu ma zostać tylko lekki cień kontaktowy.
+    block: [[0, 0, 4, 2], [4, 0, 1, 1], [0, 2, 1, 2], [1, 3, 1, 1], [0, 4, 2, 2], [3, 3, 2, 1], [5, 5, 1, 1], [0, -1, 2, 1], [2, -1, 2, 1]],
     door: [5, 0],
     spots: RESTS.map(([x, y]) => ({ x, y, face: 1, act: 'camp' })),
     sign: [1.6, 0.6, 85],

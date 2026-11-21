@@ -43,6 +43,9 @@
     r.rect(b[0] - m, b[1] - m, b[2] - b[0] + 2 * m, b[3] - b[1] + 2 * m);
     ctx.clip(r);
   }
+  // Promień rozmycia ctx.filter jest w pikselach płótna, nie świata (transformacja go nie skaluje): przy płótnie
+  // w skali 2 (terrainScale) to samo rozmycie w świecie wymaga dwa razy większej liczby.
+  const blurOf = (info, px) => `blur(${(px * (info.scale || 1)).toFixed(2)}px)`;
 
   // ---------- pomocnicze: obszary pól ----------
   // Romb pola w ścieżce (gx, gy, w, d w polach); box (opcjonalny) rośnie o jego narożniki.
@@ -104,7 +107,7 @@
     ctx.clip(outside(info, path), 'evenodd');
     ctx.translate(dx, dy);
     clipBox(ctx, box, blur * 3 + 2);
-    ctx.filter = `blur(${blur}px)`;
+    ctx.filter = blurOf(info, blur);
     ctx.fillStyle = `${SHADOW}${alpha})`;
     ctx.fill(path);
     ctx.restore();
@@ -296,7 +299,7 @@
       ctx.fillStyle = 'rgba(111,159,156,.07)';
       ctx.fill(blob);
       ctx.clip(blob); // przycięcie do plamy ogranicza też warstwę rozmycia
-      ctx.filter = 'blur(1.5px)';
+      ctx.filter = blurOf(info, 1.5);
       ctx.strokeStyle = 'rgba(79,138,134,.16)';
       ctx.lineWidth = 3;
       ctx.stroke(blob);
@@ -316,7 +319,7 @@
       ctx.lineCap = 'round'; // poza save: obowiązuje dalej także menisk, jak dotąd
       ctx.save();
       clipBox(ctx, bounds(pts), lw / 2 + 3 * 3 + 2);
-      ctx.filter = 'blur(3px)';
+      ctx.filter = blurOf(info, 3);
       ctx.strokeStyle = PAINT[k % 3];
       ctx.lineWidth = lw;
       ctx.beginPath();
@@ -602,7 +605,7 @@
       // brzegi pasa wzdłuż krawędzi gasną miękko (bez ostrego końca)
       ctx.save();
       clipBox(ctx, bounds(c), 3 * 10 + 2);
-      ctx.filter = 'blur(10px)';
+      ctx.filter = blurOf(info, 10);
       ctx.fill();
       ctx.restore();
     };
@@ -664,9 +667,10 @@
         ctx.rotate(rot);
         if (sc !== 1) ctx.scale(sc, sc);
         ctx.shadowColor = `${SHADOW}.28)`;
-        ctx.shadowBlur = 1.6;
-        ctx.shadowOffsetX = -1.6;
-        ctx.shadowOffsetY = 1.1;
+        // cień w pikselach płótna (jak ctx.filter): skala płótna terenu
+        ctx.shadowBlur = 1.6 * (info.scale || 1);
+        ctx.shadowOffsetX = -1.6 * (info.scale || 1);
+        ctx.shadowOffsetY = 1.1 * (info.scale || 1);
         ctx.drawImage(bm, r[0], r[1], r[2], r[3], -r[4], -r[5], r[2], r[3]);
         ctx.restore();
       }
@@ -705,7 +709,7 @@
       ctx.save();
       ctx.globalCompositeOperation = 'screen';
       clipBox(ctx, box, 3 * 5 + 2);
-      ctx.filter = 'blur(5px)';
+      ctx.filter = blurOf(info, 5);
       ctx.fillStyle = g;
       ctx.fill(path);
       ctx.restore();
@@ -810,6 +814,10 @@
         paved: '#e5d7bc', field: '#e3d3b4', grass: ['#bd956a', '#c39b6b', '#c9a274'], noise: 0.18, tuftDark: 'rgba(0,0,0,0)', tuftLight: 'rgba(0,0,0,0)', scree: '#c3a67f',
       },
       tint: null,
+      // Płótno terenu w skali 2 (2 px na 1 px świata): malowane deski, trawertyn i tek mają gęstość 2 (textures.js),
+      // więc przy z3–z4 podłoga jest ostra jak meble. Koszt: ok. 125 MB płótna zamiast 31 MB (README motywu), więc
+      // na sprzęcie z małą pamięcią (navigator.deviceMemory < 4 GB) zostaje skala 1.
+      terrainScale: typeof navigator !== 'undefined' && navigator.deviceMemory > 0 && navigator.deviceMemory < 4 ? 1 : 2,
       paintUnder: drawUnder,
       glints: true,
       // monumentShadow ustawia rysunek lampy KISera (art.js: lampa rzuca własne cienie na dywan) — tu go nie ruszamy.
