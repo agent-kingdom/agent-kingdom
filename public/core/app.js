@@ -112,13 +112,27 @@
     const v = q != null ? +q : parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--deco-fps'));
     return v > 0 && v < 50 ? v : 0;
   })();
+  // Zdarzenia zbieramy i obsługujemy razem w tej samej klatce (zdarzenia animacji przychodzą przed wywołaniami rAF):
+  // getAnimations() wymusza przeliczenie stylu, a updateTiming je unieważnia, więc obsługa po jednym zdarzeniu
+  // przeliczała styl mapy raz na każdą zaczynającą się ozdobę. Najpierw wszystkie odczyty (najwyżej jedno
+  // przeliczenie), potem wszystkie zapisy.
   if (DECO_FPS) {
+    const decoQ = [];
+    const decoRun = () => {
+      const todo = [];
+      for (const [el, name] of decoQ) {
+        if (!el.isConnected) continue;
+        const a = el.getAnimations().find((x) => x.animationName === name);
+        const tm = a?.effect?.getTiming();
+        if (tm && tm.iterations === Infinity && tm.easing === 'linear') todo.push([a, tm]);
+      }
+      decoQ.length = 0;
+      for (const [a, tm] of todo) a.effect.updateTiming({ easing: `steps(${Math.max(2, Math.round((tm.duration / 1000) * DECO_FPS))})` });
+    };
     svg.addEventListener('animationstart', (e) => {
       if (e.target.closest('.w')) return;
-      const a = e.target.getAnimations().find((x) => x.animationName === e.animationName);
-      const tm = a?.effect?.getTiming();
-      if (!tm || tm.iterations !== Infinity || tm.easing !== 'linear') return;
-      a.effect.updateTiming({ easing: `steps(${Math.max(2, Math.round((tm.duration / 1000) * DECO_FPS))})` });
+      if (!decoQ.length) requestAnimationFrame(decoRun);
+      decoQ.push([e.target, e.animationName]);
     });
   }
   const wrap = $('#mapWrap');
@@ -870,11 +884,12 @@
     delete g.dataset.baked;
   }
 
-  async function bakeGroup(g) {
+  // bb: wymiary zmierzone z góry (bakeAll mierzy wszystkie kawałki naraz — jeden przebieg układu zamiast jednego
+  // na kawałek: każdy wstawiony wypiek unieważniał układ mapy, a następny getBBox liczył go od nowa przy tłumie postaci).
+  async function bakeGroup(g, bb = null) {
     if (!g.isConnected || g.dataset.baked) return;
     const ver = g.ver;
-    let bb;
-    try { bb = g.getBBox(); } catch { return; }
+    if (!bb) try { bb = g.getBBox(); } catch { return; }
     const tmp = svgEl('g');
     tmp.innerHTML = g.innerHTML;
     const { body, hidden } = splitAnimated(tmp);
@@ -902,11 +917,19 @@
     const list = statics.map((s) => s.el).filter((el) => !el.classList.contains('site'));
     // Najpierw budynki (widać je najbardziej), potem przyroda; trzy wypieki naraz (kodowanie obrazu idzie w tle).
     list.sort((a, b) => (a.classList.contains('tree') ? 1 : 0) - (b.classList.contains('tree') ? 1 : 0));
+    // Wszystkie wymiary jednym odczytem układu, zanim cokolwiek podmienimy (treść kawałka do wypieku się nie zmienia).
+    const boxes = new Map();
+    for (const el of list) {
+      try {
+        const b = el.getBBox();
+        boxes.set(el, { x: b.x, y: b.y, width: b.width, height: b.height });
+      } catch { /* zmierzy bakeGroup */ }
+    }
     let next = 0;
     const baker = async () => {
       while (next < list.length) {
         const el = list[next++];
-        try { await bakeGroup(el); } catch (e) { console.error('[sparta] wypiekanie', e); }
+        try { await bakeGroup(el, boxes.get(el)); } catch (e) { console.error('[sparta] wypiekanie', e); }
       }
     };
     await Promise.all([baker(), baker(), baker()]);
@@ -2187,6 +2210,9 @@
       sp.at = at;
       sp.g.setAttribute('transform', at);
     }
+    sp.scrX = sx; // położenie i skala na mapie: prostokąt postaci przy układaniu warstwy (sortAgents)
+    sp.scrY = sy;
+    sp.scrK = k;
     sp.tagX = sx;
     sp.tagY = sy - FIG.tagLift * k;
     sp.depth = sp.x + sp.y + (sp.z > 0.5 ? 5 : 0) + 0.03;
@@ -2207,7 +2233,139 @@
   }
 
   // Agentów wstawiamy między statyczne obiekty według głębokości (malarz: dalsze najpierw).
+  // Z moveBefore warstwę przestawiamy tylko wtedy, gdy widać różnicę, i to, co najtańsze:
+  // 1) Kolejność rysowania ma znaczenie tylko dla rzeczy, które na siebie zachodzą. Wojownik mijający drzewo po drugiej
+  //    stronie ulicy może zostać w dokumencie „przed” nim — obraz jest ten sam. Układamy więc warstwę dopiero, gdy
+  //    w złej kolejności są dwie rzeczy, których prostokąty na mapie się nakładają (z dużym zapasem, niżej), i to
+  //    w tej samej klatce, przed malowaniem. Każda zmiana w drzewie mapy (przestawienie, wstawienie) kosztuje
+  //    przeliczenie stylu dużej części mapy (reguły :has() motywów), więc liczy się, w ilu klatkach coś ruszamy.
+  // 2) Kiedy już układamy, kolejność docelowa jest ta sama co dawniej (agent przed pierwszym obiektem statycznym
+  //    o większej głębokości, agenci między sobą po głębokości), ale zostaje najcięższy podzbiór już ułożony
+  //    (najcięższy rosnący podciąg rang, waga = liczba węzłów), a resztę wstawiamy przed następnika: lalka ma kilkaset
+  //    węzłów, wypieczone drzewo — kilka, więc zwykle to drzewo przechodzi na drugą stronę wojownika.
+  // Dawniej co klatkę przenosiliśmy lalki (2–3 na klatkę przy kilkunastu postaciach): ok. 1/3 czasu klatki w Pokazie.
+  // Zasięg postaci we własnym układzie (przed transform: translate + scale postaci): zmierzone getBBox wszystkich póz
+  // trzech motywów w Pokazie (×4 obsady) mieściły się w x −92…53, y −88…43; zapas niemal dwukrotny (odbicie: ±x).
+  const FIG_BOX = { x: 160, y0: -170, y1: 80 };
+  const orderRank = new Map(); // węzeł -> ranga w kolejności docelowej (bieżąca klatka)
+  // Prostokąt obiektu statycznego na mapie albo null, gdy nie wiadomo (rysuj zawsze we właściwej kolejności). Wypieczony
+  // obraz obejmuje cały rysunek z chwili wypieku (getBBox w bakeGroup/bakeSite, z ruchomymi częściami). Ruchome części
+  // (ukryta kopia nad obrazem) wychodzą poza niego najwyżej o drogę animacji: dym wznosi się ok. 75 j. (smoke w style.css:
+  // --ry −56 × 1,06 plus rozdęty kłąb), iskry, kurz, wciągarka, obroty i kołysanie — o kilkanaście. Zapas: 90 w górę,
+  // 40 w bok, 20 w dół. Niewypieczony rysunek albo z własnym transform — null.
+  const ANIM_PAD = [40, 90, 40, 20];
+  function staticBox(el) {
+    if (el.sortBoxUrl === el.bakedUrl && el.sortBoxN === el.childElementCount) return el.sortBox;
+    let box = null;
+    const img = el.firstElementChild;
+    if (el.bakedUrl && img?.tagName === 'image' && !el.hasAttribute('transform') && !img.hasAttribute('transform')) {
+      const x = +img.getAttribute('x');
+      const y = +img.getAttribute('y');
+      const p = el.childElementCount > 1 ? ANIM_PAD : [0, 0, 0, 0];
+      box = [x - p[0], y - p[1], x + +img.getAttribute('width') + p[2], y + +img.getAttribute('height') + p[3]];
+      if (!box.every(Number.isFinite)) box = null;
+    }
+    el.sortBoxUrl = el.bakedUrl;
+    el.sortBoxN = el.childElementCount;
+    el.sortBox = box;
+    return box;
+  }
+  const figBox = (sp) => {
+    if (sp.scrX === undefined) return null;
+    const k = Math.abs(sp.scrK) || 1;
+    return [sp.scrX - FIG_BOX.x * k, sp.scrY + FIG_BOX.y0 * k, sp.scrX + FIG_BOX.x * k, sp.scrY + FIG_BOX.y1 * k];
+  };
+  const boxesMeet = (a, b) => !a || !b || (a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3]);
   function sortAgents() {
+    if (!layers.objects.moveBefore) return sortAgentsPlain();
+    const objs = layers.objects;
+    const list = [...sprites.values()].sort((a, b) => a.depth - b.depth);
+    const seq = [];
+    const agentAt = []; // ranga -> sprite (dla agentów)
+    let si = 0;
+    for (const a of list) {
+      const ub = upperBound(a.depth);
+      while (si < ub) seq.push(statics[si++].el);
+      agentAt[seq.length] = a;
+      seq.push(a.g);
+    }
+    while (si < statics.length) seq.push(statics[si++].el);
+    // Węzeł, któremu od poprzedniej klatki zmieniły się klasy (poza, wejście, wyjście, wyróżnienie, stan budowy),
+    // nie jest w tej klatce przenoszony: moveBefore tuż po zmianie klas gubi w Chrome przeliczenie stylu (leżący
+    // w obozie zostawał narysowany na stojąco). Dostaje wagę „nie ruszać”; gdyby i tak musiał się przesunąć, czeka klatkę.
+    orderRank.clear();
+    for (let i = 0; i < seq.length; i++) {
+      const el = seq[i];
+      orderRank.set(el, i);
+      const cls = el.getAttribute('class');
+      el.sortChg = cls !== el.sortCls;
+      el.sortCls = cls;
+    }
+    // Ranga węzłów w obecnej kolejności dokumentu (inne dzieci warstwy pomijamy); pos[ranga] = miejsce w dokumencie.
+    const cur = [];
+    const pos = new Int32Array(seq.length).fill(-1);
+    let sorted = true;
+    for (let c = objs.firstElementChild; c; c = c.nextElementSibling) {
+      const r = orderRank.get(c);
+      if (r === undefined) continue;
+      if (cur.length && r < orderRank.get(cur[cur.length - 1])) sorted = false;
+      pos[r] = cur.length;
+      cur.push(c);
+    }
+    if (cur.length === seq.length) {
+      if (sorted) return;
+      // Czy jakaś para w złej kolejności (z udziałem agenta; obiekty statyczne są zawsze ułożone między sobą)
+      // na siebie zachodzi? Jeśli nie — nic nie przestawiamy.
+      let clash = false;
+      for (let ra = 0; ra < seq.length && !clash; ra++) {
+        const a = agentAt[ra];
+        if (!a) continue;
+        const pa = pos[ra];
+        let ba;
+        for (let rb = 0; rb < seq.length; rb++) {
+          if (rb === ra || (rb < ra) === (pos[rb] < pa)) continue;
+          const b = agentAt[rb];
+          if (b && rb < ra) continue; // para dwóch agentów: sprawdzona od strony tego z mniejszą rangą
+          ba ||= figBox(a);
+          if (boxesMeet(ba, b ? figBox(b) : staticBox(seq[rb]))) { clash = true; break; }
+        }
+      }
+      if (!clash) return;
+    }
+    // Najcięższy rosnący podciąg rang (drzewo Fenwicka po randze: najlepsza suma wag kończąca się na randze < r).
+    const n = seq.length;
+    const bit = new Float64Array(n + 1);
+    const arg = new Int32Array(n + 1).fill(-1);
+    const best = new Float64Array(cur.length);
+    const prev = new Int32Array(cur.length);
+    let top = -1;
+    for (let i = 0; i < cur.length; i++) {
+      const el = cur[i];
+      const r = orderRank.get(el);
+      const w = el.sortChg ? 1e9 : 1 + el.getElementsByTagName('*').length;
+      let b = 0;
+      let bi = -1;
+      for (let j = r; j > 0; j -= j & -j) if (bit[j] > b) { b = bit[j]; bi = arg[j]; }
+      best[i] = b + w;
+      prev[i] = bi;
+      for (let j = r + 1; j <= n; j += j & -j) if (best[i] > bit[j]) { bit[j] = best[i]; arg[j] = i; }
+      if (top < 0 || best[i] > best[top]) top = i;
+    }
+    const keep = new Set();
+    for (let i = top; i >= 0; i = prev[i]) keep.add(cur[i]);
+    // Od końca: każdy nieułożony węzeł staje tuż przed swoim następnikiem w kolejności docelowej.
+    let ref = null;
+    for (let i = n - 1; i >= 0; i--) {
+      const el = seq[i];
+      if (!keep.has(el)) {
+        if (el.sortChg && el.isConnected) continue; // czeka klatkę (patrz wyżej); następnik zostaje ten sam
+        moveNode(objs, el, ref, !el.isConnected);
+      }
+      ref = el;
+    }
+  }
+  // Bez moveBefore (starsza przeglądarka): zwykłe wstawienie lalek, jak dawniej.
+  function sortAgentsPlain() {
     const list = [...sprites.values()].sort((a, b) => a.depth - b.depth);
     for (let i = list.length - 1; i >= 0; i--) {
       const a = list[i];
@@ -2308,9 +2466,12 @@
       for (const g of groups) g.classList.toggle('active', n > 0 || key === 'camp');
       const coin = signs.get(key)?.querySelector('.coin');
       if (coin) {
-        // display (nie visibility), bo widoczność dziecka nadpisałaby ukrycie całej tabliczki.
-        coin.setAttribute('display', n ? 'inline' : 'none');
-        coin.querySelector('text').textContent = n;
+        // display (nie visibility), bo widoczność dziecka nadpisałaby ukrycie całej tabliczki. Zapis tylko przy zmianie:
+        // każdy zapis (także tej samej wartości) unieważnia styl tabliczki, a nowy tekst — kształtowanie i układ napisu.
+        const disp = n ? 'inline' : 'none';
+        if (coin.getAttribute('display') !== disp) coin.setAttribute('display', disp);
+        const txt = coin.querySelector('text');
+        if (txt.textContent !== String(n)) txt.textContent = n;
       }
     }
     document.querySelectorAll('.loc-boats .moored').forEach((m) => {
