@@ -117,7 +117,26 @@
   // Barwienie wełny jak farbowanie, nie jak ekran: kanał barwy × 1,05 (dawniej × 1,35 do 1,6 dawało czysty, świecący
   // kobalt), jasność malunku z krzywą ^1,2 (fałdy ciemnieją) i 22 % ciepłej szarości filcu (FELT_G), żeby barwa drużyny
   // leżała obok lnu i mosiądzu jak wełna. Tę samą farbę dostaje format 1 (dye, L = jasność warstwy d).
-  const dyeCh = (team) => hexOf(team).map((v) => n3((v / 255) * 1.05));
+  // v5: przed farbowaniem barwa drużyny w HSL: nasycenie ≤ 0,55, jasność 0,35–0,6 (limonka, elektryczny niebieski
+  // i magenta nie świecą neonem w tłumie); chorągiewka (flag.js) farbuje się osobno, jaśniej.
+  const tame = (rgb) => {
+    const [r, g, b] = rgb.map((v) => v / 255);
+    const mx = Math.max(r, g, b);
+    const mn = Math.min(r, g, b);
+    let L = (mx + mn) / 2;
+    const d = mx - mn;
+    if (!d) return rgb.map((v) => Math.min(0.6, Math.max(0.35, v / 255)) * 255);
+    let S = d / (1 - Math.abs(2 * L - 1));
+    const H = mx === r ? ((g - b) / d + 6) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    S = Math.min(S, 0.55);
+    L = Math.min(0.6, Math.max(0.35, L));
+    const C = (1 - Math.abs(2 * L - 1)) * S;
+    const X = C * (1 - Math.abs((H % 2) - 1));
+    const m = L - C / 2;
+    const [a, b2, c] = H < 1 ? [C, X, 0] : H < 2 ? [X, C, 0] : H < 3 ? [0, C, X] : H < 4 ? [0, X, C] : H < 5 ? [X, 0, C] : [C, 0, X];
+    return [a, b2, c].map((v) => (v + m) * 255);
+  };
+  const dyeCh = (team) => tame(hexOf(team)).map((v) => n3((v / 255) * 1.05));
   const FELT_G = [0x8a, 0x7f, 0x70].map((v) => (v / 255) * 1.12);
   const DYE_MIX = 0.22;
   // duże płaty wełny (kocyk w obozie, peleryna) dostają więcej szarości filcu: z daleka to najjaśniejsze plamy
@@ -128,7 +147,12 @@
   };
   const merged = new Map(); // klucz sklejenia → blob URL albo null (w toku)
   const queue = [];
-  const loadImg = (src) => new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = src; });
+  // v5: jeden obraz na plik (sklejenia tej samej części w wielu barwach nie wczytują i nie dekodują go od nowa)
+  const imgs = new Map();
+  const loadImg = (src) => {
+    if (!imgs.has(src)) imgs.set(src, new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = (e) => { imgs.delete(src); rej(e); }; im.src = src; }));
+    return imgs.get(src);
+  };
   // Podmiana w dokumencie: obraz dostaje sklejony, a szara warstwa d formatu 1 (jeśli jest) znika.
   // Format 2: do czasu sklejenia część rysuje się wektorem w <g data-npw> (barwy już właściwe), potem obrazem.
   const pend = new Map(); // klucz sklejenia → znacznik obrazu bez href (ramka, poświata lampki, powieki)

@@ -335,7 +335,7 @@
     const prop = (svg, name) => ({ z: 'propsF', at: at[name], svg, anim: anim[name] });
     return {
       act: 'treasury',
-      set: 'sleeper', // przy wadze bez zbroi i tarczy: chiton, goła głowa
+      set: 'desk', // przy wadze bez zbroi i tarczy: chiton, status w oznakach (archive.js)
       dur: DUR,
       selector: `.w.${hero ? 'hero' : 'peltast'}.act-treasury[data-role="scale"] .ak-rig`,
       props: {
@@ -358,7 +358,7 @@
         { t: PUT[0], hand: 'N', prop: 'weight', tip: TIP, pin: PIN, target: [6.76 - 2.6, 23.84 - 0.3], k, tol: 1.5 },
         { t: PUT[1], hand: 'N', prop: 'weight', tip: TIP, pin: PIN, target: [6.76 + 0.7, 23.84 - 0.8], k, tol: 1.5 },
       ],
-      keys,
+      keys: R.loco?.up ? R.loco.up(keys, 0.4) : keys, // miednica wyżej: proste kolana przy wadze
     };
   }
   R.clip('treasury', weigher(true));

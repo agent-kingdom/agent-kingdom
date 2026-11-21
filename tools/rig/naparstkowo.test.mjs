@@ -418,7 +418,9 @@ test('rysunki: napis tylko na wszywce flagi (flag.js) i znak snu „zzz” silni
     const src = read(f).replace(/<g class="zzz">(<text[^>]*>[zZ]<\/text>)+<\/g>/g, '');
     if (!f.endsWith('/flag.js')) assert.ok(!/<text\b/.test(src), `${f}: <text> poza wszywką flagi`);
     // malunek (paint-data.js) wstawia tylko rig.js (drawPart, NapRig.paint); reszta lalki rysuje wektorem albo przez nie
-    if (!f.endsWith('/rig/rig.js')) assert.ok(!/<image\b/.test(src), `${f}: <image> poza rig.js`);
+    // wyjątek v5: malowany manekin Przymierzalni (draw.js mannequinImg, img/nsb-drill-form-*) to rekwizyt miejsca
+    const src2 = f.endsWith('/rig/draw.js') ? src.replace(/<image\$\{cls[^\n]*nsb-drill-form-[^\n]*/, '') : src;
+    if (!f.endsWith('/rig/rig.js')) assert.ok(!/<image\b/.test(src2), `${f}: <image> poza rig.js`);
     assert.ok(!/\bfilter\s*[:=]/.test(src), `${f}: filtr na postaci`);
   }
   // Znaczniki gotowej lalki: tekst tylko w .np-noflip (wszywka) i w .zzz.

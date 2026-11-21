@@ -231,7 +231,8 @@
             s += seg(top, [top[0], top[1] + 16 - Math.sin(Math.PI * f) * 1.5], 'rgba(110,90,60,.55)', 0.5);
           }
           for (const dz of [4, 8, 12]) s += `<path d="M${A.pts([[a[0], a[1] + dz]])} Q${n1(m[0])},${n1(m[1] + dz)} ${A.pts([[b[0], b[1] + dz]])}" fill="none" stroke="rgba(110,90,60,.55)" stroke-width=".5"/>`;
-          s += ell([m[0] - 7, m[1] + 13], 1.8, 1.8, '#c9a46a') + ell([m[0] + 6, m[1] + 13.5], 1.8, 1.8, '#c9a46a');
+          // g-antyk-budowle: korkowe pływaki ciemne, z cieniem (były beżowe krążki)
+          for (const [dx, dy] of [[-7, 13], [6, 13.5]]) s += ell([m[0] + dx + 0.4, m[1] + dy + 0.6], 1.9, 1.9, 'rgba(30,18,6,.35)') + ell([m[0] + dx, m[1] + dy], 1.8, 1.8, '#7a5634', ' stroke="#4a3018" stroke-width=".5"');
         }
         s += seg(P(0.3, 2.2, 33), P(1.7, 2.2, 33), '#7a5230', 1.3);
         out.push({ d: D(1.0, 2.2), s });
@@ -240,7 +241,7 @@
       // ---------- łódź do góry dnem na kozłach (smołowanie) i kociołek ze smołą ----------
       if (A.blbHas?.('hullup')) {
         let s = sh(0.3, 3.35, 1.5, 0.5, 18, 0.18);
-        s += A.blb('hullup', P(1.12, 3.78), 46, { ax: 0.5 });
+        s += A.blb('hullup', P(1.1, 3.8), 50, { ax: 0.5 }); // g-antyk-budowle: nowa łódź dnem do góry (klepki, stępka)
         out.push({ d: D(1.05, 3.6), s });
         if (A.blbHas('pitch')) out.push({ d: D(2.0, 3.25), s: A.blb('pitch', P(2.0, 3.3), 13, { shadow: 6 }) });
       } else {
@@ -278,8 +279,9 @@
         const an = P(0.5, 4.5);
         if (A.blbHas?.('anchor')) {
           out.push({ d: D(0.5, 4.5), s: A.blb('beached', P(0.62, 4.62), 30, { shadow: 0 }) });
-          out.push({ d: D(1.55, 4.0), s: A.blb('anchor', P(1.6, 4.02), 11, { shadow: 7 }) });
+          out.push({ d: D(1.55, 4.0), s: A.blb('anchor', P(1.6, 4.02), 13, { shadow: 6 }) });
           if (A.blbHas('net')) out.push({ d: D(1.5, 2.62), s: A.blb('net', P(1.45, 2.7), 12) });
+          if (A.blbHas('floats')) out.push({ d: D(2.1, 2.55), s: A.blb('floats', P(2.1, 2.6), 9, { shadow: 5 }) }); // g-antyk-budowle
         } else out.push({ d: D(0.5, 4.5), s: ell(an, 7, 2.6, 'rgba(30,20,8,.25)') + `<path d="M${n1(an[0] - 6)},${n1(an[1])} Q${n1(an[0] - 7)},${n1(an[1] - 10)} ${n1(an[0])},${n1(an[1] - 12)} Q${n1(an[0] + 7)},${n1(an[1] - 10)} ${n1(an[0] + 6)},${n1(an[1])} Z" fill="#a39a88"/><path d="M${n1(an[0] + 1)},${n1(an[1])} Q${n1(an[0] + 7)},${n1(an[1] - 10)} ${n1(an[0])},${n1(an[1] - 12)} Q${n1(an[0] + 6)},${n1(an[1] - 10)} ${n1(an[0] + 6)},${n1(an[1])} Z" fill="#8c8474"/>` + ell([an[0], an[1] - 7], 2, 2, '#5a5248') });
       }
 

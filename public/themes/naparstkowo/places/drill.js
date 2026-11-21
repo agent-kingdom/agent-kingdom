@@ -123,6 +123,9 @@
     // ---------- manekiny krawieckie (chwieje się ten, w który skrzat wpina szpilkę) ----------
     // Lniany korpus na trójnogu z orzecha, mosiężna nasadka, przypięta próbka tkaniny i kilka szpilek.
     const form = (fab) => {
+      // v5: malowany manekin (rig/draw.js mannequinImg); bez niego wektor niżej
+      const img = window.NpDraw?.mannequinImg?.(fab);
+      if (img) return window.NpDraw.FORM_SHADOW + img;
       let b = '<ellipse cx="-2" cy="1" rx="11" ry="3.6" fill="rgba(70,50,80,.28)"/>';
       b += '<path d="M0,-12 L-7,1 M0,-12 L7,1.5 M0,-12 L1,3" stroke="#5a3a24" stroke-width="1.5" stroke-linecap="round"/>';
       b += '<path d="M0,-12 V-19" stroke="#c99a45" stroke-width="1.8"/>';

@@ -149,7 +149,7 @@
     // Waga z brązu na drewnianym słupie; belka z szalkami i osią kołysze się (klasa turn), gdy ktoś waży.
     const scale = (gx, gy) => {
       const [x, y] = P(gx, gy);
-      let s = defs('Brz') + A.shadow([x - 6, y + 1], 15, 4.5) + box(gx - 0.17, gy - 0.17, 0.34, 0.34, 4, '#a39478');
+      let s = defs('Brz') + A.shadow([x - 6, y + 1], 15, 4.5) + A.boxM(x0 + gx - 0.17, y0 + gy - 0.17, 0.34, 0.34, 4, '#9c8a6a', 0, 'stone', 'pave');
       s += `<rect x="${n1(x - 1.6)}" y="${n1(y - 45)}" width="3.2" height="43" fill="${WOOD_D}"/><rect x="${n1(x)}" y="${n1(y - 45)}" width="1.6" height="43" fill="#a8703a"/>`;
       let beam = '<path d="M-15,.8 L15,-.8" stroke="#8a6125" stroke-width="2.2" stroke-linecap="round"/><path d="M-15,.1 L15,-1.5" stroke="#ecc77d" stroke-width=".7"/>'
         + '<path d="M-2.4,.4 L0,6.4 L2.4,.2" fill="none" stroke="#8a6125" stroke-width="1"/>';
@@ -218,7 +218,11 @@
       g += `<ellipse cx="${n1(x)}" cy="${n1(y)}" rx="${n1((rx + ry) * 32)}" ry="${n1((rx + ry) * 14)}" fill="rgba(120,92,52,.09)"/>`;
     }
     // płyty przed schodami
-    for (let i = 0; i < 4; i++) g += poly([P(1.75 + i * 0.62, 3.82), P(2.33 + i * 0.62, 3.82), P(2.33 + i * 0.62, 4.32), P(1.75 + i * 0.62, 4.32)], i % 2 ? '#d3c6a9' : '#cabb9c');
+    // g-antyk-budowle: płyty w malowanym kamieniu (paveT) z cieniem przy krawędzi zamiast kremowych równoległoboków
+    for (let i = 0; i < 4; i++) {
+      const q = [P(1.75 + i * 0.62, 3.82), P(2.33 + i * 0.62, 3.82), P(2.33 + i * 0.62, 4.32), P(1.75 + i * 0.62, 4.32)];
+      g += poly(q, i % 2 ? '#b5a383' : '#ab9878') + poly(q, 'url(#paveT)') + seg(q[3], q[2], 'rgba(50,34,16,.28)', 1);
+    }
     g += sBox(CR_X - 0.02, CR_Y - 0.2, 0.84, 1.18, 34, 0.17);
     g += sBox(BED[0], BED[1], BED[2], BED[3], 22, 0.15);
     for (const [xa, xb, gy] of RACKS) g += sBox(xa - 0.05, gy - 0.12, xb - xa + 0.1, 0.24, 18, 0.16);
@@ -232,12 +236,18 @@
     s += boxM(1.25, 0.15, 3.5, 3.65, 3, DARK, 0, 'stone');
     s += boxM(1.35, 0.25, 3.3, 3.45, 3, '#cfc3a8', 3, 'stone') + boxM(1.45, 0.35, 3.1, 3.25, 3, '#ddd3bd', 6, 'stone');
     s += poly(topQ(1.45, 0.35, 4.55, 3.6, ZS), 'url(#paveT)');
+    // g-antyk-budowle: lica stopni krepidomy w tym samym kamieniu co ściany (bla-tInscr), dolne w cieniu
+    if (A.blaHas?.('tInscr')) for (const [bx, by, bw, bd, z, dk] of [[1.25, 0.15, 3.5, 3.65, 0, 0.3], [1.35, 0.25, 3.3, 3.45, 3, 0.22], [1.45, 0.35, 3.1, 3.25, 6, 0.14]]) {
+      s += A.blaWalls('tInscr', x0 + bx, y0 + by, bw, bd, 3, z, { tile: 53, shade: dk + 0.12, lit: dk });
+    }
     // ściany celli: tylna część zamknięta, boczne ściany wysunięte jako anty
     s += box(WX0, WY0, WX1 - WX0, DY - WY0, CH, STONE, ZS);
     s += box(WX0, DY, 0.26, FY - DY, CH, STONE, ZS);
-    s += A.blaWalls?.('tAshlar', x0 + WX0, y0 + DY, 0.26, FY - DY, CH, ZS, { tile: 28, shade: 0.24 }) || '';
-    // ściana z drzwiami w cieniu przedsionka
-    s += poly(fL(DY, WX0 + 0.26, WX1 - 0.26, ZS, ZT), shade(STONE, -0.34));
+    // g-antyk-budowle: anty z tego samego kafla co ściana boczna (bla-tInscr), żeby budowla była z jednego kamienia
+    const INS = A.blaHas?.('tInscr');
+    s += A.blaWalls?.(INS ? 'tInscr' : 'tAshlar', x0 + WX0, y0 + DY, 0.26, FY - DY, CH, ZS, { tile: INS ? 53 : 28, shade: 0.24 }) || '';
+    // ściana z drzwiami w cieniu przedsionka (malowany kamień w cieniu; bez kafla płaski)
+    s += INS ? A.blaFace('tInscr', fL(DY, WX0 + 0.26, WX1 - 0.26, ZS, ZT), 'L', P(0, DY, ZS), 53, 0.46) : poly(fL(DY, WX0 + 0.26, WX1 - 0.26, ZS, ZT), shade(STONE, -0.34));
     s += poly(fL(DY, WX0 + 0.26, WX1 - 0.26, ZT - 18, ZT), 'rgba(30,20,8,.22)');
     {
       // spiżowe drzwi: lewe skrzydło otwarte do środka, prawe zamknięte; w otwartej połowie poblask złota.
@@ -269,6 +279,8 @@
     }
     // ściana boczna (od strony +x): ortostaty i rzędy inskrypcji — zapisane rekordy
     s += poly(fR(WX1, WY0, FY, ZS, ZS + 13), shade(STONE, -0.13));
+    // g-antyk-budowle: cokół ortostatów z tego samego kamienia, ciemniejszy (bez płaskiego szarego pasa)
+    if (INS) s += onR(WX1, FY, ZS, A.blaBand('tInscr', 0, -13, (FY - WY0) * U, 13, { tile: 53, phase: 90, dark: 0.16 }));
     for (let t = WY0 + 0.42; t < FY - 0.1; t += 0.42) s += seg(P(WX1, t, ZS), P(WX1, t, ZS + 13), 'rgba(70,50,25,.3)', 0.6);
     s += seg(P(WX1, WY0, ZS + 13), P(WX1, FY, ZS + 13), 'rgba(70,50,25,.35)', 0.7);
     s += poly(fR(WX1, WY0, FY, ZS + 13, ZT), 'url(#stoneR)');
@@ -288,7 +300,7 @@
     }
     // anta po prawej (czoło i kapitel), kolumny między antami, anta po lewej
     s += box(WX1 - 0.26, DY, 0.26, FY - DY, CH, STONE, ZS);
-    s += A.blaWalls?.('tAshlar', x0 + WX1 - 0.26, y0 + DY, 0.26, FY - DY, CH, ZS, { tile: 28, shade: 0.24 }) || '';
+    s += A.blaWalls?.(INS ? 'tInscr' : 'tAshlar', x0 + WX1 - 0.26, y0 + DY, 0.26, FY - DY, CH, ZS, { tile: INS ? 53 : 28, shade: 0.24 }) || '';
     s += poly(fL(FY, WX1 - 0.26, WX1, ZS, ZS + 13), shade(STONE, -0.3));
     s += doric(2.4, CY, ZS, CH, 5.6) + doric(3.12, CY, ZS, CH, 5.6);
     s += poly(fL(FY, WX0, WX0 + 0.26, ZS, ZS + 13), shade(STONE, -0.3));

@@ -12,6 +12,55 @@
   if (document.documentElement.dataset.theme !== 'antyk') return; // Ateny (baza antyk) mają własną lalkę
   const R = window.AkRig;
   if (!R?.clip || !window.KISRig) return;
+
+  // ---------- strój przy pulpicie, sztaludze i wadze (set: 'desk'; też scribe, painter, treasury) ----------
+  // Chiton śpiącego (role.sleeper, te same rysunki, więc i malunki) plus oznaki statusu:
+  // rich: meander na rąbku, opaska drużyny z brązowymi końcami, brązowa obręcz na rękawie;
+  // royal: purpurowy himation przez bark ze złotym brzegiem (przód w tułowiu, pod ręką; tył zwisa z pleców), złoty diadem.
+  if (R.part && R.partsRaw && R.kit && R.pivots) {
+    const K = R.kit;
+    const P = R.pivots;
+    const sl = (k) => (c) => R.partsRaw.get('role.sleeper')?.[k]?.fn(c) || '';
+    const GOLD = ' fill="none" stroke="#e0b04a" stroke-linecap="round" stroke-linejoin="round"';
+    const PURP = ' fill="#6e1630" stroke="#2a0612" stroke-width=".34" stroke-linejoin="round"';
+    const HIM_F = 'M-1.0,-25.7 Q1.6,-26.3 3.7,-24.7 C4.2,-23.4 3.9,-22.0 3.1,-20.7 L4.6,-18.6 C5.0,-17.0 5.2,-15.6 5.3,-14.3 Q.6,-13.5 -4.2,-14.1 C-4.3,-16.1 -4.1,-18.5 -3.6,-20.5 C-3.2,-22.6 -2.4,-24.6 -1.0,-25.7 Z';
+    const HIM_F_EDGE = 'M3.7,-24.7 C4.2,-23.4 3.9,-22.0 3.1,-20.7 L4.6,-18.6 C5.0,-17.0 5.2,-15.6 5.3,-14.3 Q.6,-13.5 -4.2,-14.1';
+    const HIM_F_FOLD = 'M2.6,-24.6 Q1.0,-21.6 -2.6,-19.0 M3.0,-21.4 Q.4,-18.6 -3.4,-16.6 M4.3,-17.6 Q.8,-16.0 -3.6,-15.4';
+    const HIM_B = 'M-1.6,-25.4 Q-3.4,-24.8 -4.0,-22.6 C-4.9,-19.0 -5.4,-15.2 -5.5,-11.6 Q-4.0,-11.0 -2.4,-11.6 C-2.2,-15.4 -1.9,-19.4 -1.0,-24.2 Z';
+    const HIM_B_EDGE = 'M-5.5,-11.6 Q-4.0,-11.0 -2.4,-11.6';
+    const HIM_B_FOLD = 'M-3.0,-23.6 Q-4.0,-18.6 -4.3,-12.0 M-2.0,-22.8 Q-2.8,-17.6 -3.2,-11.8';
+    const himFront = (c) => K.at(P.waist, `<path d="${HIM_F}"${PURP}/>` + c.ak7.line7(HIM_F_FOLD, '#3a0818', 0.3, 0.6)
+      + `<path d="${HIM_F_EDGE}"${GOLD} stroke-width=".46"/>`);
+    const himBack = (c) => K.at(P.waist, `<path d="${HIM_B}"${PURP}/>` + c.ak7.line7(HIM_B_FOLD, '#3a0818', 0.3, 0.6)
+      + `<path d="${HIM_B_EDGE}"${GOLD} stroke-width=".42"/>`);
+    // Meander na rąbku chitonu: pas w barwie ciemnej czerwieni z jasnym zygzakiem (rich), u króla złoty.
+    const HEM = 'M-4.28,-11.85 Q.6,-11.6 5.45,-11.8 L5.6,-10.75 Q4.1,-10.35 2.6,-10.6 Q1,-10.3 -.6,-10.6 Q-2.2,-10.35 -4.3,-10.7 Z';
+    const KEY = 'M-3.9,-11.0 L-3.9,-11.5 L-3.2,-11.5 L-3.2,-11.15 M-2.4,-11.0 L-2.4,-11.5 L-1.7,-11.5 L-1.7,-11.15 M-.9,-11.0 L-.9,-11.5 L-.2,-11.5 L-.2,-11.15 M.6,-11.0 L.6,-11.5 L1.3,-11.5 L1.3,-11.15 M2.1,-11.0 L2.1,-11.5 L2.8,-11.5 L2.8,-11.15 M3.6,-11.0 L3.6,-11.5 L4.3,-11.5 L4.3,-11.15';
+    const hem = (gold) => K.at(P.hip, `<path d="${HEM}" fill="${gold ? '#5a1024' : '#6a1a10'}" stroke="#2a0a06" stroke-width=".2"/>`
+      + `<path d="${KEY}"${gold ? GOLD : ' fill="none" stroke="#e8cf96" stroke-linecap="round"'} stroke-width=".22"/>`);
+    // Opaska na włosach (rich: wełna drużyny, brązowe końce) i diadem (royal: złota obręcz z liśćmi).
+    const BAND = 'M-1.12,-29.05 Q.7,-30.35 2.5,-29.85';
+    const fillet = (c) => K.at(P.neck, `<path d="${BAND}" fill="none" stroke="#3a2410" stroke-width=".74" stroke-linecap="round"/>`
+      + `<path d="${BAND}" fill="none" stroke="${c.team}" stroke-width=".48" stroke-linecap="round"/>`
+      + '<path d="M-1.5,-29.0 L-2.0,-27.7 M2.5,-29.85 L2.75,-29.4" fill="none" stroke="#b07a2c" stroke-width=".34" stroke-linecap="round"/>');
+    const diadem = () => K.at(P.neck, `<path d="${BAND}" fill="none" stroke="#6a4610" stroke-width=".86" stroke-linecap="round"/>`
+      + `<path d="${BAND}"${GOLD} stroke-width=".58"/>`
+      + '<path d="M.0,-30.0 L.35,-31.0 L.7,-30.2 M1.1,-30.25 L1.5,-31.25 L1.85,-30.15 M-.9,-29.55 L-.65,-30.4 L-.35,-29.75" fill="#f0c860" stroke="#6a4610" stroke-width=".16" stroke-linejoin="round"/>');
+    const armlet = '<path d="M3.0,-22.8 Q1.5,-23.75 -.3,-23.4" fill="none" stroke="#8a5a1c" stroke-width=".62" stroke-linecap="round"/><path d="M3.0,-22.8 Q1.5,-23.75 -.3,-23.4" fill="none" stroke="#d29a48" stroke-width=".3" stroke-linecap="round"/>';
+    const by = (rich, royal, base) => (c) => (c.tier === 'royal' ? royal(c) : c.tier === 'rich' ? rich(c) : base(c));
+    // Król: własna góra chitonu pod himationem (niezależna od zmian role.sleeper, więc klucz malunku stały).
+    const chitonUp = (c) => {
+      const w = K.woolOf(c);
+      return K.neck(c) + K.at(P.waist, `<path d="${K.EXO.CHITON_UP}"${w.tm}/>` + c.ak7.line7('M-1.6,-23.8 L-2.0,-17.6 M.8,-23.6 L1.0,-17.6 M2.9,-22.6 L3.1,-17.6', w.fold, 0.3, 0.5)
+        + c.ak7.line7('M-3.6,-17.3 L4.2,-17.3', w.fold, 0.36, 0.7));
+    };
+    R.part('role.desk', 'torso', by(sl('torso'), (c) => chitonUp(c) + himFront(c), sl('torso')));
+    R.part('role.desk', 'skirt', by((c) => sl('skirt')(c) + hem(false), (c) => sl('skirt')(c) + hem(true), sl('skirt')));
+    R.part('role.desk', 'torsoF', by((c) => sl('torsoF')(c) + K.at(P.waist, armlet), sl('torsoF'), sl('torsoF')));
+    R.part('role.desk', 'torsoB', by(sl('torsoB'), himBack, sl('torsoB')));
+    R.part('role.desk', 'shin', sl('shin'));
+    R.part('role.desk', 'hat', by(fillet, diadem, sl('hat')));
+  }
   const B = R.bones;
   const ik2 = window.KISRig.ik2;
 
@@ -292,11 +341,11 @@
     contacts.push({ t: 0, hand: 'F', prop: 'grip', tip: [0, 0], k, target: ROLLER.map(r2), note: 'dalsza dłoń na wałku' });
     R.clip(name, {
       act: 'archive', // dla podglądu (dev/rig.html: klasa act-…) i legendy; trasę wyznacza selector
-      set: 'sleeper', // przy pulpicie bez zbroi, tarczy i płaszcza: sam chiton i goła głowa (jak Ateńczyk przy pracy)
+      set: 'desk', // przy pulpicie bez zbroi i tarczy: chiton i goła głowa, status w oznakach (wyżej)
       selector: `${sel} .ak-rig:not(.ak-esc)`,
       dur,
       props: { pointer: POINTER },
-      keys,
+      keys: R.loco?.up ? R.loco.up(keys, 0.15) : keys, // miednica wyżej: proste kolana przy pulpicie
       contacts,
     });
   }

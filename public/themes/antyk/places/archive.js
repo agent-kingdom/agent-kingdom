@@ -69,7 +69,8 @@
       const yt = y - h + 5;
       let s = `<ellipse cx="${n1(x)}" cy="${n1(y - 1)}" rx="${n1(r * 1.45)}" ry="${n1(r * 0.62)}" fill="#cfc6b2"/><ellipse cx="${n1(x)}" cy="${n1(y - 2.4)}" rx="${n1(r * 1.25)}" ry="${n1(r * 0.52)}" fill="#e8e1d2"/>`;
       const painted = A.blaShaft?.('I', x, y - 2.4, yt, r, r * 0.86);
-      if (painted) return s + painted + A.blaCap('capI', x, yt + 0.8, r * 3.9, 6.4);
+      // g-antyk-budowle: kapitel joński większy i niżej, żeby nie chował się pod belkowaniem piętra
+      if (painted) return s + painted + A.blaCap('capI', x, yt + 2.4, r * 4.3, 8);
       s += `<path d="M${n1(x - r)},${n1(y - 2.4)} L${n1(x - r * 0.86)},${n1(yt)} L${n1(x + r * 0.86)},${n1(yt)} L${n1(x + r)},${n1(y - 2.4)} Z" fill="url(#clsArcCol)"/>`;
       for (const f of [-0.5, 0, 0.5]) s += seg([x + f * r, y - 2.4], [x + f * r * 0.86, yt], 'rgba(95,80,55,.24)', 0.5);
       const w = r * 1.75;
@@ -269,7 +270,8 @@
     s += poly(fR(WX, 0.44, 5.45, Z2 - 22, Z2), 'rgba(30,20,8,.3)') + poly(fR(WX, 0.44, 5.45, ZU, Z2 - 22), 'rgba(30,20,8,.1)');
     // malowana krata stoi z porosu (kafel img/bla-tLattice); bez kafla bryła z kreskami
     const lat = A.blaBand?.('tLattice', 0, -9, 5.0 * U, 9);
-    if (lat) s += onR(CX, 5.45, ZU, lat) + box(CX - 0.05, 0.45, 0.1, 5.0, 1.2, '#e6d9bf', ZU + 8);
+    // g-antyk-budowle: krata mocniej (druga warstwa z mnożeniem pogłębia spoiny) i cień pod poręczą
+    if (lat) s += onR(CX, 5.45, ZU, lat + `<g style="mix-blend-mode:multiply" opacity=".75">${A.blaBand('tLattice', 0, -9, 5.0 * U, 9)}</g><rect x="0" y="-8.6" width="${n1(5.0 * U)}" height="1.8" fill="rgba(30,18,6,.32)"/>`) + box(CX - 0.05, 0.45, 0.1, 5.0, 1.2, '#e6d9bf', ZU + 8);
     else s += box(CX - 0.05, 0.45, 0.1, 5.0, 9, '#e6dece', ZU);
     for (let t = 0.55; !lat && t < 5.4; t += 0.25) s += seg(P(CX + 0.05, t, ZU + 1), P(CX + 0.05, t + 0.2, ZU + 8), 'rgba(110,90,60,.45)', 0.6) + seg(P(CX + 0.05, t + 0.2, ZU + 1), P(CX + 0.05, t, ZU + 8), 'rgba(110,90,60,.45)', 0.6);
     s += COLS.map((gy) => ionic(CX, gy, ZU, H2, 4.3)).join('');

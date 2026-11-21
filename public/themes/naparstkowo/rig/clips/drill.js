@@ -46,7 +46,9 @@
   };
   // Manekin z NpDraw.mannequin (z cieniem, jak w grupie wobble miejsca), próbka w kolorze stanowiska (var(--np-fab)).
   // Bez namalowanych szpilek manekina (ostatni path i kółka): klip wbija własne, dwa komplety myliły.
-  const FORM = D.mannequin('#d9a9a0').replace(/<path d="M-4,-34[^>]*\/>(<circle[^>]*\/>){3}/, '').replace(/fill="#d9a9a0" stroke="[^"]*"/, 'style="fill:var(--np-fab,#d9a9a0);stroke:#4a3426;stroke-opacity:.55" ');
+  // v5: malowane manekiny (trzy obrazy rastrowe, widać tylko ten ze stanowiska: styl np-drill-fab niżej); bez nich wektor
+  const FORM_P = D.mannequinImg ? ['a', 'b', 'c'].map((l) => D.mannequinImg(l, `npf npf-${l}`)).join('') : '';
+  const FORM = FORM_P ? D.FORM_SHADOW + FORM_P : D.mannequin('#d9a9a0').replace(/<path d="M-4,-34[^>]*\/>(<circle[^>]*\/>){3}/, '').replace(/fill="#d9a9a0" stroke="[^"]*"/, 'style="fill:var(--np-fab,#d9a9a0);stroke:#4a3426;stroke-opacity:.55" ');
 
   // ---------- szpilki ----------
   // Szpilka w dłoni: główka w chwycie (0,0), ostrze w +y, grot 4,0 u od chwytu (spec). Główka w kolorze z listy.
@@ -343,6 +345,9 @@
     const st = document.createElement('style');
     st.id = 'np-drill-fab';
     st.textContent = Object.entries(FABS).map(([role, c]) => `${SCOPE} .w[data-role="${role}"] .np-rig{--np-fab:${c}}`).join('');
+    // malowany manekin: domyślnie form-a, przy roli stanowiska jego własny
+    st.textContent += `${SCOPE} .np-rig .npf:not(.npf-a){display:none}`
+      + ['a', 'b', 'c'].map((l) => `${SCOPE} .w[data-role="form-${l}"] .np-rig .npf{display:none}${SCOPE} .w[data-role="form-${l}"] .np-rig .npf-${l}{display:inline}`).join('');
     document.head.append(st);
   }
 })();

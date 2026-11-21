@@ -19,6 +19,8 @@
   const mark = (color) => (lum(color) > 0.62 ? '#4a2c14' : '#f3e5c4'); // znak na płótnie: ciemny na jasnym kolorze
   const hash = (a, b = 0) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); };
   const f1 = (v) => Math.round(v * 10) / 10;
+  // g-antyk-budowle: zmiany wyglądu budów tylko w samym Antyku (Ateny dziedziczą część modułów)
+  const AK = document.documentElement.dataset.theme === 'antyk';
 
   // ---------- kamień budów: ciosy, płyty, gruz (jawna geometria, ta sama na żywo i w wypieku) ----------
   const CH = 9; // wysokość warstwy ciosów w px — w skali całej mapy jeszcze widać pasy
@@ -208,6 +210,17 @@
       + `<path d="${seam}" stroke="rgba(46,26,8,.5)" stroke-width=".8" fill="none"/><path d="${butt}" stroke="rgba(46,26,8,.42)" stroke-width=".7" fill="none"/>`;
   }
 
+  // g-antyk-budowle: lico z kafla ciosów (wzór blm-tAshlar z art.js) w układzie onL/onR; rzędy liczone od ziemi,
+  // faza wzdłuż ściany z położenia, więc sąsiednie bryły w jednej płaszczyźnie mają ciągły wątek. dark: cień lica.
+  let ashN = 0;
+  function ashPaint(len, z1, z2, phase, dark) {
+    if (len < 1 || z2 - z1 < 0.5) return '';
+    const id = `sta${++ashN}`;
+    const r = `x="0" y="${f1(-z2)}" width="${f1(len)}" height="${f1(z2 - z1)}"`;
+    return `<defs><pattern id="${id}" href="#blm-tAshlar" patternTransform="translate(${f1(phase)},0) scale(.375)"/></defs><rect ${r} fill="url(#${id})"/>`
+      + (dark ? `<rect ${r} fill="rgba(36,22,8,${dark})"/>` : '');
+  }
+
   // ---------- narzędzia w lokalnych współrzędnych placu ----------
   function kit(A, x0, y0, p) {
     const n1 = A.n1;
@@ -230,7 +243,9 @@
       }
       let s = A.box(x0 + x, y0 + y, w, d, h, c, z);
       const seed = (x * 13.7 + y * 7.1 + z * 0.37) % 97;
-      s += onL(y + d, x, ashlarFace(w * 32, z, z + h, seed, 0)) + onR(x + w, y + d, ashlarFace(d * 32, z, z + h, seed + 31, 1));
+      // g-antyk-budowle: malowane ciosy porosu (bla-tAshlar, 4 warstwy = 4·CH) zamiast kresek; bez obrazu kreski
+      if (A.blaHas?.('tAshlar')) s += onL(y + d, x, ashPaint(w * 32, z, z + h, -x * 32, 0.24)) + onR(x + w, y + d, ashPaint(d * 32, z, z + h, (y + d) * 32 + 61, 0.04));
+      else s += onL(y + d, x, ashlarFace(w * 32, z, z + h, seed, 0)) + onR(x + w, y + d, ashlarFace(d * 32, z, z + h, seed + 31, 1));
       if (top === 'pave' || top === 'core') s += slabTop(kitRef.K, x, y, w, d, z + h, seed, top === 'core' ? 'core' : 'slab');
       else if (top) s += A.poly(A.topQ(x0 + x, y0 + y, x0 + x + w, y0 + y + d, z + h), `url(#${top}T)`);
       return s;
@@ -270,13 +285,15 @@
   function rising(K, x, y, w, d, H, c, z, f, mat = 'stone', seed = 0) {
     let hb = Math.round(H * f);
     if (f < 1 && mat === 'stone' && hb > CH) hb = Math.max(CH, Math.round(hb / CH) * CH);
-    let s = hb > 0 ? wallM(K, x, y, w, d, hb, c, z, mat, seed) : '';
+    // g-antyk-budowle: kamienny wierzch nie jest gładką płaszczyzną: w trakcie rdzeń z gruzu, po skończeniu płyty
+    const top = AK && mat === 'stone' && w * d >= 0.3 ? (f < 1 ? 'core' : 'pave') : null;
+    let s = hb > 0 ? K.boxM(x, y, w, d, hb, c, z, mat, top) : '';
     if (f < 1 && hb > 3) {
       const k = 0.3 + ((seed * 37) % 41) / 100;
       const cc = K.A.shade(c, 0.05);
       const ch = Math.min(mat === 'stone' ? CH : 6, H - hb);
       // podsypka zaprawy na koronie i świeża warstwa ciosów (albo cegieł tynkowanej ściany)
-      s += K.Q([[x, y, z + hb], [x + w, y, z + hb], [x + w, y + d, z + hb], [x, y + d, z + hb]], 'rgba(214,206,190,.55)');
+      s += K.Q([[x, y, z + hb], [x + w, y, z + hb], [x + w, y + d, z + hb], [x, y + d, z + hb]], `rgba(214,206,190,${AK ? 0.3 : 0.55})`);
       if (ch > 1) {
         s += outlineBox(K, x, y, w, d, ch, z + hb);
         s += w >= d
@@ -289,7 +306,7 @@
 
   // Detale na ścianie (w układzie onL/onR): strzelnica z nadprożem, okno prostokątne, gzyms, otwory po rusztowaniu.
   const slit = (u, z1, z2) => `<rect x="${u - 2.6}" y="${-z2}" width="5.2" height="${z2 - z1 + 1.5}" fill="rgba(255,246,222,.24)"/><rect x="${u - 1.2}" y="${-z2}" width="2.4" height="${z2 - z1}" fill="#2a1d12"/>`
-    + `<rect x="${u - 3.4}" y="${-z2 - 2.2}" width="6.8" height="2.2" fill="#e6dbc0"/><rect x="${u - 3.4}" y="${-z2}" width="6.8" height=".7" fill="rgba(40,25,10,.3)"/>`;
+    + `<rect x="${u - 3.4}" y="${-z2 - 2.2}" width="6.8" height="2.2" fill="${AK ? '#b99f74' : '#e6dbc0'}"/><rect x="${u - 3.4}" y="${-z2}" width="6.8" height=".7" fill="rgba(40,25,10,.3)"/>`;
   // Okno greckiej wieży: prostokątne, lekko zwężone ku górze, kamienne nadproże i parapet.
   // side = ściana ('R' prawa, 'L' lewa): widać ościeże od strony widza — na prawej ścianie ciemne po prawej,
   // na lewej jaśniejsze po lewej.
@@ -299,11 +316,11 @@
     const rev = side === 'R'
       ? `M${u + r - 1.4},${-z1} L${u + r - t - 1.2},${-z2} L${u + r - t},${-z2} L${u + r},${-z1} Z`
       : `M${u - r},${-z1} L${u - r + t},${-z2} L${u - r + t + 1.2},${-z2} L${u - r + 1.4},${-z1} Z`;
-    return `<path d="M${u - r - 1.2},${-z1 + 0.6} L${u - r + t - 1.2},${-z2} L${u + r - t + 1.2},${-z2} L${u + r + 1.2},${-z1 + 0.6} Z" fill="rgba(255,246,222,.2)"/>`
+    return `<path d="M${u - r - 1.2},${-z1 + 0.6} L${u - r + t - 1.2},${-z2} L${u + r - t + 1.2},${-z2} L${u + r + 1.2},${-z1 + 0.6} Z" fill="${AK ? 'rgba(40,25,10,.22)' : 'rgba(255,246,222,.2)'}"/>`
       + `<path d="M${u - r},${-z1} L${u - r + t},${-z2} L${u + r - t},${-z2} L${u + r},${-z1} Z" fill="#2a1d12"/>`
-      + `<path d="${rev}" fill="${side === 'R' ? '#6f5d44' : '#b09a74'}"/>`
-      + `<rect x="${u - r - 2.4}" y="${-z2 - 2.8}" width="${w + 4.8}" height="2.8" fill="#ebe1c8"/><rect x="${u - r - 2.4}" y="${-z2}" width="${w + 4.8}" height=".8" fill="rgba(40,25,10,.34)"/>`
-      + `<rect x="${u - r - 1.5}" y="${-z1}" width="${w + 3}" height="1.6" fill="#e3d7bb"/><rect x="${u - r - 1.5}" y="${-z1 + 1.6}" width="${w + 3}" height=".6" fill="rgba(40,25,10,.25)"/>`;
+      + `<path d="${rev}" fill="${side === 'R' ? (AK ? '#4e3d28' : '#6f5d44') : (AK ? '#7d6646' : '#b09a74')}"/>`
+      + `<rect x="${u - r - 2.4}" y="${-z2 - 2.8}" width="${w + 4.8}" height="2.8" fill="${AK ? '#b99f74' : '#ebe1c8'}"/><rect x="${u - r - 2.4}" y="${-z2}" width="${w + 4.8}" height=".8" fill="rgba(40,25,10,.34)"/>`
+      + `<rect x="${u - r - 1.5}" y="${-z1}" width="${w + 3}" height="1.6" fill="${AK ? '#ad936a' : '#e3d7bb'}"/><rect x="${u - r - 1.5}" y="${-z1 + 1.6}" width="${w + 3}" height=".6" fill="rgba(40,25,10,.25)"/>`;
   };
   // Brama jak Brama Lwów w Mykenach: monolityczne węgary zbiegające się ku górze, potężne nadproże,
   // nad nim trójkąt odciążający z płytą reliefową (kolumna i dwa lwy); od p = 0.62 wrota okute brązem.
@@ -364,12 +381,16 @@
   const wallShield = (u, z, color, r = 4.4) => `<circle cx="${u}" cy="${-z}" r="${r}" fill="${color}" stroke="#c99a45" stroke-width="1.3"/><path d="M${u - 1.8},${-z + 2} L${u},${-z - 2.2} L${u + 1.8},${-z + 2}" fill="none" stroke="${mark(color)}" stroke-width=".9"/>`;
 
   // Blanki wzdłuż krawędzi muru (oś x albo y), od tyłu do przodu.
+  // g-antyk-budowle: przy malowanych ciosach blanki w barwie porosu z kafla (ciemniejsze niż jasny wektor)
+  const merC = (K, c) => (K.A.blaHas?.('tAshlar') ? '#a98e67' : c);
   function merX(K, x1, x2, Y, d, z, c, h = 8) {
+    c = merC(K, c);
     let s = '';
     for (let x = x1 + 0.05; x + 0.15 <= x2; x += 0.27) s += K.box(x, Y, 0.15, d, h, c, z);
     return s;
   }
   function merY(K, y1, y2, X, w, z, c, h = 8) {
+    c = merC(K, c);
     let s = '';
     for (let y = y1 + 0.05; y + 0.15 <= y2; y += 0.27) s += K.box(X, y, w, 0.15, h, c, z);
     return s;
@@ -402,7 +423,8 @@
           // pas cienia pod pomostem na murze (mocniejszy tuż pod deskami)
           under += K.Q([[a[3], a[4], z], [b[3], b[4], z], [b[3], b[4], z - 6], [a[3], a[4], z - 6]], 'rgba(30,18,6,.22)');
           const deck = [[a[0], a[1], z + 1], [b[0], b[1], z + 1], [b[3], b[4], z + 1], [a[3], a[4], z + 1]];
-          planks += K.Q(deck, PLANK) + deckBoards(K, [deck[0], deck[1], deck[2], deck[3]], 3, i + z);
+          // g-antyk-budowle: na pomoście malowane deski (plankT z art.js) pod kreskami desek
+          planks += K.Q(deck, PLANK) + (AK ? K.Q(deck, 'url(#plankT)') : '') + deckBoards(K, [deck[0], deck[1], deck[2], deck[3]], 3, i + z);
           const toe = [[a[0], a[1], z + 1.5], [b[0], b[1], z + 1.5], [b[0], b[1], z - 2.5], [a[0], a[1], z - 2.5]];
           planks += K.Q(toe, alongX ? '#856341' : alongY ? '#a3825a' : '#94734e') + (alongX ? K.Q(toe, 'url(#plankL)') : alongY ? K.Q(toe, 'url(#plankR)') : '');
           if (i % 2 === 0) ties += tie(a[0], a[1], z - 0.5);
@@ -1039,7 +1061,8 @@
       const MARB = '#dcd3c2';
       const zp = 52;
       // marmur rzeźby: wyraźny cień z lewej, blask z prawej (nie płaska biel)
-      let s = `<defs><linearGradient id="gm-${id}" x1="0" x2="1"><stop offset="0" stop-color="#93887a"/><stop offset=".4" stop-color="#cfc6b5"/><stop offset=".78" stop-color="#f3eee4"/><stop offset="1" stop-color="#cbc2b0"/></linearGradient></defs>`;
+      // g-antyk-budowle: ciepły marmur paryjski z głębszym cieniem (nie biel modelu 3D obok malowanych rzeczy)
+      let s = `<defs><linearGradient id="gm-${id}" x1="0" x2="1">${AK ? '<stop offset="0" stop-color="#7d6a52"/><stop offset=".4" stop-color="#bfab88"/><stop offset=".78" stop-color="#e6d7b6"/><stop offset="1" stop-color="#b8a27c"/>' : '<stop offset="0" stop-color="#93887a"/><stop offset=".4" stop-color="#cfc6b5"/><stop offset=".78" stop-color="#f3eee4"/><stop offset="1" stop-color="#cbc2b0"/>'}</linearGradient></defs>`;
       // krepida: trzy stopnie, cień kontaktowy pod spodem
       s += aoFoot(K, 0.2, 0.2, 3.6, 3.6, 1.2);
       // stopień bez następnego na wierzchu pokazuje rdzeń z gruzu w obramowaniu z ciosów
@@ -1079,7 +1102,7 @@
         if (fS > 0) s += `<clipPath id="sc-${id}"><rect x="-40" y="${n1(top)}" width="80" height="${n1(-top + 6)}"/></clipPath><g clip-path="url(#sc-${id})">${fig}</g>`;
         if (fS < 1) {
           const w = top > -36 ? [-16, 16] : top > -78 ? [-24, 40] : [-17, 17];
-          s += `<path d="M${w[0]},${n1(top + 1)} L${w[0] + 1},${n1(top - 9)} L${w[0] + 8},${n1(top - 10.5)} L${(w[0] + w[1]) / 2},${n1(top - 9)} L${w[1] - 6},${n1(top - 10.5)} L${w[1]},${n1(top - 8.5)} L${w[1]},${n1(top + 1)} Z" fill="#ddd5c5" stroke="#a89e8a" stroke-width=".7"/>`
+          s += `<path d="M${w[0]},${n1(top + 1)} L${w[0] + 1},${n1(top - 9)} L${w[0] + 8},${n1(top - 10.5)} L${(w[0] + w[1]) / 2},${n1(top - 9)} L${w[1] - 6},${n1(top - 10.5)} L${w[1]},${n1(top - 8.5)} L${w[1]},${n1(top + 1)} Z" fill="${AK ? '#cdbb98' : '#ddd5c5'}" stroke="${AK ? '#8f7f63' : '#a89e8a'}" stroke-width=".7"/>`
             + `<path d="M${w[0] + 4},${n1(top - 5)} l3,-2 M${(w[0] + w[1]) / 2 - 3},${n1(top - 3)} l4,-2.5 M${w[1] - 8},${n1(top - 6)} l3,-1.5" stroke="#b3a996" stroke-width=".8"/>`;
         }
       }
@@ -2437,4 +2460,15 @@
   };
   for (const k of Object.keys(window.Places || {})) wrap(window.Places[k]);
   for (const k of Object.keys(window.Structures || {})) wrap(window.Structures[k]);
+  // g-antyk-budowle: budowy w ciepłym porosie (Art.blaWarm: jasne szarości ku ochrze), jak gotowe budowle miejsc
+  for (const k of Object.keys(window.Structures || {})) {
+    const mod = window.Structures[k];
+    if (!mod || typeof mod.draw !== 'function' || mod.draw.akWarm) continue;
+    const d = mod.draw;
+    mod.draw = function (...a) {
+      const out = d.apply(this, a);
+      return typeof out === 'string' && A.blaWarm ? A.blaWarm([{ s: out }])[0].s : out;
+    };
+    mod.draw.akWarm = true;
+  }
 })();

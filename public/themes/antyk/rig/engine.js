@@ -215,20 +215,34 @@
   const tintQ = [];
   const tintSeen = new Set();
   let tintPump = null;
+  // Mediana jasności wełny części (histogram zamiast sortowania); liczona raz na część, nie na każdą barwę.
+  function lumMedian(px, mask) {
+    const H = new Uint32Array(256);
+    let n = 0;
+    for (let i = 0; i < px.length; i += 4) if (mask[i + 3] > 128) { H[(0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2]) | 0]++; n++; }
+    if (!n) return 0;
+    let c = 0;
+    let v = 0;
+    while (v < 255 && (c += H[v]) <= n >> 1) v++;
+    return Math.max(24, v);
+  }
   // Barwienie pikseli wełny: odcień = jasność malunku względem mediany wełny części (fałdy zostają), wełna lekko
   // przygaszona (nie świeci jak farba), światła ku bieli, a przy ciemnej drużynie fałdy lekko podniesione.
-  function tintPixels(px, mask, team) {
+  // wool: jasna barwa (limonka, żółć) dostaje ciepłą szarość i mniej jasności, jak dye Naparstkowa (grzebień bez zmian).
+  function tintPixels(px, mask, team, med, wool) {
     const v = parseInt(team.slice(1), 16);
     let T = [(v >> 16) / 255, ((v >> 8) & 255) / 255, (v & 255) / 255];
     let g = 0.299 * T[0] + 0.587 * T[1] + 0.114 * T[2];
     T = T.map((x) => x * 0.84 + g * 0.16);
+    if (wool && g > 0.5) {
+      const t = Math.min(1, (g - 0.5) / 0.15);
+      const W = [0.6, 0.56, 0.5];
+      T = T.map((x, k) => (x * (1 - 0.18 * t) + W[k] * 0.18 * t) * (1 - 0.08 * t));
+      g = 0.299 * T[0] + 0.587 * T[1] + 0.114 * T[2];
+    }
     if (g > 0.8) { T = T.map((x) => (x * 0.8) / g); g = 0.8; } // biała wełna: bez tego fałdy giną w bieli
     const lift = Math.max(0, 0.32 - g) * 0.5;
-    const L = [];
-    for (let i = 0; i < px.length; i += 4) if (mask[i + 3] > 128) L.push(0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2]);
-    if (!L.length) return;
-    L.sort((a, b) => a - b);
-    const med = Math.max(24, L[L.length >> 1]);
+    if (!med) return;
     for (let i = 0; i < px.length; i += 4) {
       const m = mask[i + 3] / 255;
       if (!m) continue;
@@ -240,60 +254,114 @@
       }
     }
   }
-  const bmpMemo = new Map();
-  const loadBmp = (f) => {
-    if (!bmpMemo.has(f)) bmpMemo.set(f, fetch(paintUrl(f)).then((r) => r.blob()).then((b) => createImageBitmap(b)));
-    return bmpMemo.get(f);
-  };
-  async function tintOne({ it, key, team }) {
-    const [a, b] = await Promise.all([loadBmp(it.f), loadBmp(it.m)]);
+  // Jeden wypiek: ta sama funkcja w wątku roboczym i (zapas) na głównym. Bitmapy i mediana w pamięci podręcznej wątku.
+  async function tintFile(f, m, team, wool, memo) {
+    const load = (u) => { if (!memo.has(u)) memo.set(u, fetch(u).then((r) => r.blob()).then((b) => createImageBitmap(b))); return memo.get(u); };
+    const [a, b] = await Promise.all([load(f), load(m)]);
     const w = a.width;
     const h = a.height;
-    const mk = () => (typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(w, h) : Object.assign(document.createElement('canvas'), { width: w, height: h }));
-    const cv = mk();
+    const cv = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(w, h) : Object.assign(document.createElement('canvas'), { width: w, height: h });
     const c2 = cv.getContext('2d', { willReadFrequently: true });
     c2.drawImage(b, 0, 0, w, h);
     const mask = c2.getImageData(0, 0, w, h).data;
     c2.clearRect(0, 0, w, h);
     c2.drawImage(a, 0, 0);
     const img = c2.getImageData(0, 0, w, h);
-    tintPixels(img.data, mask, team);
+    const mk = `med|${f}`;
+    if (!memo.has(mk)) memo.set(mk, lumMedian(img.data, mask));
+    tintPixels(img.data, mask, team, memo.get(mk), wool);
     c2.putImageData(img, 0, 0);
-    const blob = cv.convertToBlob ? await cv.convertToBlob({ type: 'image/webp', quality: 0.9 }) : await new Promise((r) => cv.toBlob(r, 'image/webp', 0.9));
+    return cv.convertToBlob ? cv.convertToBlob({ type: 'image/webp', quality: 0.9 }) : new Promise((r) => cv.toBlob(r, 'image/webp', 0.9));
+  }
+  const mainMemo = new Map();
+  // Wątek roboczy barwienia (jak bakeWorker Aten): główny wątek dostaje gotowy blob. undefined: nie próbowano, null: brak.
+  let tintW;
+  const tintJobs = new Map();
+  let tintId = 0;
+  function tintWorker() {
+    if (tintW !== undefined) return tintW;
+    tintW = null;
+    try {
+      if (typeof Worker === 'undefined' || typeof OffscreenCanvas === 'undefined') return null;
+      const body = `const lumMedian = ${lumMedian};\nconst tintPixels = ${tintPixels};\nconst tintFile = ${tintFile};\nconst memo = new Map();\n`
+        + 'onmessage = async ({ data: { id, f, m, team, wool } }) => { try { postMessage({ id, blob: await tintFile(f, m, team, wool, memo) }); } catch (e) { postMessage({ id, error: String(e) }); } };';
+      const w = new Worker(URL.createObjectURL(new Blob([body], { type: 'text/javascript' })));
+      w.onmessage = ({ data }) => {
+        const p = tintJobs.get(data.id);
+        tintJobs.delete(data.id);
+        if (data.blob) p?.res(data.blob);
+        else p?.rej(new Error(data.error));
+      };
+      w.onerror = (e) => {
+        tintW = null;
+        for (const p of tintJobs.values()) p.rej(e);
+        tintJobs.clear();
+      };
+      tintW = w;
+    } catch (e) { /* zostaje główny wątek */ }
+    return tintW;
+  }
+  async function tintOne({ it, key, team, wool }) {
+    const f = new URL(paintUrl(it.f), location.href).href;
+    const m = new URL(paintUrl(it.m), location.href).href;
+    const onMain = () => tintFile(f, m, team, wool, mainMemo);
+    const w = tintWorker();
+    const blob = await (w ? new Promise((res, rej) => { const id = ++tintId; tintJobs.set(id, { res, rej }); w.postMessage({ id, f, m, team, wool }); }).catch(onMain) : onMain());
     const url = URL.createObjectURL(blob);
     tintUrl.set(`${key}|${team}`, url);
     return [key, team, url];
   }
-  // Kolejka: wiele zadań naraz (przy zajętej mapie każde await czeka na klatkę), href podmieniany paczkami.
+  // Kolejka: wątek dostaje wiele zadań naraz; href podmieniany paczkami, jednym zapytaniem o dokładne klucze (nie cały dokument).
+  const cssq = (s) => (typeof CSS !== 'undefined' && CSS.escape ? CSS.escape(s) : String(s).replace(/["\\]/g, '\\$&'));
   function pumpTint() {
     if (tintPump) return;
     tintPump = (async () => {
       while (tintQ.length) {
-        const batch = tintQ.splice(0, 24);
+        const batch = tintQ.splice(0, tintWorker() ? 24 : 4);
         const done = (await Promise.all(batch.map((j) => tintOne(j).catch((e) => { warnOnce(`[AkRig] barwienie ${j.key}: ${e?.message || e}`); return null; })))).filter(Boolean);
         if (!done.length || typeof document === 'undefined') continue;
         const want = new Map(done.map(([k, t, u]) => [`${k}|${t}`, u]));
-        for (const el of document.querySelectorAll('image[data-akp]')) {
+        const sel = done.map(([k, t]) => `image[data-akp="${cssq(k)}"][data-tc="${cssq(t)}"]`).join(',');
+        for (const el of document.querySelectorAll(sel)) {
           const u = want.get(`${el.dataset.akp}|${el.dataset.tc}`);
           if (u) el.setAttribute('href', u);
         }
+        if (!tintWorker()) await new Promise((r) => setTimeout(r, 0)); // bez wątku: oddaj klatkę między paczkami
       }
       tintPump = null;
     })();
   }
-  function tinted(it, key, team) {
+  function tinted(it, key, team, wool = false) {
     const k = `${key}|${team}`;
     const u = tintUrl.get(k);
     if (u) return u;
     if (!tintSeen.has(k)) {
       tintSeen.add(k);
-      tintQ.push({ it, key, team });
+      tintQ.push({ it, key, team, wool });
       pumpTint();
     }
     return '';
   }
   const whenBaked = async () => { while (tintPump) await tintPump; }; // eslint-disable-line no-await-in-loop
+  // Strój czynności (ctx.set) tylko w lalkach, w które trafia któryś jego klip (jak propsFit); ubogi nosi tylko posłanie
+  // (rig.css chowa mu resztę). Mniej ukrytych <image> w DOM; przy zbieraniu (bake) wszystko.
+  const setMemo = new Map();
+  function setFits(ctx) {
+    if (ctx.tier === 'poor' && ctx.set !== 'sleeper') return false;
+    const mk = `${ctx.set}|${ctx.kind || ''}|${ctx.hero}|${ctx.tier === 'poor'}|${ctx.v}|${!!ctx.escort}|${R.clips.size}`;
+    let ok = setMemo.get(mk);
+    if (ok === undefined) {
+      ok = false;
+      for (const c of R.clips.values()) {
+        if (c.set !== ctx.set) continue;
+        if (ctx.escort ? isEscClip(c) : !isEscClip(c) && propsFit(c, ctx)) { ok = true; break; }
+      }
+      setMemo.set(mk, ok);
+    }
+    return ok;
+  }
   function drawPart(part, ctx) {
+    if (ctx?.set && !K.collecting && !setFits(ctx)) return '';
     const s = vecPart(part, ctx);
     const P = noPaint || K.collecting ? null : (window.KIS_PAINT || {}).antyk;
     if (!P || !s) return s;
@@ -307,7 +375,7 @@
     if (it.m && team) {
       // straż króla (lalka eskorty): wełna przygaszona jak jej grzebień w wektorze (helmetGroup dull), król czyta się pierwszy
       const tc = ctx.escort && window.Art?.ak7?.shade ? window.Art.ak7.shade(team, -0.34).toLowerCase() : team;
-      href = tinted(it, key, tc) || href;
+      href = tinted(it, key, tc, true) || href;
       data = ` data-akp="${key}" data-tc="${tc}"`;
     }
     return `${open}<image${data} href="${href}" x="${n3(it.x)}" y="${n3(it.y)}" width="${n3(it.w)}" height="${n3(it.h)}" preserveAspectRatio="none"/></g>`;

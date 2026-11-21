@@ -80,8 +80,8 @@
       note: 'ładunek w slocie .tool bliższej dłoni, na barku',
     });
   }
-  const hero = { kind: 'hero', k: G.K.hero, stride: 26, duty: 0.6, hipY: -14.5, bob: 0.25, lean: 10, head: -4 };
-  const helper = { kind: 'helper', k: G.K.helper, stride: 28, duty: 0.56, hipY: -14.3, bob: 0.3, lean: 12, head: -4 };
+  const hero = { kind: 'hero', k: G.K.hero, stride: 26, duty: 0.6, hipY: -15.4, bob: 0.25, lean: 10, head: -4 };
+  const helper = { kind: 'helper', k: G.K.helper, stride: 28, duty: 0.56, hipY: -15.3, bob: 0.3, lean: 12, head: -4 };
   carry('carry', sel('hero', ':not(.ak-t-poor)'), 'durHero', hero);
   carry('carry-poor', sel('hero', '.ak-t-poor'), 'durHero', { ...hero, poor: true });
   carry('carry-pom', sel('helper', ':not(.ak-t-poor)'), 'durHelper', helper);

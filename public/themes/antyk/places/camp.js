@@ -462,7 +462,8 @@
         // style.css (.loc-camp .smoke) prowadzi go smukłym słupem w górę i lekko w prawo, z dala od dachu namiotu.
         // Definicja siedzi w grupie ogniska, która po wypieczeniu zostaje w DOM (ma części animowane).
         let s = '<defs><radialGradient id="campSmoke"><stop offset="0" stop-color="#a29a8e" stop-opacity=".8"/><stop offset=".4" stop-color="#999186" stop-opacity=".6"/><stop offset=".72" stop-color="#8f887d" stop-opacity=".24"/><stop offset="1" stop-color="#8a8378" stop-opacity="0"/></radialGradient></defs>';
-        s += scaleAt(c, 1.55, A.campfire(x0 + fx, y0 + fy));
+        // g-antyk-budowle: przy malowanym trójnogu mniejszy płomień pod kociołkiem (duży zasłaniał trójnóg)
+        s += scaleAt(c, A.blbHas?.('tripod') ? 1.08 : 1.55, A.campfire(x0 + fx, y0 + fy));
         // Trójnóg i kociołek nad ogniem (malowany; bez obrazu wektor).
         if (A.blbHas?.('tripod')) {
           s += A.blb('tripod', [c[0] + 1, c[1] + 5], 48);

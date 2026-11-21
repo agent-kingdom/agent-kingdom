@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Cięcie pomalowanych arkuszy na części lalki (para do tools/rig/paint/bake.cjs):
-    python3 tools/rig/paint/cut.py <katalog wypieku> <styl> <public> [--check] [--mask] [--key] [--px 13]
+    python3 tools/rig/paint/cut.py <katalog wypieku> <styl> <public> [--check] [--mask] [--key] [--px 13] [--rim]
 --key (Antyk): malunek na zielonym tle, obrys z malunku (cut_key).
 --merge: dopisuje części do istniejącego paint-data.js (dopiek brakujących wariantów, bake.cjs --skip).
 --mask (Antyk): <klucz>.webp to cała część (wełna drużyny w szarości malarza), <klucz>-m.webp maska wełny (barwi
@@ -161,7 +161,7 @@ def align_sheet(sheet, alpha):
     return warped, (round(float(sx), 3), round(float(sy), 3), int(dx), int(dy))
 
 
-def cut_mask(bake, skin, pub, px_out, merge=False):
+def cut_mask(bake, skin, pub, px_out, merge=False, rim=False):
     """Wariant --mask: część w całości + maska wełny, przeskalowane do px_out px na u."""
     lay = json.load(open(os.path.join(bake, 'layout.json')))
     W, H = lay.get('w', lay['size']), lay.get('h', lay['size'])
@@ -253,6 +253,10 @@ def cut_mask(bake, skin, pub, px_out, merge=False):
             k = (w / uw) if uw else 1
             ux, uy, uw2, uh2 = x - E / k, y - E / k, uw + 2 * E / k, uh + 2 * E / k
             ow, oh = max(1, round(uw2 * px_out)), max(1, round(uh2 * px_out))
+            wool = (dm * inside).sum() > 20
+            if rim and wool:
+                # --rim: brzeg alfy sukna zwężony o 1 px (bez jasnej obwódki tła malarza)
+                a = np.where(inside & ~erode(inside, 1), a * 0.3, a)
             rgba = np.dstack([rgb, a * 255]).clip(0, 255).astype(np.uint8)
             key = it['key']
             Image.fromarray(rgba, 'RGBA').resize((ow, oh), Image.LANCZOS).save(os.path.join(out_dir, f'{key}.webp'), quality=86, method=6)
@@ -262,6 +266,10 @@ def cut_mask(bake, skin, pub, px_out, merge=False):
             sat = rgb.max(axis=2) - rgb.min(axis=2)
             for _ in range(3):
                 dm = np.where(inside & (sat < 45), np.maximum(dm, np.maximum.reduce(shifts(dm))), dm)
+            if rim and wool:
+                # --rim: szare i jasne piksele obrysu sukna w paśmie 4 px przy brzegu też barwione
+                edge = inside & ~erode(inside, 4)
+                dm = np.where(edge & (sat < 70) & dilate(dm > 0.5, 4), np.maximum(dm, 1.0), dm)
             # maska wełny rozlana za brzeg sylwetki (alfa i tak 0): bez szarej obwódki niebarwionego malunku na brzegu
             for _ in range(E):
                 dm = np.where(inside, dm, np.maximum(dm, np.maximum.reduce(shifts(dm))))
@@ -345,7 +353,7 @@ def align_key(paint, alpha):
     return np.asarray(im).astype(np.float32), (round(float(sx), 3), round(float(sy), 3), int(dx), int(dy))
 
 
-def cut_key(bake, skin, pub, px_out, merge=False, grow=6, bronze=False):
+def cut_key(bake, skin, pub, px_out, merge=False, grow=6, bronze=False, rim=False):
     """Wariant --key (Antyk): malarz dostał arkusz na zielonym tle (sheet-i-p.png) i mógł zmiękczyć obrys. Alfa części
     to malunek wycięty z zieleni, najwyżej grow px poza sylwetkę wektora i nie mniej niż jej rdzeń, więc staw i zakładki
     zostają; maska wełny to wełna wektora rozlana na szare piksele malunku (bez szarej obwódki na brzegu).
@@ -441,6 +449,12 @@ def cut_key(bake, skin, pub, px_out, merge=False, grow=6, bronze=False):
             sat = kr.max(axis=2) - kr.min(axis=2)
             dmk = dm | (dilate(dm, 6) & (sat < 34))
             dmk = dmk & inside
+            if rim and dm.sum() > 20:
+                # --rim: wełna aż do brzegu sylwetki (szare i jasne piksele obrysu w paśmie 4 px też barwione) i brzeg
+                # alfy zwężony o 1 px: bez szarej albo białej obwódki sukna
+                edge = inside & ~erode(inside, 4)
+                dmk = dmk | (dilate(dmk, 4) & edge & (sat < 70))
+                a = np.where(inside & ~erode(inside, 1), a * 0.3, a)
             dmf = dmk.astype(np.float32)
             # miękko na brzegu wełny (bez schodków po skalowaniu)
             dmf = np.maximum(dmf, 0.5 * (dilate(dmk, 1) & inside & (sat < 46)))
@@ -505,12 +519,12 @@ def main():
     if '--key' in sys.argv[4:]:
         a = sys.argv[4:]
         px = float(a[a.index('--px') + 1]) if '--px' in a else 15
-        cut_key(bake, skin, pub, px, '--merge' in a, bronze='--bronze' in a)
+        cut_key(bake, skin, pub, px, '--merge' in a, bronze='--bronze' in a, rim='--rim' in a)
         return
     if '--mask' in sys.argv[4:]:
         a = sys.argv[4:]
         px = float(a[a.index('--px') + 1]) if '--px' in a else json.load(open(os.path.join(bake, 'layout.json')))['S']
-        cut_mask(bake, skin, pub, px, '--merge' in a)
+        cut_mask(bake, skin, pub, px, '--merge' in a, rim='--rim' in a)
         return
     # --check: część, której malunek odbiega od wektora (model dorysował coś obcego), zostaje wektorem
     check = '--check' in sys.argv[4:]

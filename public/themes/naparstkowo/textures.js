@@ -565,10 +565,10 @@
   if (document.documentElement.dataset.theme !== 'naparstkowo' || !window.fetch || !window.createImageBitmap) return;
   const base = window.Textures;
   const root = window.KISBoot?.root || document.baseURI;
-  // nazwa faktury → [plik, korekta: [tryb mieszania, barwa]]
+  // nazwa faktury → [plik, korekta: [tryb mieszania, barwa], podział okresu] (v5: juta 2× drobniejszym splotem, nie lina)
   const PAINTED = {
     grass: ['oak'], dryGrass: ['oak', ['screen', 'rgba(255,224,160,.24)']], rock: ['oak'],
-    paving: ['paving'], quay: ['quay'], dirt: ['dirt'], wheat: ['wheat'], vineyard: ['vineyard'],
+    paving: ['paving'], quay: ['quay'], dirt: ['dirt', null, 2], wheat: ['wheat'], vineyard: ['vineyard'],
     water: ['water'], deepWater: ['water', ['multiply', 'rgb(196,214,220)']], sand: ['sand'], wetSand: ['sand'],
   };
   const ATLAS = ['plantsA', 'plantsB', 'plantsC', 'notions', 'clutterA', 'clutterB'];
@@ -596,7 +596,8 @@
       cv.width = b.width;
       cv.height = b.height;
       const g = cv.getContext('2d');
-      g.drawImage(b, 0, 0);
+      const div = p[2] || 1;
+      for (let i = 0; i < div; i++) for (let j = 0; j < div; j++) g.drawImage(b, (i * cv.width) / div, (j * cv.height) / div, cv.width / div, cv.height / div);
       if (p[1]) {
         g.globalCompositeOperation = p[1][0];
         g.fillStyle = p[1][1];

@@ -3,7 +3,7 @@
 // Regał z wazami, stół z pigmentami, blok marmuru z popiersiem, malowana kora, deski, wiadro i donica są malowane
 // (art.js, img/blb-*.webp); bez obrazów wektor.
 (() => {
-  const PLASTER = '#e6dbc3';
+  const PLASTER = '#d9c49c'; // g-antyk-budowle: ciepły wapienny tynk (było #e6dbc3, czytało się jak biel)
   const PLINTH = '#a39478';
   const TRIM = '#d9ccb0';
   const ROOF = '#b4633b';
@@ -38,7 +38,11 @@
 
     // ---------- teren: cień domu, plamy farby, płyty przed domem ----------
     let g = A.shadowBox(x0 + 0.3, y0 + 0.3, 2.6, 2.4, 60, 0.2);
-    for (let i = 0; i < 5; i++) {
+    // g-antyk-budowle: przed wejściem jeden malowany bruk (paveT z art.js) zamiast kremowych płyt z wektora
+    if (A.akHas?.('statue')) {
+      const q = [P(0.32, 2.78), P(2.88, 2.78), P(2.88, 3.62), P(0.32, 3.62)];
+      g += poly(q, '#a8987a') + poly(q, 'url(#paveT)') + seg(P(0.32, 3.62), P(2.88, 3.62), 'rgba(60,44,24,.3)', 1.2);
+    } else for (let i = 0; i < 5; i++) {
       for (let j = 0; j < 2; j++) {
         const gx = 0.35 + i * 0.5;
         const gy = 2.78 + j * 0.42;
@@ -66,15 +70,23 @@
     s += poly(fL(2.68, 1.05, 2.05, 6, 54), TRIM);
     s += poly(fL(2.68, 1.13, 1.97, 6, 50), '#3a2818');
     s += poly(fL(2.68, 1.13, 1.97, 6, 9), '#5a4430');
-    for (const [a, b, z, c] of [[1.2, 1.45, 33, '#9cc6d8'], [1.42, 1.66, 28, '#c4703a'], [1.62, 1.9, 37, '#e9dcbc']]) s += poly(fL(2.66, a, b, 9, z), c, ' stroke="#2a1a0c" stroke-width=".6"');
+    // g-antyk-budowle: w głębi malowana sztaluga z obrazem i deski z płótnami (blb-*), w półmroku; bez obrazów wektor
+    if (A.blbHas?.('easel2') && A.blbHas('panels')) s += A.blb('panels', P(1.3, 2.62, 7), 19) + A.blb('easel2', P(1.7, 2.62, 7), 35);
+    else for (const [a, b, z, c] of [[1.2, 1.45, 33, '#9cc6d8'], [1.42, 1.66, 28, '#c4703a'], [1.62, 1.9, 37, '#e9dcbc']]) s += poly(fL(2.66, a, b, 9, z), c, ' stroke="#2a1a0c" stroke-width=".6"');
     // obrazy stoją w półmroku wnętrza (bez tego czytały się jak płaskie kolorowe prostokąty)
     s += poly(fL(2.665, 1.13, 1.97, 6, 50), 'rgba(24,14,6,.42)') + poly(fL(2.665, 1.13, 1.97, 36, 50), 'rgba(24,14,6,.3)');
     s += poly(fL(2.69, 0.86, 1.08, 6, 50), SHUTTER) + poly(fL(2.69, 2.02, 2.24, 6, 50), SHUTTER);
     for (const [a, b] of [[0.86, 1.08], [2.02, 2.24]]) for (const z of [12, 25, 38]) s += poly(fL(2.695, a + 0.03, b - 0.03, z, z + 9), shade(SHUTTER, -0.12));
+    // g-antyk-budowle: deski okiennic (malowany kafel plankL) i ślady farby na tynku przy drzwiach
+    for (const [a, b] of [[0.86, 1.08], [2.02, 2.24]]) s += poly(fL(2.695, a, b, 6, 50), 'url(#plankL)');
+    for (const [a, z, c, w] of [[0.55, 20, '#a3241f', 0.1], [0.62, 31, '#3b6f9a', 0.07], [2.4, 16, '#d9a43a', 0.12], [2.52, 27, '#a3241f', 0.06], [0.48, 12, '#6d8a48', 0.08]]) {
+      s += poly(fL(2.685, a, a + w, z, z + 4), c, ' opacity=".5"') + poly(fL(2.685, a + w * 0.4, a + w * 0.55, z - 5, z), c, ' opacity=".4"');
+    }
     s += box(0.98, 2.62, 1.14, 0.12, 4, shade(TRIM, -0.04), 54);
     // okno od strony pergoli z okiennicami
     const winR = (ya, yb) => poly(fR(2.88, ya - 0.05, yb + 0.05, 26, 50), TRIM) + poly(fR(2.88, ya, yb, 28, 48), '#3a2818')
-      + poly(fR(2.89, ya - 0.2, ya - 0.02, 28, 48), SHUTTER) + poly(fR(2.89, yb + 0.02, yb + 0.2, 28, 48), SHUTTER) + seg(P(2.88, (ya + yb) / 2, 28), P(2.88, (ya + yb) / 2, 48), WOOD_D, 0.8);
+      + poly(fR(2.89, ya - 0.2, ya - 0.02, 28, 48), SHUTTER) + poly(fR(2.89, yb + 0.02, yb + 0.2, 28, 48), SHUTTER)
+      + poly(fR(2.89, ya - 0.2, ya - 0.02, 28, 48), 'url(#plankR)') + poly(fR(2.89, yb + 0.02, yb + 0.2, 28, 48), 'url(#plankR)') + seg(P(2.88, (ya + yb) / 2, 28), P(2.88, (ya + yb) / 2, 48), WOOD_D, 0.8);
     s += winR(0.95, 1.35) + winR(1.8, 2.2);
     // dach dwuspadowy, szczyt nad drzwiami z okulusem
     s += A.gableY(x0 + 0.27, y0 + 0.27, 2.66, 2.46, 70, 32, ROOF, PLASTER, 0.14);
@@ -120,7 +132,7 @@
       if (A.blbHas?.('medP')) s += A.blbWall('medP', c, 11, 'L');
       else s += circ([c[0] - 2.5, c[1] - 1], 2, '#a3241f') + circ([c[0] + 1.5, c[1] - 2], 1.8, '#3b6f9a') + circ([c[0] + 0.5, c[1] + 2], 1.8, '#d9a43a');
     }
-    add(1.6, 1.5, s);
+    add(1.6, 1.5, A.blaWarm ? A.blaWarm([{ s }])[0].s : s); // g-antyk-budowle: ciepły tynk zamiast bieli
 
     // ---------- pergola z winoroślą (z boku domu, nad wejściem od bramy) ----------
     {

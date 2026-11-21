@@ -64,6 +64,10 @@
     },
   });
   R.loco = { shaftOf, onShaft, wristFor, gripOf, shoulder, rotv, rd };
+  // Miednica wyżej o d u: noga podporowa prawie prosta (kolano 3–8°, jak w Atenach), stopy i dłonie bez zmian.
+  const up = (keys, d) => keys.map((k) => (k.hip ? { ...k, hip: [k.hip[0], rd(k.hip[1] - d)] } : k));
+  const UP = { idle: 0.25, comb: 0.25, lean: 0.22 };
+  R.loco.up = up;
 
   // ---------- postój ----------
   // Dory: stopka w (5,6; 0), drzewce pionowe. Bliższa dłoń na drzewcu na wysokości piersi, palce w przód (−86°): chwyt
@@ -98,7 +102,7 @@
   ];
   const contacts = [{ t: 0, prop: 'dory', end: 'butt', target: [5.6, 0], unit: 'u', tol: 0.15 }];
 
-  R.clip('idle', { act: '*', dur: 9.6, props: { dory }, keys: base(), contacts, note: 'postój, stopka dory na ziemi' });
+  R.clip('idle', { act: '*', dur: 9.6, props: { dory }, keys: up(base(), UP.idle), contacts, note: 'postój, stopka dory na ziemi' });
 
   // v2: czesanie. Dalsza dłoń przeczesuje włosy za głową od czubka ku karkowi (dwa pociągnięcia), głowa przechyla się.
   const comb = [
@@ -111,7 +115,7 @@
     selector: '.ak-rig[data-v="2"]',
     dur: 9.6,
     props: { dory },
-    keys: base(comb).map((k) => (k.t === 6.4 ? { ...k, handF: [-1.9, -14.8], handFa: 8 } : k)),
+    keys: up(base(comb).map((k) => (k.t === 6.4 ? { ...k, handF: [-1.9, -14.8], handFa: 8 } : k)), UP.comb),
     contacts,
     note: 'v2: czesze włosy za głową dalszą dłonią',
   });
@@ -129,7 +133,7 @@
     selector: '.ak-rig[data-v="3"]',
     dur: 12.8,
     props: { dory: doryL },
-    keys: [
+    keys: up([
       lean0,
       { t: 2.4, hip: [-0.95, -15.55], lean: 7, head: 10 },
       { t: 4.6, hip: [-1.05, -15.6], lean: 9, head: 24, ease: 'in' },
@@ -141,7 +145,7 @@
       { t: 9.4, hip: [-0.9, -15.5], lean: 5, head: 0 },
       { t: 11.2, head: 4 },
       { ...lean0, t: 12.8 },
-    ],
+    ], UP.lean),
     contacts: [{ t: 0, prop: 'dory', end: 'butt', target: [5.6, 0], unit: 'u', tol: 0.15 }],
     note: 'v3: wsparty o dory, przysypia i budzi się',
   });

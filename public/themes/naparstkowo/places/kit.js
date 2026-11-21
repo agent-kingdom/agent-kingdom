@@ -486,20 +486,22 @@
   // duszki: [szerokość, wysokość] pliku (proporcja)
   const SPR = { egg: [431, 531], tw: [760, 622], drw0: [72, 66], drw1: [72, 66], drw2: [72, 66], drw3: [72, 66], ar0: [559, 686], ar1: [509, 524], jar: [120, 220], desk: [113, 120], books: [150, 233], ink: [96, 126], cup: [60, 131], tray: [192, 127], lamp: [80, 324], bell: [70, 101], stool: [100, 91], pouf: [112, 90], rack: [140, 283], pin: [90, 111], sbox: [77, 88], bask: [78, 83], alamp: [102, 344], stand: [70, 90], poufo: [90, 79], poufs: [90, 79] };
   const uri = {};
+  // żywy #defs dostaje blob URL (data URI tylko w Art.DEFS dla wypieku: bez megabajtów tekstu w DOM)
+  const live = {};
   const read = (file, key) => fetch(new URL(`themes/naparstkowo/img/${file}.webp`, root))
     .then((r) => (r.ok ? r.blob() : Promise.reject(new Error(`HTTP ${r.status}`))))
-    .then((b) => new Promise((ok, no) => { const fr = new FileReader(); fr.onload = () => ok(fr.result); fr.onerror = no; fr.readAsDataURL(b); }))
+    .then((b) => new Promise((ok, no) => { live[key] = URL.createObjectURL(b); const fr = new FileReader(); fr.onload = () => ok(fr.result); fr.onerror = no; fr.readAsDataURL(b); }))
     .then((u) => { uri[key] = u; }, (e) => console.warn('[naparstkowo] malowany obraz', file, e));
   const SIDE = { L: 'skewY(26.565)', R: 'skewY(-26.565)', T: 'matrix(.894,.447,-.894,.447,0,0)' };
-  function defs() {
+  function defs(src = uri) {
     let s = '';
     for (const [m, w] of Object.entries(MATS)) {
       if (!uri[`m-${m}`]) continue;
-      s += `<pattern id="npm-${m}V" patternUnits="userSpaceOnUse" width="${w}" height="${w}"><image href="${uri[`m-${m}`]}" width="${w}" height="${w}" preserveAspectRatio="none"/></pattern>`;
+      s += `<pattern id="npm-${m}V" patternUnits="userSpaceOnUse" width="${w}" height="${w}"><image href="${src[`m-${m}`]}" width="${w}" height="${w}" preserveAspectRatio="none"/></pattern>`;
       for (const [k, t] of Object.entries(SIDE)) s += `<pattern id="npm-${m}${k}" href="#npm-${m}V" patternTransform="${t}"/>`;
     }
     for (const k of Object.keys(SPR)) {
-      if (uri[`s-${k}`]) s += `<pattern id="nsp-${k}" patternContentUnits="objectBoundingBox" width="1" height="1"><image href="${uri[`s-${k}`]}" width="1" height="1" preserveAspectRatio="none"/></pattern>`;
+      if (uri[`s-${k}`]) s += `<pattern id="nsp-${k}" patternContentUnits="objectBoundingBox" width="1" height="1"><image href="${src[`s-${k}`]}" width="1" height="1" preserveAspectRatio="none"/></pattern>`;
     }
     return s;
   }
@@ -507,7 +509,7 @@
     const s = defs();
     if (!s) return;
     A.DEFS = s + A.DEFS;
-    document.getElementById('defs')?.insertAdjacentHTML('afterbegin', s);
+    document.getElementById('defs')?.insertAdjacentHTML('afterbegin', defs(live));
   });
   NK.hasMat = (m) => !!uri[`m-${m}`];
   NK.hasSprite = (k) => !!uri[`s-${k}`];
@@ -622,7 +624,7 @@
     'camp-lantern': [-3.3, 52.7, 28.6, 59.6],
     'camp-pouf': [-14.4, 155.4, 28.6, 26.0],
     'camp-rug': [-155.3, 50.0, 267.0, 138.0],
-    'camp-sofa': [-46.4, -52.1, 154.7, 133.9],
+    'camp-sofa': [-46.4, -32.1, 154.7, 113.9], // oparcie niżej o 15% (v5: zasłaniało skrzaty za kanapą)
     'camp-yarn': [-150.1, 37.6, 44.0, 62.6],
     'drill-back': [-6.0, -73.5, 213.6, 189.5],
     'drill-left1': [-70.9, -50.4, 48.0, 109.8],
@@ -664,16 +666,17 @@
     // nsb:end
   };
   const uri = {};
+  const live = {}; // blob URL dla żywego #defs (jak wyżej)
   const read = (id) => fetch(new URL(`themes/naparstkowo/img/nsb-${id}.webp`, root))
     .then((r) => (r.ok ? r.blob() : Promise.reject(new Error(`HTTP ${r.status}`))))
-    .then((b) => new Promise((ok, no) => { const fr = new FileReader(); fr.onload = () => ok(fr.result); fr.onerror = no; fr.readAsDataURL(b); }))
+    .then((b) => new Promise((ok, no) => { live[id] = URL.createObjectURL(b); const fr = new FileReader(); fr.onload = () => ok(fr.result); fr.onerror = no; fr.readAsDataURL(b); }))
     .then((u) => { uri[id] = u; }, (e) => console.warn('[naparstkowo] malowany przedmiot', id, e));
   NK.nsbReady = Promise.all(Object.keys(SPR).map(read)).then(() => {
-    let s = '';
-    for (const id of Object.keys(SPR)) if (uri[id]) s += `<pattern id="nsb-${id}" patternContentUnits="objectBoundingBox" width="1" height="1"><image href="${uri[id]}" width="1" height="1" preserveAspectRatio="none"/></pattern>`;
+    const pat = (src) => Object.keys(SPR).filter((id) => uri[id]).map((id) => `<pattern id="nsb-${id}" patternContentUnits="objectBoundingBox" width="1" height="1"><image href="${src[id]}" width="1" height="1" preserveAspectRatio="none"/></pattern>`).join('');
+    const s = pat(uri);
     if (!s) return;
     A.DEFS = s + A.DEFS;
-    document.getElementById('defs')?.insertAdjacentHTML('afterbegin', s);
+    document.getElementById('defs')?.insertAdjacentHTML('afterbegin', pat(live));
   });
   // K.LOCAL: rzut zerowy dla części w układzie własnej grupy (koło, wirnik, wysięgnik w grupach spin/turn)
   NK.LOCAL = { iso: () => [0, 0] };

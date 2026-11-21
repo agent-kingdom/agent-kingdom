@@ -43,22 +43,26 @@
       let g = '';
       g += sh(0.15, 0.15, 3.8, 1.85, 100, 0.24);
       // Ściana nabrzeża schodząca do wody (od strony morza), z kamienną krawędzią.
+      // g-antyk-budowle: lica nabrzeża i mola z malowanych ciosów porosu (bla-tAshlar), zacieki u wody, płyty z paveT
+      const PQ = A.blaHas?.('tAshlar');
+      const ashQ = (pts, side, o, dark) => A.blaFace('tAshlar', pts, side, o, 26, dark) + poly(pts, 'rgba(40,56,48,.12)');
       for (const [a, b] of [[0, 2], [3, 5]]) {
-        g += poly(fR(6, a, b, WL, 0), '#8d8270') + poly(fR(6, a, b, WL, 0), 'url(#stoneR)');
-        g += poly(fR(6, a, b, -2.5, 0), '#c9bea6');
+        g += poly(fR(6, a, b, WL, 0), '#8d8270') + (PQ ? ashQ(fR(6, a, b, WL, 0), 'R', P(6, 5, 0), 0.08) : poly(fR(6, a, b, WL, 0), 'url(#stoneR)'));
+        g += poly(fR(6, a, b, -2.5, 0), PQ ? '#a99677' : '#c9bea6');
         g += poly(fR(6, a, b, WL, WL + 3), 'rgba(40,60,50,.35)');
       }
       // Schodki do wody przy północnym nabrzeżu.
-      for (let i = 0; i < 4; i++) g += A.box(x0 + 5.55 + i * 0.12, y0 + 0.25, 0.12, 0.55, -2 - i * 2.2 - WL, '#a89c84', WL);
+      for (let i = 0; i < 4; i++) g += A.boxM(x0 + 5.55 + i * 0.12, y0 + 0.25, 0.12, 0.55, -2 - i * 2.2 - WL, PQ ? '#9a8869' : '#a89c84', WL, 'stone', PQ ? 'pave' : null);
       // Molo z kamiennych bloków.
-      g += poly(fL(3, 6, 12, WL, 0), '#8a7f6d') + poly(fL(3, 6, 12, WL, 0), 'url(#stoneL)');
-      g += poly(fR(12, 2, 3, WL, 0), '#9c907c') + poly(fR(12, 2, 3, WL, 0), 'url(#stoneR)');
+      g += poly(fL(3, 6, 12, WL, 0), '#8a7f6d') + (PQ ? ashQ(fL(3, 6, 12, WL, 0), 'L', P(6, 3, 0), 0.2) : poly(fL(3, 6, 12, WL, 0), 'url(#stoneL)'));
+      g += poly(fR(12, 2, 3, WL, 0), '#9c907c') + (PQ ? ashQ(fR(12, 2, 3, WL, 0), 'R', P(12, 3, 0), 0.04) : poly(fR(12, 2, 3, WL, 0), 'url(#stoneR)'));
       g += poly(fL(3, 6, 12, WL, WL + 3), 'rgba(40,60,50,.35)') + poly(fR(12, 2, 3, WL, WL + 3), 'rgba(40,60,50,.3)');
-      g += poly([P(6, 2), P(12, 2), P(12, 3), P(6, 3)], '#c2b69e');
+      g += poly([P(6, 2), P(12, 2), P(12, 3), P(6, 3)], PQ ? '#ad9d7f' : '#c2b69e') + (PQ ? poly([P(6, 2), P(12, 2), P(12, 3), P(6, 3)], 'url(#paveT)') : '');
       for (let x = 6; x < 12; x += 0.75) g += seg(P(x, 2), P(x, 3), 'rgba(80,66,45,.35)', 0.7);
       g += seg(P(6, 2.5), P(12, 2.5), 'rgba(80,66,45,.25)', 0.6);
-      g += poly([P(6, 2.86), P(12, 2.86), P(12, 3), P(6, 3)], '#d6cbb3') + poly([P(11.86, 2), P(12, 2), P(12, 3), P(11.86, 3)], '#d6cbb3');
-      g += poly([P(6, 2), P(12, 2), P(12, 2.12), P(6, 2.12)], '#d1c6ae');
+      const EDGE = PQ ? '#b7a584' : '#d6cbb3';
+      g += poly([P(6, 2.86), P(12, 2.86), P(12, 3), P(6, 3)], EDGE) + poly([P(11.86, 2), P(12, 2), P(12, 3), P(11.86, 3)], EDGE);
+      g += poly([P(6, 2), P(12, 2), P(12, 2.12), P(6, 2.12)], PQ ? '#b2a080' : '#d1c6ae');
       // Cień statku na wodzie.
       g += poly([P(SHIP.xs + 0.2, 4.25, WL), P(SHIP.xe - 0.2, 4.1, WL), P(SHIP.xe - 0.5, 4.55, WL), P(SHIP.xs + 0.4, 4.7, WL)], 'rgba(20,40,50,.28)');
       // Cienie żurawia i stosów.
@@ -80,8 +84,10 @@
         const Xs = xa + w;
         let s = boxM(xa - 0.1, ya - 0.1, w + 0.2, d + 0.2, 6, '#a8987a', 0, 'stone');
         s += boxM(xa, ya, w, d, 36, STONE, 6, 'stone');
+        // g-antyk-budowle: parter z malowanych ciosów porosu (jak Pałac); wtedy bez wektorowych narożników
+        if (PQ) s += A.blaFace('tAshlar', fL(Ys, xa, Xs, 6, 42), 'L', P(0, Ys, 0), 30, 0.22) + A.blaFace('tAshlar', fR(Xs, ya, Ys, 6, 42), 'R', P(Xs, 0, 0), 30, 0.03);
         // Narożniki z jaśniejszych ciosów.
-        for (let z = 6, k = 0; z < 42; z += 9, k++) {
+        for (let z = 6, k = 0; z < (PQ ? 0 : 42); z += 9, k++) {
           const a = k % 2 ? 0.14 : 0.24;
           const b = k % 2 ? 0.24 : 0.14;
           s += poly(fL(Ys, xa, xa + a, z + 0.6, z + 8.4), 'rgba(236,226,200,.3)');
@@ -159,7 +165,7 @@
           const r = P(Xg, ya + d / 2, 102);
           s += `<path d="M${n1(r[0] - 4)},${n1(r[1])} Q${n1(r[0] - 4)},${n1(r[1] - 7)} ${n1(r[0])},${n1(r[1] - 8)} Q${n1(r[0] + 4)},${n1(r[1] - 7)} ${n1(r[0] + 4)},${n1(r[1])} Z" fill="#e2d6bb" stroke="#a8987a" stroke-width=".6"/>`;
         }
-        out.push({ d: D(xa + w / 2, ya + d / 2), s });
+        out.push({ d: D(xa + w / 2, ya + d / 2), s: PQ && A.blaWarm ? A.blaWarm([{ s }])[0].s : s }); // g-antyk-budowle: ciepły poros
       }
 
       // ---------- skrzynie, amfory i worki przy magazynie ----------

@@ -69,9 +69,9 @@
   const DORY_A = -66;
   const DORY_S = 11; // stopka nad kostką, nie plącze się między stopami
   const hero = {
-    stride: 38, mul: G.M.factor.hero, k: G.K.hero, duty: 0.4,
-    heelA: 12, toeA: 42, heelEnd: 0.06, heelOff: 0.24, lift: 2.8, cx: 0.3,
-    hipX: 0.6, hipY: -14.85, bob: 0.3, tilt: 0.7, lean: 9, nod: -0.6, head: 2, headKeep: 0.85,
+    stride: 36, mul: G.M.factor.hero, k: G.K.hero, duty: 0.4,
+    heelA: 12, toeA: 42, heelEnd: 0.06, heelOff: 0.24, lift: 2.2, cx: 0.3,
+    hipX: 0.6, hipY: -15.7, bob: 0.3, tilt: 0.7, lean: 9, nod: -0.6, head: 2, headKeep: 0.85,
   };
   march('walk', sel('hero', ':not(.ak-t-poor)'), 'durHero', {
     ...hero,
@@ -105,9 +105,9 @@
 
   // ---------- pomocnik: peltast, dwa oszczepy ----------
   const helper = {
-    stride: 42, mul: G.M.factor.helper, k: G.K.helper, duty: 0.34,
-    heelA: 8, toeA: 44, heelEnd: 0.05, heelOff: 0.2, lift: 3.6, cx: 0.6,
-    hipX: 0.8, hipY: -14.4, bob: -0.3, tilt: 0.6, lean: 11, nod: 0.8, head: 2, headKeep: 0.9,
+    stride: 39, mul: G.M.factor.helper, k: G.K.helper, duty: 0.34,
+    heelA: 8, toeA: 44, heelEnd: 0.05, heelOff: 0.2, lift: 2.3, cx: 0.6,
+    hipX: 0.8, hipY: -15.6, bob: 0.2, tilt: 0.6, lean: 11, nod: 0.8, head: 2, headKeep: 0.9,
   };
   // Oszczepy: chwyt 9 u od stopki, drzewca ok. 30° w przód od pionu; dłoń zgina się za przedramieniem, więc oszczepy
   // kołyszą się z ręką (lżejsze niż dory).

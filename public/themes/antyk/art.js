@@ -1405,6 +1405,17 @@
     return `<g transform="matrix(.894,-.447,0,1,${n1(rx)},${n1(ry)})">${A.blaBand(k, 0, -h, d * U, h, { tile: t, dark: o.lit ?? 0 })}</g>`
       + `<g transform="matrix(.894,.447,0,1,${n1(lx)},${n1(ly)})">${A.blaBand(k, 0, -h, w * U, h, { tile: t, phase: 37, dark: o.shade ?? 0.2 })}</g>`;
   };
+  // g-antyk-budowle: dowolny wielokąt lica (pts, piksele mapy) wypełniony kaflem k położonym skosem ściany:
+  // side 'L' — ściana wzdłuż x, 'R' — wzdłuż y; lewy górny róg kafla w punkcie o, wysokość kafla t px; dark — cień.
+  let faceN = 0;
+  A.blaFace = (k, pts, side, o, t, dark = 0) => {
+    if (!uri[k] || !isTile(k)) return '';
+    const q = t / SPR[k][1];
+    const r4 = (v) => Math.round(v * 1e4) / 1e4;
+    const id = `blf${++faceN}`;
+    return `<defs><pattern id="${id}" href="#blm-${k}" patternTransform="matrix(${r4(0.894 * q)},${r4((side === 'L' ? 0.447 : -0.447) * q)},0,${r4(q)},${n1(o[0])},${n1(o[1])})"/></defs>${A.poly(pts, `url(#${id})`)}`
+      + (dark ? A.poly(pts, `rgba(36,22,8,${dark})`) : '');
+  };
   // Malowany trzon kolumny: dół (x, yb) o promieniu rb, góra yt o promieniu rt, lekka entaza; kind 'D' dorycki, 'I' joński.
   A.blaShaft = (kind, x, yb, yt, rb, rt) => {
     const k = kind === 'I' ? 'shaftI' : 'shaftD';
@@ -1455,7 +1466,7 @@
     aspis1: [51, 64], aspis2: [51, 64], aspis3: [51, 64], aspis4: [51, 64], aspis5: [51, 64],
     pavilion: [754, 520], tentR: [414, 300], tentW: [421, 300],
     tripod: [104, 130], spears: [123, 190], chest: [90, 90], skin: [56, 80], jug: [42, 70],
-    hullup: [346, 260], beached: [289, 200], oars: [83, 190], rope: [94, 70], basket: [68, 70], net: [177, 90], pitch: [80, 90], anchor: [119, 90], winch: [125, 110],
+    hullup: [270, 260], beached: [289, 200], oars: [83, 190], rope: [94, 70], basket: [68, 70], net: [177, 90], pitch: [80, 90], anchor: [59, 72], winch: [125, 110],
     cart: [178, 150], timber: [165, 130], bales: [113, 120], arack: [213, 120], bollard: [60, 80], rope2: [94, 70], sign: [87, 110], table: [138, 140],
     ptable: [162, 150], shelf: [147, 240], bust: [109, 210], kore: [62, 150], panels: [96, 110], bucket: [65, 80], flowers: [75, 90],
     discus: [67, 50], bench: [149, 110], trough: [145, 110], herm: [76, 200], rake: [110, 110], roller: [120, 110], obasket: [111, 80],
@@ -1464,6 +1475,7 @@
     trireme: [763, 600],
     boatF: [115, 130], medT: [70, 72], medD: [69, 72], medP: [70, 72],
     crane: [312, 300], pherm: [90, 190], pillar: [70, 180], fishes: [185, 110],
+    floats: [73, 60], // g-antyk-budowle: korki sieci; hullup i anchor przemalowane (bez oka, kamień z otworem)
   };
   // faktury: bok kafla w px mapy (plank i canvas jak w bloku bld-*, żeby skala lic się nie zmieniła)
   const MAT = { brick: 84, tileW: 100, plank: 44, canvas: 72 };
