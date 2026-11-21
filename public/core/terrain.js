@@ -99,6 +99,10 @@ window.Terrain = (() => {
       paved: '#cbbd9f', field: '#b3a85e', grass: ['#93a052', '#a3a35c', '#b6ad6c'], noise: 0.55, tuftDark: 'rgba(68,86,34,.5)', tuftLight: 'rgba(205,210,140,.42)', scree: '#9a8f78',
     },
     tint: null, // { color, alpha, op = 'source-atop' }: laserunek na obu płótnach na koniec (np. papier)
+    // Pikseli płótna terenu na 1 px świata (silnik podaje to jako opts.scale). Pamięć płótna rośnie z kwadratem
+    // (1: 3720×2200, ok. 31 MB; 2: 7440×4400, ok. 125 MB), więc 2 tylko tam, gdzie faktury mają drobny rysunek
+    // dla bliskiego przybliżenia (płótno faktury z polem texScale = 2: dwa piksele faktury na 1 px świata).
+    terrainScale: 1,
     // Własne szczegóły motywu na płótnie głównym (współrzędne świata), (ctx, info) → void: paintUnder — pod miękkimi
     // cieniami budynków i drzew (nawierzchnie, drogi, brzegi: cienie kładą się na nich), paintExtra — na końcu, nad
     // wszystkim. info: { N, iso, at, roads, shoreLines, shore, land, fields, vn, R, minX, minY, W, H, scale, coast,
@@ -526,7 +530,12 @@ window.Terrain = (() => {
         if (!(name in tex)) {
           try { tex[name] = typeof TX[name] === 'function' ? TX[name](seed) : null; } catch (e) { console.error('[terrain] faktura', name, e); tex[name] = null; }
         }
-        return tex[name] ? c.createPattern(tex[name], 'repeat') : null;
+        if (!tex[name]) return null;
+        const p = c.createPattern(tex[name], 'repeat');
+        // Faktura gęstsza niż 1 px na 1 px świata (texScale): wzór pomniejszony, okres w świecie bez zmian.
+        const d = Number(tex[name].texScale) || 1;
+        if (p && d !== 1 && typeof p.setTransform === 'function' && typeof DOMMatrix === 'function') p.setTransform(new DOMMatrix([1 / d, 0, 0, 1 / d, 0, 0]));
+        return p;
       };
       toWorld(ctx);
       // Pola wg rodzaju nawierzchni; w rzędach „po krzywej” pas przy brzegu zamiast pól dają pasy (strips).

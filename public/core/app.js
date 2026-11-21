@@ -554,7 +554,7 @@
     });
     // Daleki plan sięga tak daleko, jak da się odsunąć widok (z zapasem na ekrany pionowe i bardzo szerokie).
     const far = { x0: WORLD.x - 3800, y0: WORLD.y - 5000, x1: WORLD.x + WORLD.w + 3800, y1: WORLD.y + WORLD.h + 5000, scale: 1 / 16 };
-    terrainImg = window.Terrain.paint({ N, type: typeFor, iso, outside: THEME.landscape.outside, coast: coastX, far, roads: roadRuns, fields, shadows, blobs, scale: 1, look: LOOK, textures: THEME.textures });
+    terrainImg = window.Terrain.paint({ N, type: typeFor, iso, outside: THEME.landscape.outside, coast: coastX, far, roads: roadRuns, fields, shadows, blobs, scale: LOOK.terrainScale || 1, look: LOOK, textures: THEME.textures });
     const c = terrainImg.canvas;
     c.id = 'terrainCanvas';
     c.setAttribute('aria-hidden', 'true');

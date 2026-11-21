@@ -509,3 +509,17 @@ test('izolacja: catalog.js pobiera manifest lalki tylko dla Naparstkowa i styló
   assert.ok(/naparstkowo\/rig\/manifest\.js/.test(run('naparstkowo')), 'Naparstkowo wczytuje manifest');
   for (const t of ['ateny', 'antyk']) assert.ok(!/naparstkowo\//.test(run(t)), `${t}: bez plików Naparstkowa`);
 });
+
+test('Drzemkownia: rząd tuż za malowaną kanapą zablokowany, rząd dalej wolny (oparcie zakrywało skrzaty)', () => {
+  const w = { NapKit: { C: {}, wash: () => '' }, Art: {} };
+  w.window = w;
+  vm.createContext(w);
+  vm.runInContext(read('themes/naparstkowo/places/camp.js'), w);
+  const camp = w.Places.camp;
+  const blocked = (x, y) => camp.block.some(([x0, y0, bw, bd]) => x >= x0 && x < x0 + bw && y >= y0 && y < y0 + bd);
+  // kanapa: gx 0,15…3,58 działki, oparcie przy y = 0,15 (places/camp.js); jej sylwetka sięga rzędu y = −1
+  for (let x = 0; x < 4; x++) assert.ok(blocked(x, -1), `pole (${x}, −1) za kanapą zablokowane`);
+  for (let x = 0; x < 6; x++) assert.ok(!blocked(x, -2), `pole (${x}, −2) wolne: przejście do Przymierzalni zostaje`);
+  // żaden blok poza działką nie ma 4 pól i więcej (silnik dałby mu cień budynku na pustej podłodze)
+  for (const [x0, y0, bw, bd] of camp.block) if (y0 < 0) assert.ok(bw * bd < 4, `blok [${x0}, ${y0}, ${bw}, ${bd}] bez cienia budynku`);
+});

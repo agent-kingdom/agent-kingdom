@@ -195,7 +195,9 @@
     plot: [6, 6],
     // kolejność ma znaczenie: silnik maluje prostokąty po kolei (ostatni wygrywa), więc najpierw całe podwórze, potem posadzka
     ground: [{ rect: [0, 0, 6, 6], type: 'dirt' }, { rect: [4, 1, 2, 2], type: 'paved' }],
-    block: [[0, 0, 4, 3], [2, 3, 2, 1], [0, 3, 2, 1], [4, 0, 2, 1], [5, 1, 1, 1], [1, 4, 1, 1], [4, 5, 2, 1], [0, 5, 1, 1]],
+    // stół maszyny jako cztery kolumny 1×3, nie jeden blok 4×3: silnik daje blokom od 4 pól cień budynku z wysokości
+    // tabliczki (140 px, prawie 3 pola szarej plamy na lewo od stołu), a niski stół rzuca tylko cień kontaktowy
+    block: [[0, 0, 1, 3], [1, 0, 1, 3], [2, 0, 1, 3], [3, 0, 1, 3], [2, 3, 2, 1], [0, 3, 2, 1], [4, 0, 2, 1], [5, 1, 1, 1], [1, 4, 1, 1], [4, 5, 2, 1], [0, 5, 1, 1]],
     door: [5, 4],
     spots: SPOTS.map(({ x, y, face, act }) => ({ x, y, face, act })),
     sign: [3.2, 0.9, 140],
