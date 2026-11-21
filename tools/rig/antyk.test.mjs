@@ -418,3 +418,49 @@ test('budżet DOM: postać nosi tylko rekwizyty klipów, w które może trafić 
   assert.ok(sizes['hoplite.modest'] < 960, `hoplita modest ${sizes['hoplite.modest']}`);
   assert.ok(sizes['peltast.modest'] < 960, `peltast modest ${sizes['peltast.modest']}`);
 });
+
+// Leniwe stroje (cfg.lazySets, core/rig.js §leniwe stroje): grupa stroju jest w DOM tylko, gdy pasuje trasa klipu z tym
+// strojem. Selektory decyzji muszą być dokładnie tymi z reguły CSS, która strój pokazuje — inaczej strój zniknąłby albo
+// został w złej czynności. (W przeglądarce: KISRig.active().checkSets() w każdej klatce daje 0 grup w złym stanie.)
+const topSplit = (s) => {
+  const out = [];
+  let d = 0;
+  let cur = '';
+  for (const ch of s) {
+    if (ch === '(' || ch === '[') d++;
+    if (ch === ')' || ch === ']') d--;
+    if (ch === ',' && !d) { out.push(cur); cur = ''; } else cur += ch;
+  }
+  if (cur) out.push(cur);
+  return out;
+};
+test('leniwe stroje: selektory decyzji = selektory reguły display:inline stroju', () => {
+  assert.equal(R.lazySets, false, 'w vm bez MutationObserver silnik nie obserwuje dokumentu');
+  const rules = R.setRules;
+  assert.ok(rules?.size > 0, 'kompilacja liczy reguły strojów'); // Map z innego kontekstu vm: bez instanceof
+  const css = A.created.find((e) => e.id === 'ak-rig-clips')?.textContent || '';
+  const fromCss = new Map(); // strój → trasy z reguł `<trasa> .ak-rs-<strój>{display:inline}`
+  for (const m of css.matchAll(/([^{}]+)\{display:inline\}/g)) {
+    for (const sel of topSplit(m[1])) {
+      const k = sel.match(/^(.*) \.ak-rs-([\w-]+)$/);
+      if (!k) continue;
+      if (!fromCss.has(k[2])) fromCss.set(k[2], new Set());
+      fromCss.get(k[2]).add(k[1]);
+    }
+  }
+  const used = new Set(CLIPS.filter((c) => c.set && R.parts.sets[c.set]).map((c) => c.set));
+  assert.deepEqual([...rules.keys()].sort(), [...used].sort(), 'reguła dla każdego stroju klipów');
+  assert.deepEqual([...fromCss.keys()].sort(), [...used].sort(), 'CSS pokazuje te same stroje');
+  for (const [name, rule] of rules) {
+    // Trasy Antyku kończą się korzeniem lalki: decyzja na korzeniu (tania), nie na rodzicu każdej grupy.
+    assert.ok(rule.rootSel && !rule.nodeSel, `${name}: trasy kończą się .ak-rig`);
+    assert.deepEqual(new Set(topSplit(rule.rootSel)), fromCss.get(name), `${name}: te same trasy co w CSS`);
+  }
+});
+
+test('leniwe stroje: tylko Antyk (Ateny i Naparstkowo bez zmian)', () => {
+  assert.equal(A.win.KISRig.byTheme('antyk'), R);
+  for (const inst of A.win.KISRig.instances) if (inst.theme !== 'antyk') assert.equal(inst.setRules, null, inst.theme);
+  const B = load('ateny');
+  for (const inst of B.win.KISRig.instances) assert.equal(inst.setRules, null, `${inst.theme}: bez cfg.lazySets`);
+});

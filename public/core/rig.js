@@ -398,6 +398,8 @@ window.KISRig = (() => {
   //   cls       nadpisanie przedrostków klas: { bone, prop, set, base, tier }
   //   passes    np. ['ol', 'fill']: ta sama hierarchia kości budowana raz na przebieg (<g class="<ns>-<przebieg>">)
   //   extraBones  kości stylu: [{ id, parent, before|after, at, fmt, auto(pose, joints, info), channel, part, rest, tol }]
+  //   lazySets  true: grupy strojów czynności w DOM tylko, gdy klip z ich strojem pasuje do lalki (§leniwe stroje);
+  //             onSetAttach(el) / onSetDetach(el)  haki stylu przy przypięciu i odpięciu grupy
   //   toolSlot  'N' albo 'F': jedno <g class="tool"> (ładunek silnika, figure.tool) w dłoni tej strony, nad dłonią
   function create(cfg = {}) {
     const ns = cfg.ns || 'rig';
@@ -656,9 +658,11 @@ window.KISRig = (() => {
         if (anim.length) rules += `${all(cls)}{animation:${anim.join(',')}}`;
       }
       // Dodatek stroju (set): części zestawu zastępują części statusu; głowa i stopy zostają ze statusu.
+      let shows = null; // strój, który ten klip pokazuje (cfg.lazySets: te same selektory decydują, kiedy jest w DOM)
       if (c.set) {
         const set = parts().sets?.[c.set];
         if (set) {
+          shows = c.set;
           still += `${all(`.${C.set}-${c.set}`)}{display:inline}`;
           for (const bone of [...SET_BONES, ...LAYER_BONES, ...X.map((e) => ({ id: e.id, key: e.part || e.id, side: '' }))]) {
             if (partOf(c.set, bone.key, bone.side, false)) still += `${all(`.${C.base}-${bone.id}`)}{display:none}`;
@@ -673,7 +677,7 @@ window.KISRig = (() => {
       const kind = (cl) => selectors.map((s) => s.replace('.w.', `.w.${cl}.`)).join(',');
       if (c.durHero) tempo += `${kind(kinds.hero)}{--${ns}-t:${sec(c.durHero)}}`;
       if (c.durHelper) tempo += `${kind(kinds.helper)}{--${ns}-t:${sec(c.durHelper)}}`;
-      return { frames, rules, still, tempo };
+      return { frames, rules, still, tempo, shows };
     }
 
     // Stałe reguły lalki (gdy styl nie ma własnego arkusza jak themes/ateny/rig/rig.css), w zakresie stylu.
@@ -699,6 +703,7 @@ window.KISRig = (() => {
       // Klip dla wszystkich czynności ma najniższą swoistość i idzie pierwszy: resztę nadpisują własne klipy czynności.
       const any = `${scope}.${root}`;
       const order = [...routes.keys()].sort((a, b) => (routes.get(b)[0] === any) - (routes.get(a)[0] === any));
+      const shown = new Map(); // strój → selektory korzeni klipów, które go pokazują (reguła display:inline wyżej)
       for (const name of order) {
         const c = clips.get(name);
         if (!c.keys?.length || !c.dur) {
@@ -711,6 +716,7 @@ window.KISRig = (() => {
           rules += r.rules;
           still += r.still;
           tempo += r.tempo;
+          if (r.shows) shown.set(r.shows, [...(shown.get(r.shows) || []), ...routes.get(name)]);
         } catch (e) {
           console.error(`[${tag}] ${name}: błąd kompilacji`, e);
         }
@@ -723,6 +729,7 @@ window.KISRig = (() => {
       // Poza klatkami animacji zostaje poza z t = 0: przy ograniczonym ruchu czynność jest czytelna bez ruchu.
       const fixed = `${cfg.baseCss ? baseCss() : ''}${cfg.css || ''}`;
       styleEl.textContent = `${tempo}${still}${fixed}@media (prefers-reduced-motion: no-preference){${frames}${rules}}`;
+      lazyCompiled(shown);
       return true;
     }
 
@@ -746,6 +753,173 @@ window.KISRig = (() => {
         for (const e of X) out.extra[e.id] = extraVal(e, xspec(e), p, joints, bones, S, { clip: name, t, dur });
       }
       return out;
+    }
+
+    // ---------- leniwe stroje czynności (cfg.lazySets) ----------
+    // Lalka niesie części wszystkich strojów, w które może trafić, a pokazuje je reguła klipu (`<trasa> .${C.set}-<strój>`
+    // {display:inline}). Bez tego dziesiątki ukrytych <image> na postać kosztują węzły, styl i pamięć. Z cfg.lazySets
+    // grupa stroju (.${C.set}, najwyższa w swojej lalce) jest w DOM tylko wtedy, gdy któraś trasa klipu z tym strojem
+    // pasuje do lalki; poza tym w jej miejscu stoi pusty komentarz. Te same selektory co reguła CSS, więc obraz jest ten
+    // sam. MutationObserver na dokumencie: nowe lalki (innerHTML postaci) i zmiana class albo atrybutów z tras (data-role,
+    // data-paired…) na przodkach lalki. Zwrotka obserwatora idzie w mikrozadaniu po zmianie, przed liczeniem stylu
+    // i malowaniem, więc strój jest na miejscu już w pierwszej klatce klipu. Przy KISRig.collecting (bake) wszystko w DOM.
+    //   cfg.onSetAttach(el), cfg.onSetDetach(el)  haki stylu (np. barwienie: obrazy poza DOM nie dostają nowego href)
+    const lazyOn = !!cfg.lazySets && hasDom() && typeof MutationObserver === 'function' && typeof document.createComment === 'function';
+    const setCls = `.${C.set}`;
+    const rootSel = `.${root}`;
+    let lazyRules = null; // strój → { rootSel: trasy korzeni | null, nodeSel: selektor rodzica grupy (trasa albo jej potomek) }
+    let lazyMo = null;
+    let lazyAttrs = '';
+    let lazyTokens = null; // klasy z tras strojów (null: trasa czyta [class…], każda zmiana klasy się liczy)
+    const lazyState = new WeakMap(); // korzeń lalki → [{ el, ph, names }]
+    const lazySig = new WeakMap(); // korzeń lalki → stan przodków przy ostatniej synchronizacji
+    let lazyVer = 0;
+    let lazyAttrList = [];
+    let lazySibling = false; // trasa z + albo ~ czyta rodzeństwo: wtedy bez skrótu przez stan przodków
+    // Trasa kończy się korzeniem lalki (ostatni człon selektora ma klasę korzenia): wtedy wystarczy dopasować korzeń.
+    const endsAtRoot = (sel) => {
+      let x = sel;
+      for (let i = 0; i < 4; i++) x = x.replace(/\([^()]*\)/g, '()');
+      const last = x.trim().split(/\s*[\s>+~]\s*/).pop() || '';
+      return new RegExp(`\\.${root.replace(/[^\w-]/g, '\\$&')}(?![\\w-])`).test(last) && !/,/.test(x);
+    };
+    function lazyCompiled(shown) {
+      if (!cfg.lazySets) return;
+      lazyRules = new Map();
+      lazyVer++;
+      lazySibling = false;
+      const attrs = new Set(['class']);
+      lazyTokens = new Set();
+      for (const [name, sels] of shown) {
+        const all = sels.every(endsAtRoot);
+        lazyRules.set(name, { rootSel: all ? sels.join(',') : null, nodeSel: all ? null : sels.flatMap((x) => [x, `${x} *`]).join(',') });
+        for (const x of sels) for (const m of x.matchAll(/\[([\w-]+)/g)) attrs.add(m[1]);
+        for (const x of sels) for (const m of x.matchAll(/\.([\w-]+)/g)) lazyTokens?.add(m[1]);
+        if (sels.some((x) => /\[class\b/.test(x))) lazyTokens = null;
+        if (sels.some((x) => /[+~]/.test(x.replace(/\[[^\]]*\]|\([^()]*\)/g, '')))) lazySibling = true;
+      }
+      lazyAttrList = [...attrs].filter((a) => a !== 'class');
+      if (!lazyOn) return; // bez DOM (testy w vm): same reguły
+      const want = [...attrs].sort().join(',');
+      if (!lazyMo) {
+        lazyMo = new MutationObserver(lazyMutations);
+        lazyAttrs = '';
+      }
+      if (want !== lazyAttrs) {
+        lazyAttrs = want;
+        lazyMo.observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeOldValue: true, attributeFilter: [...attrs] });
+      }
+      lazySyncAll(); // nowe klipy po pierwszym rysunku: lalki już w dokumencie dostają właściwe stroje
+    }
+    function lazyEntries(r) {
+      let list = lazyState.get(r);
+      if (list) return list;
+      list = [];
+      const pre = `${C.set}-`;
+      for (const el of r.querySelectorAll(setCls)) {
+        if (el.closest(rootSel) !== r) continue; // grupa innej lalki w środku
+        const up = el.parentElement?.closest(setCls);
+        if (up && r.contains(up)) continue; // grupa w grupie: idzie razem z zewnętrzną
+        const names = [...el.classList].filter((k) => k.startsWith(pre)).map((k) => k.slice(pre.length));
+        list.push({ el, ph: null, names });
+      }
+      lazyState.set(r, list);
+      return list;
+    }
+    function lazyNeeded(e, memo) {
+      if (PAINT.collecting) return true;
+      const p = e.el.parentNode || e.ph?.parentNode;
+      if (!p || p.nodeType !== 1) return false;
+      for (const n of e.names) {
+        const rule = lazyRules.get(n);
+        if (!rule) continue;
+        if (rule.nodeSel) { if (p.matches(rule.nodeSel)) return true; continue; }
+        // korzenie lalki nad grupą (zwykle jeden): czy któryś pasuje do trasy stroju
+        for (let x = p.closest(rootSel); x; x = x.parentElement?.closest(rootSel)) {
+          let m = memo.get(x);
+          if (!m) memo.set(x, (m = new Map()));
+          if (!m.has(n)) m.set(n, x.matches(rule.rootSel));
+          if (m.get(n)) return true;
+        }
+      }
+      return false;
+    }
+    // Wszystko, co trasy strojów mogą czytać na korzeniu i jego przodkach: znacznik, id, klasy z tras i atrybuty z tras.
+    // Ten sam stan = te same stroje, więc przestawienie postaci w warstwie (sortowanie głębi co klatkę) nic nie kosztuje.
+    function lazyStateOf(r) {
+      let g = `${lazyVer}|${PAINT.collecting ? 1 : 0}`;
+      for (let x = r; x && x.nodeType === 1; x = x.parentNode) {
+        const c = x.getAttribute('class') || '';
+        g += `/${x.localName}#${x.id}.${lazyTokens ? c.split(/\s+/).filter((w) => lazyTokens.has(w)).join('.') : c}`;
+        for (const a of lazyAttrList) { const v = x.getAttribute(a); if (v !== null) g += `[${a}=${v}]`; }
+      }
+      return g;
+    }
+    function lazySync(r) {
+      if (!lazyRules || !r.isConnected) return;
+      const sig = lazySibling ? '' : lazyStateOf(r);
+      if (sig && lazySig.get(r) === sig) return;
+      lazySig.set(r, sig);
+      const memo = new Map();
+      for (const e of lazyEntries(r)) {
+        const want = lazyNeeded(e, memo);
+        if (want && !e.el.parentNode && e.ph?.parentNode) {
+          e.ph.replaceWith(e.el);
+          cfg.onSetAttach?.(e.el);
+        } else if (!want && e.el.parentNode) {
+          e.ph ||= document.createComment('');
+          e.el.replaceWith(e.ph);
+          cfg.onSetDetach?.(e.el);
+        }
+      }
+    }
+    // Kontrola (dev, pomiary): ile grup strojów w dokumencie jest w złym stanie (potrzebna, a odpięta, albo odwrotnie).
+    function lazyCheck() {
+      if (!lazyOn || !lazyRules || !active()) return { roots: 0, sets: 0, attached: 0, wrong: 0 };
+      const o = { roots: 0, sets: 0, attached: 0, wrong: 0 };
+      for (const r of document.getElementsByClassName(root)) {
+        o.roots++;
+        const memo = new Map();
+        for (const e of lazyEntries(r)) {
+          o.sets++;
+          const on = !!e.el.parentNode;
+          if (on) o.attached++;
+          if (on !== lazyNeeded(e, memo)) o.wrong++;
+        }
+      }
+      return o;
+    }
+    function lazySyncAll() {
+      if (!lazyOn || !lazyRules || !active()) return;
+      for (const r of [...document.getElementsByClassName(root)]) lazySync(r);
+      lazyMo?.takeRecords(); // własne podmiany węzłów
+    }
+    function lazyMutations(recs) {
+      if (!active()) return;
+      if (dirty) compile(); // nowy klip: kompilacja woła lazySyncAll
+      if (!lazyRules) return;
+      const todo = new Set();
+      const add = (n) => {
+        if (n.nodeType !== 1) return;
+        if (n.classList.contains(root)) todo.add(n);
+        for (const r of n.getElementsByClassName(root)) todo.add(r);
+      };
+      // Zmiana klasy bez klasy z tras (np. ${ns}-off z widoku mapy, zaznaczenie) nie zmienia strojów: bez szukania lalek.
+      const words = (v) => new Set((v || '').split(/\s+/).filter((w) => lazyTokens.has(w)));
+      const classMatters = (m) => {
+        if (!lazyTokens) return true;
+        const a = words(m.oldValue);
+        const b = words(m.target.getAttribute('class'));
+        if (a.size !== b.size) return true;
+        for (const w of a) if (!b.has(w)) return true;
+        return false;
+      };
+      for (const m of recs) {
+        if (m.type === 'childList') for (const n of m.addedNodes) add(n);
+        else if (m.attributeName !== 'class' || classMatters(m)) add(m.target);
+      }
+      for (const r of todo) lazySync(r);
+      lazyMo.takeRecords(); // własne podmiany węzłów (dodane grupy strojów nie mają lalek w środku)
     }
 
     // ---------- budowa lalki ----------
@@ -981,6 +1155,11 @@ window.KISRig = (() => {
       get extraBones() { return extraBones(); },
       get routes() { return routeClips(); },
       get dirty() { return dirty; },
+      // cfg.lazySets: czy stroje są leniwe, selektory pokazania stroju z ostatniej kompilacji, ręczna synchronizacja
+      lazySets: lazyOn,
+      get setRules() { return lazyRules; },
+      syncSets: lazySyncAll,
+      checkSets: lazyCheck,
     };
     instances.push(api);
     return api;
