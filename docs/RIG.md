@@ -22,6 +22,7 @@ page never collide. This matters because Ateny loads all Antyk files first (`bas
 - [Tiers](#tiers)
 - [render](#render)
 - [Pairs](#pairs)
+- [Lazy costume sets](#lazy-costume-sets)
 - [Off-screen culling](#off-screen-culling)
 - [Gait](#gait)
 - [Vector skins: passes, layers, skin bones](#vector-skins-passes-layers-skin-bones)
@@ -82,6 +83,10 @@ Instance `R = KISRig.create(cfg)`:
 | `R.partOf` | `(set, key, side, withBase = true) → part` | part lookup (status set, then `base`) |
 | `R.warnOnce` | `(msg)` | console warning once per message |
 | `R.parts`, `R.clips`, `R.skeleton`, `R.extraBones`, `R.routes` | getters | part data, clip map, computed skeleton, skin bones, clip name → root selectors |
+| `R.lazySets` | value | `true` when lazy costume sets are on (`cfg.lazySets` and a browser with `MutationObserver`) |
+| `R.setRules` | getter | costume → selectors that decide when it is attached, from the last `compile()` (`null` before it) |
+| `R.syncSets` | `() → void` | re-checks every puppet in the document now (the observer normally does it) |
+| `R.checkSets` | `() → { roots, sets, attached, wrong }` | dev and measurement check: `wrong` = groups attached when no clip needs them, or detached when one does |
 | `R.ns`, `R.root`, `R.rootClass`, `R.cls`, `R.kinds`, `R.passes`, `R.scope`, `R.theme`, `R.tiers`, `R.isMap` | values | the instance's names and settings (`R.cls = { bone, prop, set, base, tier }` class prefixes) |
 
 ## `KISRig.create(cfg)`
@@ -116,6 +121,8 @@ Only `bones` and `parts` are required. All other fields have defaults.
 | `tiers` | `['poor', 'modest', 'rich']` | tiers shown together in the preview with `tier=all` |
 | `onScan(g, { k, off })` | — | called for every `.w` on each map scan ([Off-screen culling](#off-screen-culling)) |
 | `view` | `true` | `false` turns the map scan off |
+| `lazySets` | `false` | `true`: a costume group is in the DOM only while a clip that shows it matches the puppet ([Lazy costume sets](#lazy-costume-sets)) |
+| `onSetAttach(el)`, `onSetDetach(el)` | — | called when a costume group is put back into the DOM or taken out (with `lazySets`) |
 | `render` | `{}` | hooks of `render()` ([render](#render)) |
 
 ## Skeleton
@@ -277,6 +284,25 @@ The part `ctx` always has `hero` from `opts`.
 those figures get `data-paired`. Write the pair clips with `where: '[data-paired]'` and `sync: true`. The engine then
 resets their animation start time, so both figures are in the same phase whenever they arrived. A lone figure on a
 pair station falls back to the group without `where`. It runs on a `MutationObserver` for `data-role` plus every 4 s.
+
+## Lazy costume sets
+
+A puppet carries the parts of every costume it can wear, and a clip rule shows one (`<route> .<set>-<costume>
+{ display: inline }`). Hidden costumes still cost nodes, style and memory: in Antyk about 40 hidden `<image>` per figure
+from the modest tier up.
+
+With `cfg.lazySets: true` a costume group (the topmost `.<set>` element in its puppet) is in the DOM only while some clip
+route that shows it matches the puppet. Otherwise an empty comment holds its place. The check uses the same selectors as
+the CSS rule, so the picture does not change. `R.setRules` shows them.
+
+A `MutationObserver` on the document watches new puppets and changes of `class` and of the attributes routes read
+(`data-role`, `data-paired`…) on the puppet's ancestors. Its callback runs as a microtask after the change, before style and
+paint, so the costume is in place from the first frame of the clip. A puppet whose ancestors have the same state as at the
+last check is skipped, so reordering figures in the map layer costs nothing. While `KISRig.collecting` is set (paint bake),
+every group stays in the DOM.
+
+`onSetAttach(el)` and `onSetDetach(el)` let a skin keep style state of detached groups. Antyk uses them for tinting:
+images outside the document get the finished tinted blob when they come back, not a grey one.
 
 ## Off-screen culling
 
