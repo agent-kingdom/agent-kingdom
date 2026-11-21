@@ -854,7 +854,8 @@ window.KISRig = (() => {
     const IS_MAP = typeof location !== 'undefined' && !isDevPage();
     const view = { k: 0, svg: null };
     function scanView() {
-      if (!view.svg?.isConnected || !active()) return;
+      // document.hidden: karta w tle — getScreenCTM każdej postaci wymusza układ strony, a i tak nic nie widać.
+      if (!view.svg?.isConnected || !active() || document.hidden) return;
       const box = view.svg.getBoundingClientRect();
       for (const g of view.svg.querySelectorAll('.w')) {
         const m = g.getScreenCTM();
@@ -874,6 +875,7 @@ window.KISRig = (() => {
         timer = setTimeout(scanView, 250);
       });
       setInterval(scanView, 700);
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) scanView(); }); // powrót karty: od razu
     }
 
     // ---------- pary (np. sparing) ----------

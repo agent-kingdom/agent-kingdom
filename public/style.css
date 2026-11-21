@@ -1142,6 +1142,9 @@ body.show-tags .atag, .atag.on { display: inline; }
 .w.v-llama .ring { stroke: #a855f7; filter: drop-shadow(0 0 4px #7c3aed); }
 .w.v-qwen .ring { stroke: #34d399; filter: drop-shadow(0 0 4px #059669); }
 .w.hover .ring { stroke: #f3e5c4; }
+/* Niewidoczny pierścień (opacity 0) bez poświaty: drop-shadow na każdej postaci to osobny filtr przy każdym malowaniu,
+   choć nic z niego nie widać. Czekający (.alert) zostaje — w Naparstkowie jego pierścień świeci bez wyboru. */
+.w:not(.sel):not(.hover):not(.alert) .ring { filter: none; }
 .w.enter { animation: appear .7s ease-out; }
 .w.leaving { opacity: 0; }
 
