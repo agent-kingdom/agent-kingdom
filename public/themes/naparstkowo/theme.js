@@ -86,7 +86,7 @@
         on: 'Dźwięki włączone: gong, gdy ktoś czeka przy Fotelu Klienta na Twoją decyzję; trzask świecy, gdy ktoś kładzie się w Drzemkowni',
       },
       page: {
-        title: 'Agent Kingdom: Naparstkowo — skrzaty przy pracy',
+        title: `${window.KIS_CONFIG?.name || 'Agent Kingdom'}: Naparstkowo — skrzaty przy pracy`,
         tagline: 'Twoje skrzaty przy pracy',
         emptyTitle: 'Cisza w Naparstkowie',
         emptyText: 'Żaden skrzat teraz nie pracuje. Uruchom sesję Claude Code albo włącz ',

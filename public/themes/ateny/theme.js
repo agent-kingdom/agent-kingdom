@@ -245,7 +245,7 @@
       },
       // brand, namesTitle i hint zostają neutralne (rdzeń), bez śladu Sparty.
       page: {
-        title: 'Agent Kingdom: Ateny — architekci przy pracy',
+        title: `${window.KIS_CONFIG?.name || 'Agent Kingdom'}: Ateny — architekci przy pracy`,
         tagline: 'Twoi architekci przy pracy',
         emptyTitle: 'Cisza na agorze',
         emptyText: 'Żaden architekt teraz nie pracuje. Uruchom sesję Claude Code albo włącz ',

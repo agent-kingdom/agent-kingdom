@@ -412,7 +412,7 @@ function handle(req, res) {
     }
     if (file === path.join(PUBLIC, 'index.html')) {
       let html = buf.toString('utf8');
-      if (state.realm !== 'Agent Kingdom') html = html.replaceAll('Agent Kingdom', state.realm);
+      html = html.replace('<title>Agent Kingdom', `<title>${state.realm}`);
       html = html.replace(/<h1 id="brandTitle">[^<]*<\/h1>/, `<h1 id="brandTitle">${state.realm}</h1>`);
       const clientConfig = {
         name: state.realm,
