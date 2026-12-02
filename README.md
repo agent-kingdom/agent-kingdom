@@ -251,4 +251,4 @@ Only in `config.json` (or on the command line): `port` (default `4777`, also `--
 
 The code is released under the [MIT](LICENSE) license. The bundled fonts (Cinzel, EB Garamond, Inter) are under the SIL Open Font License 1.1 — see [`public/fonts/`](public/fonts/README.md).
 
-**KIS brand.** The KIS name and logo shown in the Thimbleton (`naparstkowo`) theme (the rug, the framed sign and the "KISer lamp") are trademarks of their owner and are **not** licensed under MIT. You may use and share Agent Kingdom with them as they are, but you may not use the KIS name or logo for your own products, forks or services. If you publish a modified version, replace them with your own mark.
+**KIS brand.** The KIS name and logo shown in the Thimbleton (`naparstkowo`) theme (the rug, the framed sign and the "KISer lamp") are trademarks of their owner and are **not** licensed under MIT. You may use and share Agent Kingdom with them as they are, but you may not use the KIS name or logo for your own products, forks or services. If you publish a modified version, replace them with your own mark. The same terms are in [`NOTICE.md`](NOTICE.md).

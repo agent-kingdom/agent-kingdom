@@ -250,4 +250,4 @@ Tylko w `config.json` (albo z linii poleceń): `port` (domyślnie `4777`, też `
 
 Kod jest udostępniony na licencji [MIT](LICENSE). Dołączone czcionki (Cinzel, EB Garamond, Inter) są na licencji SIL Open Font License 1.1 — zobacz [`public/fonts/`](public/fonts/README.md).
 
-**Marka KIS.** Nazwa i logo KIS widoczne w skórce Naparstkowo (dywan, obrazek w ramie i „lampa KISera”) są znakami towarowymi ich właściciela i **nie** są objęte licencją MIT. Możesz używać i udostępniać Agent Kingdom z nimi w niezmienionej postaci, ale nie możesz używać nazwy ani logo KIS we własnych produktach, forkach ani usługach. Jeśli publikujesz zmienioną wersję, zastąp je własnym znakiem.
+**Marka KIS.** Nazwa i logo KIS widoczne w skórce Naparstkowo (dywan, obrazek w ramie i „lampa KISera”) są znakami towarowymi ich właściciela i **nie** są objęte licencją MIT. Możesz używać i udostępniać Agent Kingdom z nimi w niezmienionej postaci, ale nie możesz używać nazwy ani logo KIS we własnych produktach, forkach ani usługach. Jeśli publikujesz zmienioną wersję, zastąp je własnym znakiem. To samo po angielsku: [`NOTICE.md`](NOTICE.md).
