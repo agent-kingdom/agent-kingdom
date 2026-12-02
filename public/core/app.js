@@ -3320,7 +3320,7 @@
       const ind = !pv ? ''
         : pv.steps.length ? `<div class="plan-ind plan-clickable" data-id="${esc(a.id)}" role="button" tabindex="0" title="${esc(planIndTitle(pv))} · kliknij, aby otworzyć plan"><span class="pi-k">${esc(pv.short)}</span><span class="pi-cur">${esc(pv.curText)}</span></div>${segsHtml(pv)}`
           // Pełne „Plan (zatwierdzony w trybie planowania)” nie mieści się obok przycisku: krótko, całość w dymku.
-          : pv.fixed ? `<div class="plan-ind plan-clickable" data-id="${esc(a.id)}" role="button" tabindex="0" title="${esc(`${STATIC_PLAN}${pv.title ? `: ${pv.title}` : ''}. ${STATIC_NOTE}`)} · kliknij, aby otworzyć plan"><span class="pi-k">Plan</span><span class="pi-cur">z trybu planowania</span></div>`
+          : pv.fixed ? `<div class="plan-ind plan-clickable" data-id="${esc(a.id)}" role="button" tabindex="0" title="${esc(`${STATIC_PLAN}${pv.title ? `: ${pv.title}` : ''}. ${STATIC_NOTE}`)} · kliknij, aby otworzyć plan"><span class="pi-k">Plan</span><span class="pi-cur">${tr('z trybu planowania', 'from plan mode')}</span></div>`
             : `<div class="plan-ind plan-clickable" data-id="${esc(a.id)}" role="button" tabindex="0" title="Kliknij, aby otworzyć plan"><span class="pi-k">Plan</span><span class="pi-cur">${esc(pv.title || 'bez wyodrębnionych etapów')}</span></div>`;
       const bar = !site ? '<div class="meta">bez placu budowy (wszystkie zajęte)</div>'
         : pv?.steps.length ? '' : `<div class="bar" title="Postęp budowy ${p}% (wg liczby akcji)"><i style="width:${p}%"></i></div>`;
@@ -4250,7 +4250,7 @@
     const ratio = total ? (done + 0.5 * active) / total : 0;
     return {
       kind, fixed, plan: P, todos: T, title: planTitle(P), steps, total, done, active, cur, counter, curText, ratio,
-      short: total ? `${kind === 'plan' ? 'Plan' : 'Zadania'} ${done}/${total}` : 'Plan',
+      short: total ? `${kind === 'plan' ? 'Plan' : tr('Zadania', 'Tasks')} ${done}/${total}` : 'Plan',
       progress: total && (done || active) ? ratio : null,
     };
   }

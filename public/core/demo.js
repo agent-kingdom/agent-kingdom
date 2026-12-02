@@ -230,7 +230,22 @@ window.AgentDemo = (() => {
         });
       }
     }
-    return { at: Date.now(), agents: out };
+    return { at: Date.now(), agents: out, treasury: treasury() };
+  }
+
+  // Skarbiec w pokazie: przykładowe limity trzech dostawców i udział sesji Claude w wydatkach (wg liczby narzędzi).
+  function treasury() {
+    const now = Date.now();
+    const H = 3600_000;
+    const claude = agents.filter((a) => (a.c.vendor || 'claude') === 'claude');
+    const total = claude.reduce((n, a) => n + 1 + a.tools, 0) || 1;
+    const sessions = Object.fromEntries(claude.map((a) => [a.c.id, { share: (1 + a.tools) / total, tokens: (1 + a.tools + (a.team || 0)) * 12_000 }]));
+    return {
+      claude: { at: now - 4 * 60_000, windows: [{ key: '5h', left: 62, resetsAt: now + 2.4 * H }, { key: 'week', left: 74, resetsAt: now + 77 * H }] },
+      codex: { at: now, plan: 'plus', windows: [{ key: '5h', left: 81, resetsAt: now + 3.1 * H }, { key: 'week', left: 66, resetsAt: now + 101 * H }] },
+      antigravity: { at: now, plan: 'Pro', windows: [{ key: 'gemini', label: 'Gemini', left: 88, resetsAt: now + 4 * H }, { key: 'claude+gpt-oss', label: 'Claude · GPT-OSS', left: 45, resetsAt: now + 4 * H }] },
+      sessions,
+    };
   }
 
   return {
