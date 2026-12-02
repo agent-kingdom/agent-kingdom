@@ -22,7 +22,7 @@ Agent sprawdzi system i których agentów używasz, zapyta o jedną rzecz naraz 
 Wymagany **Node.js 18+** oraz Git (bez `npm install`):
 
 ```bash
-git clone https://github.com/twoje-konto/agent-kingdom.git
+git clone https://github.com/agent-kingdom/agent-kingdom.git
 cd agent-kingdom
 node server.mjs --open
 ```
