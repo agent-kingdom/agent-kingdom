@@ -555,6 +555,10 @@
   let activeFilter = 'all'; // 'all' | 'active' | 'port' | 'merge' | 'clickup'
   const pillsBar = $('#topicsPills');
   if (pillsBar) {
+    if (isEn()) {
+      const EN = { all: 'All', active: '🔥 Active', port: '🌐 With port', merge: '⏳ To merge', clickup: 'CU Tasks' };
+      pillsBar.querySelectorAll('.tp-pill').forEach((p) => { if (EN[p.dataset.filter]) p.textContent = EN[p.dataset.filter]; });
+    }
     pillsBar.addEventListener('click', (e) => {
       const btn = e.target.closest('.tp-pill');
       if (!btn) return;
@@ -1017,7 +1021,7 @@
         'data-k': `${k}:show:${s.id}`,
         title: `${tr('Pokaż na mapie', 'Show on map')}: ${s.name || s.title || 'sesja'}`,
         'aria-label': `${tr('Pokaż na mapie', 'Show on map')}: ${s.name || s.title || 'sesja'}`,
-      }, mapIco, h('span', { class: 'tp-act-lbl' }, 'Na mapie')));
+      }, mapIco, h('span', { class: 'tp-act-lbl' }, tr('Na mapie', 'On map'))));
 
       acts.push(h('button', {
         type: 'button',
@@ -1122,7 +1126,7 @@
         h('span', { class: 'pi-cur' }, h('span', { class: 'tp-path' }, where[1]), ' ', where[2] ? h('span', { class: 'tp-gone' }, '(folderu nie ma) ') : null,
           copyBtn(where[1], `${k}:copy:${where[0]}`))));
     }
-    const dates = [num(t.startedAt) ? `od ${dm(t.startedAt)}` : '', num(t.changedAt) ? `zmieniono ${ago(t.changedAt)}` : ''].filter(Boolean).join(' · ');
+    const dates = [num(t.startedAt) ? `${tr('od', 'since')} ${dm(t.startedAt)}` : '', num(t.changedAt) ? `${tr('zmieniono', 'changed')} ${ago(t.changedAt)}` : ''].filter(Boolean).join(' · ');
     if (dates) d.append(h('div', { class: 'tp-dates' }, dates));
     return d;
   }
@@ -1135,7 +1139,7 @@
     const name = wt.branch
       ? h('span', { class: 'tp-bn', title: [str(wt.branch), str(wt.head)].filter(Boolean).join(' · ') }, shortBranch(wt.branch))
       : h('span', { class: 'tp-bn', title: 'odłączony HEAD' }, `odłączony HEAD ${str(wt.head)}`);
-    return h('div', { class: 'plan-ind tp-kv tp-cur' }, h('span', { class: 'pi-k' }, 'gałąź'),
+    return h('div', { class: 'plan-ind tp-kv tp-cur' }, h('span', { class: 'pi-k' }, tr('gałąź', 'branch')),
       h('span', { class: 'pi-cur' }, branchIcon(), ' ', name, b ? stateMark(effState(b), b.unpushed, '', 'short') : null, portLink(wt.port, portUp(wt.port, wt.portUp), `${k}:port`, wt.path)));
   }
   // Karta tematu: nazwa (przycisk rozwijający szczegóły), projekt z kropką w jego kolorze, gałąź worktree ze stanem
@@ -1404,7 +1408,7 @@
       const pl = portLink(wt.port, portUp(wt.port, wt.portUp), `${k}:port`, wt.path);
       if (pl) meta.append(' ', pl);
     }
-    if (compact && num(t.changedAt)) meta.append(h('span', { class: 'tp-ago-tag' }, `zmieniono ${ago(t.changedAt)}`));
+    if (compact && num(t.changedAt)) meta.append(h('span', { class: 'tp-ago-tag' }, `${tr('zmieniono', 'changed')} ${ago(t.changedAt)}`));
     // Pomijamy ostrzeżenie unpushed-unmarked dla gałęzi, która stoi w worktree i już pokazuje „↑N niewypchnięte” w wierszu GAŁĄŹ.
     const rawWarns = arr(t.warnings).filter((w) => {
       if (!w || !w.text || w.severity === 'info') return false;
@@ -1526,7 +1530,7 @@
     const track = num(c.behind) ? `serwer ma ${c.behind} ${plural(c.behind, ['nowszy commit', 'nowsze commity', 'nowszych commitów'])}` : '';
     const name = c.detached ? `odłączony HEAD ${str(c.head)}` : c.branch ? shortBranch(c.branch) : folder(c.path);
     // W projekcie z kilkoma repozytoriami każde ma swój „główny katalog”: dopisujemy, którego repo to dotyczy.
-    const where = c.main ? (multiRepo && repo?.root ? `główny katalog ${folder(repo.root)}` : 'główny katalog') : `w ${folder(c.path)}`;
+    const where = c.main ? (multiRepo && repo?.root ? `${tr('główny katalog', 'main folder')} ${folder(repo.root)}` : tr('główny katalog', 'main folder')) : `${tr('w', 'in')} ${folder(c.path)}`;
     const sub = [where, topic ? str(topic.name) : ''].filter(Boolean).join(' · ');
     const port = portLink(c.port, portUp(c.port, c.portUp), `${k}:port`, c.path);
     const cu = clickupBadge(c.clickup || topic?.clickup, `${k}:cu`);
@@ -2118,7 +2122,7 @@
   function build() {
     const root = document.createDocumentFragment();
     const d = data;
-    if (mode === 'demo') root.append(note('Pokaz — przykładowe tematy', 'tp-demo'));
+    if (mode === 'demo') root.append(note(tr('Pokaz — przykładowe tematy', 'Demo — sample topics'), 'tp-demo'));
     if (state === 'wait' || (state === 'load' && !d)) {
       root.append(h('p', { class: 'none' }, 'Wczytywanie tematów…'));
       return root;
@@ -2189,7 +2193,7 @@
           const ok = `worph:${str(w.repo)}`;
           const oopen = unfolded.has(ok);
           targetEl.append(sep(), h('button', { type: 'button', class: 'tp-link', 'data-act': 'fold', 'data-key': ok, 'data-k': ok, 'aria-expanded': String(oopen) },
-            oopen ? 'zwiń' : 'pokaż i zdecyduj'));
+            oopen ? tr('zwiń', 'collapse') : tr('pokaż i zdecyduj', 'show and decide')));
           if (oopen) ul.children[i].append(orphanBranches(d, str(w.repo), topics));
         } else if (w.kind === 'uncommitted' && w.path && mode === 'live') {
           targetEl.append(' ',

@@ -4,6 +4,17 @@
 
 Lokalna, izometryczna mapa na żywo oraz panel zarządzania tematami, gałęziami Git i worktree dla sesji **Claude Code**, **Codex**, **Gemini / Antigravity**. Zero zewnętrznych zależności (`node_modules`), działa w 100% lokalnie na Twoim komputerze.
 
+<p align="center">
+  <img src="docs/img/hero.webp" alt="Agent Kingdom: agenci AI chodzą między warsztatami na żywej izometrycznej mapie" width="100%">
+</p>
+
+<p align="center">
+  <img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-a3241f">
+  <img alt="Node.js 18+" src="https://img.shields.io/badge/node-18%2B-3c873a">
+  <img alt="Zero dependencies" src="https://img.shields.io/badge/dependencies-0-c99a45">
+  <img alt="Claude Code, Codex, Antigravity" src="https://img.shields.io/badge/agents-Claude%20Code%20%C2%B7%20Codex%20%C2%B7%20Antigravity-1f4fa3">
+</p>
+
 ---
 
 ## 🧭 Instalacja z agentem (polecana)
@@ -93,6 +104,37 @@ Jak dokładnie czytamy statusy, modele i limity planu, plik po pliku — i jedyn
   - **Naparstkowo (`naparstkowo`)** — akwarelowe skrzaty w mosiężnych naparstkach na podłodze pracowni.
 - **Panel „Tematy”:** Pokazuje na czym stoisz w każdym projekcie — łączy rejestr `~/.claude/stan-repo/tematy.json` z Gitem na dysku, odróżnia gałęzie scalone (`✓ scalona`) od świeżo odbitych z mastera (`○ z mastera (0 commitów)`), obsługuje zadania ClickUp (`CU-...`), odkładanie/wznawianie tematów, wyszukiwarkę z podświetlaniem fraz oraz bezpieczne zamykanie worktree.
 - **Wygodny panel Ustawień (`⚙ Ustawienia`):** W górnym pasku możesz bez edycji plików JSON zmienić nazwę krainy, język (`PL` / `EN`), widoczne skórki, listę projektów oraz jednym kliknięciem zainstalować skill dla Claude Code (`topics-tracker`).
+
+---
+
+## Jak to wygląda
+
+<p align="center">
+  <img src="docs/img/screenshot.webp" alt="Całe okno: panel Tematy z gałęziami i portami po lewej, mapa pośrodku, budowy z planami i postępem po prawej, limity planu w nagłówku" width="100%">
+</p>
+
+Całe okno: po lewej **Tematy** (co jest w toku w każdym projekcie, gałęzie, worktree, porty podglądu, ostrzeżenia), pośrodku mapa z **Kroniką** ostatnich czynności, po prawej **Budowy** (każde zadanie z modelem, aplikacją, planem i postępem), a w nagłówku tabliczka **Skarbca** z limitami planu. Zrzuty pochodzą z wbudowanego pokazu (`Źródło → Pokaz`), nie z prawdziwych sesji (na zrzutach wersja angielska).
+
+<table>
+<tr>
+<td width="34%" valign="top"><img src="docs/img/treasury.webp" alt="Skarbiec: limity Claude, Codex i Antigravity z czasem odnowienia oraz to, które zadania zużywają najwięcej"></td>
+<td valign="top">
+
+### Skarbiec
+
+Ile zostało z każdego okna planu, kiedy się odnowi i czy w obecnym tempie wystarczy — dla **Claude** (okno 5-godzinne i tygodniowe), **Codex** i **Antigravity** obok siebie. Niżej: **kto zużywa** — udział każdego zadania Claude w wydatkach z ostatnich 5 godzin.
+
+Skąd biorą się liczby: [`docs/SOURCES.pl.md`](docs/SOURCES.pl.md#skarbiec-limity-planu).
+
+</td>
+</tr>
+</table>
+
+### Trzy światy, jeden silnik
+
+| Sparta (`antyk`) | Ateny Peryklesa (`ateny`) | Naparstkowo (`naparstkowo`) |
+| :---: | :---: | :---: |
+| <img src="docs/img/theme-antyk.webp" alt="Skórka Sparta"> | <img src="docs/img/theme-ateny.webp" alt="Skórka Ateny"> | <img src="docs/img/theme-naparstkowo.webp" alt="Skórka Naparstkowo"> |
 
 ---
 

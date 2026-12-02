@@ -4,6 +4,17 @@
 
 **Agent Kingdom** is a zero-dependency, local live isometric strategy map and Git/worktree topic tracker for AI coding sessions (**Claude Code**, **Codex**, **Gemini / Antigravity**).
 
+<p align="center">
+  <img src="docs/img/hero.webp" alt="Agent Kingdom: AI coding agents walking between workshops on a living isometric map" width="100%">
+</p>
+
+<p align="center">
+  <img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-a3241f">
+  <img alt="Node.js 18+" src="https://img.shields.io/badge/node-18%2B-3c873a">
+  <img alt="Zero dependencies" src="https://img.shields.io/badge/dependencies-0-c99a45">
+  <img alt="Claude Code, Codex, Antigravity" src="https://img.shields.io/badge/agents-Claude%20Code%20%C2%B7%20Codex%20%C2%B7%20Antigravity-1f4fa3">
+</p>
+
 ---
 
 ## 🧭 Guided Setup with Your Agent (recommended)
@@ -93,6 +104,37 @@ How statuses, models and plan limits are read, file by file — and the one netw
   - **Thimbleton (`naparstkowo`)** — Watercolor sprites in brass thimbles on a designer's studio floor.
 - **"Topics" Side Panel (`Tematy`):** Tracks all your ongoing topics (`~/.claude/stan-repo/tematy.json`), Git branches (`merged` vs `base` 0-commit vs `unpushed`), worktrees, live preview ports, ClickUp links (`CU-...`), and 1-click worktree cleanup.
 - **Built-in Admin Panel (`⚙ Settings`):** Configure your realm name, language (`PL` / `EN`), active themes, project path matchers, and install the bundled Claude Code skill (`topics-tracker`) with a single click.
+
+---
+
+## A Look Inside
+
+<p align="center">
+  <img src="docs/img/screenshot.webp" alt="Full window: Topics panel with branches and ports on the left, the map in the middle, sites with plans and progress on the right, plan limits in the header" width="100%">
+</p>
+
+The whole window: **Topics** on the left (what is in progress in each project, branches, worktrees, preview ports, alerts), the map in the middle with the **Chronicle** of recent actions, **Sites** on the right (each task with its model, app, plan and progress) and the **Treasury** plate with plan limits in the header. All screenshots come from the built-in demo (`Source → Demo`), not real sessions.
+
+<table>
+<tr>
+<td width="34%" valign="top"><img src="docs/img/treasury.webp" alt="Treasury: Claude, Codex and Antigravity limits with reset times, and which tasks spend the most"></td>
+<td valign="top">
+
+### Treasury
+
+How much is left of each plan window, when it resets and whether your pace lasts until then — for **Claude** (5-hour and weekly), **Codex** and **Antigravity** side by side. Below: **who spends** — each Claude task's share of the last 5 hours.
+
+How the numbers are read: [`docs/SOURCES.md`](docs/SOURCES.md#treasury-plan-limits).
+
+</td>
+</tr>
+</table>
+
+### Three worlds, one engine
+
+| Sparta (`antyk`) | Periclean Athens (`ateny`) | Thimbleton (`naparstkowo`) |
+| :---: | :---: | :---: |
+| <img src="docs/img/theme-antyk.webp" alt="Sparta theme"> | <img src="docs/img/theme-ateny.webp" alt="Athens theme"> | <img src="docs/img/theme-naparstkowo.webp" alt="Thimbleton theme"> |
 
 ---
 
