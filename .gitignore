@@ -8,7 +8,9 @@ Thumbs.db
 .vscode/
 .idea/
 # Lokalne dane narzędzi i agentów (ustawienia Claude Code, worktree, notatki robocze)
-.claude/
+.claude/*
+# …but the guided setup skill (/start) is part of the project
+!.claude/skills/
 .ai/
 # Podglądy i powiększenia z narzędzi (np. tools/rig/*.py)
 out/
